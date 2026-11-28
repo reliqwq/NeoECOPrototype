@@ -17461,6 +17461,68 @@ public final class NeoECOPrototypeGameTests {
         helper.succeed();
     }
 
+    /** The direct cell refusal must survive AE2's real mounted-inventory insertion path. */
+    @GameTest(template = "l1_room", batch = "singularity_network_input", timeoutTicks = 600,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void singularityCellNetworkRefusesRedstone(GameTestHelper helper) {
+        buildRoomKept(helper, new BlockPos(6, 3, 6),
+                ModRegistration.SIMPLIFY_STORAGE_CONTROLLER_BLOCK.get(),
+                ModRegistration.SIMPLIFY_STORAGE_INTERFACE_BLOCK.get(),
+                ModRegistration.SIMPLIFY_STORAGE_INTERFACE_BLOCK.get(), false,
+                (host, finish) -> {
+                    if (!(host instanceof SimplifyStorageHostBlockEntity storageHost)
+                            || storageHost.getCluster() == null) {
+                        finish.run();
+                        helper.fail("the singularity network fixture has no formed storage host");
+                        return;
+                    }
+                    var drive = storageHost.getCluster().getDrives().get(0);
+                    ItemStack singularityStack = new ItemStack(ModRegistration.SIMPLIFY_SINGULARITY_CELL.get());
+                    AEKey singularity = cn.dancingsnow.neoecoprototype.items.SimplifySingularityCellItem.singularity();
+                    long interval = NeoECOPrototypeServerConfig.singularityCellTicksPerBatch();
+                    long now = cn.dancingsnow.neoecoprototype.items.SingularityCellHandler.serverGameTime();
+                    singularityStack.set(ModRegistration.SINGULARITY_CELL_BANK.get(),
+                            new cn.dancingsnow.neoecoprototype.items.SimplifySingularityCellItem.Bank(
+                                    now - 3L * interval, 0L));
+                    if (!drive.insertCell(singularityStack)) {
+                        finish.run();
+                        helper.fail("the L1 drive refused the singularity cell");
+                        return;
+                    }
+                    helper.runAfterDelay(20, () -> {
+                        var grid = storageHost.getMainNode().getGrid();
+                        if (grid == null) {
+                            finish.run();
+                            helper.fail("the singularity network fixture has no ME grid");
+                            return;
+                        }
+                        var storage = grid.getStorageService().getInventory();
+                        var source = IActionSource.ofMachine(storageHost);
+                        AEKey redstone = AEItemKey.of(Items.REDSTONE);
+                        waitUntil(helper, 40,
+                                () -> grid.getStorageService().getCachedInventory().get(singularity) > 0L,
+                                () -> {
+                                    finish.run();
+                                    return "the network never listed the mounted singularity cell's stock";
+                                },
+                                () -> {
+                                    long simulated = storage.insert(redstone, 64L, Actionable.SIMULATE, source);
+                                    long modulated = storage.insert(redstone, 64L, Actionable.MODULATE, source);
+                                    finish.run();
+                                    if (simulated != 0L || modulated != 0L) {
+                                        helper.fail("the ME network accepted redstone into the singularity cell");
+                                        return;
+                                    }
+                                    if (storedIn(storage, redstone) != 0L) {
+                                        helper.fail("redstone appeared in network storage after both insert attempts");
+                                        return;
+                                    }
+                                    helper.succeed();
+                                });
+                    });
+                });
+    }
+
     /**
      * The drive has to answer eco's {@code ICellHost} contract, because that is the name a third-party
      * terminal reaches for. Checked at runtime rather than by assigning to the interface type, so a
