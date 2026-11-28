@@ -1861,7 +1861,7 @@ public final class WirelessLinks {
         boolean claims = false;
         for (ServerLevel each : acting.getServer().getAllLevels()) {
             if (each.hasData(type.get())
-                    && each.getData(type.get()).links.stream().anyMatch(link -> link.touches(where))) {
+                    && each.getData(type.get()).linksByEndpoint.containsKey(where)) {
                 claims = true;
                 break;
             }

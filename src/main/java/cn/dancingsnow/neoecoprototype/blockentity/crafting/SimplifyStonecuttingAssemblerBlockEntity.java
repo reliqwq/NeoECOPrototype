@@ -252,6 +252,14 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
     @Override
     public boolean pushPattern(IPatternDetails pattern, KeyCounter[] inputs, Direction direction) {
         if (level == null || level.isClientSide) return false;
+        if (!pendingFluidOutputs.isEmpty()) {
+            logRefusal(pattern, "本机还有待送入 AE 网络的流体产物，待网络恢复后会自动重试");
+            return false;
+        }
+        if (activeJob != null) {
+            logRefusal(pattern, "上一批还在加工中");
+            return false;
+        }
         ProcessorAssemblerRecipe recipe = matchRecipe(pattern);
         if (recipe == null) {
             logRefusal(pattern, "这台机器只跑处理器装配配方，普通分子装配样板请交给分子装配室");
@@ -272,21 +280,14 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
     }
 
     /**
-     * Why a push cannot run right now, or null when it can. The pending-fluid gate first: with undelivered
-     * fluid waiting, every new push waits too, so a slow network cannot pile up an unbounded queue. The run
-     * ceiling splits by family: the L1 machine is deliberately single-run (batching belongs to the EC9),
-     * the EC9 reads the server config's per-cycle cap.
+     * Why a matched push cannot run right now, or null when it can. The run ceiling splits by family: the L1
+     * machine is deliberately single-run (batching belongs to the EC9), and the EC9 reads the server config's
+     * per-cycle cap.
      */
     @Nullable
     private String refusalReason(ProcessorAssemblerRecipe recipe, long runs) {
         if (runs <= 0) {
             return "样板没有陈述一个整数份的产出";
-        }
-        if (!pendingFluidOutputs.isEmpty()) {
-            return "本机还有待送入 AE 网络的流体产物，待网络恢复后会自动重试";
-        }
-        if (activeJob != null) {
-            return "上一批还在加工中";
         }
         int cap = family == Family.EC9
                 ? NeoECOPrototypeServerConfig.processorAssemblerMaxRunsPerCycle()

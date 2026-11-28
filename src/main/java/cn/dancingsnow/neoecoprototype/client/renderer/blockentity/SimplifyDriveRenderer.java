@@ -58,7 +58,7 @@ public class SimplifyDriveRenderer implements BlockEntityRenderer<SimplifyDriveB
     private static boolean isLegacyInfiniteMember(ItemStack stack) {
         return stack != null && !stack.isEmpty()
                 && stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
-                        .copyTag().getBoolean(LEGACY_INFINITE_MEMBER_TAG);
+                        .getUnsafe().getBoolean(LEGACY_INFINITE_MEMBER_TAG);
     }
 
     private static void renderLed(SimplifyDriveBlockEntity blockEntity, PoseStack poseStack,

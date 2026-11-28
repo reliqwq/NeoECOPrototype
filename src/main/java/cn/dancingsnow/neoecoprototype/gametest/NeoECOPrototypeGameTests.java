@@ -3248,6 +3248,58 @@ public final class NeoECOPrototypeGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "empty", batch = "processor_assembler", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void busyAssemblerRefusesBeforeResolvingThePattern(GameTestHelper helper) {
+        var pos = new BlockPos(0, 1, 0);
+        helper.setBlock(pos, ModRegistration.SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK.get());
+        if (!(helper.getBlockEntity(pos) instanceof cn.dancingsnow.neoecoprototype
+                .blockentity.crafting.SimplifyStonecuttingAssemblerBlockEntity assembler)) {
+            helper.fail("the assembler did not come into existence");
+            return;
+        }
+        var block = new GenericStack(AEItemKey.of(Items.SNOW_BLOCK), 1);
+        var pattern = new HandmadePattern(AEItemKey.of(Items.SNOWBALL),
+                List.of(new HandmadeInput(1, block), new HandmadeInput(1, block),
+                        new HandmadeInput(1, block), new HandmadeInput(1, block)),
+                List.of(new GenericStack(AEItemKey.of(Items.SNOWBALL), 16)));
+        var inputs = new KeyCounter[] {new KeyCounter(), new KeyCounter(), new KeyCounter(), new KeyCounter()};
+        for (KeyCounter counter : inputs) counter.add(AEItemKey.of(Items.SNOW_BLOCK), 1L);
+        if (!assembler.pushPattern(pattern, inputs, net.minecraft.core.Direction.UP)) {
+            helper.fail("the fixture could not start a job");
+            return;
+        }
+        if (assembler.pushPattern(pattern, new KeyCounter[0], net.minecraft.core.Direction.UP)) {
+            helper.fail("a busy assembler accepted a second job");
+            return;
+        }
+        IPatternDetails unresolved = new IPatternDetails() {
+            @Override
+            public AEItemKey getDefinition() {
+                return pattern.getDefinition();
+            }
+
+            @Override
+            public IPatternDetails.IInput[] getInputs() {
+                throw new AssertionError("a busy assembler resolved the pattern inputs");
+            }
+
+            @Override
+            public List<GenericStack> getOutputs() {
+                return pattern.getOutputs();
+            }
+        };
+        if (assembler.pushPattern(unresolved, new KeyCounter[0], net.minecraft.core.Direction.UP)) {
+            helper.fail("a busy assembler accepted the unresolved pattern");
+            return;
+        }
+        if (assembler.getCurrentPattern() != pattern) {
+            helper.fail("the busy refusal replaced the running job");
+            return;
+        }
+        helper.succeed();
+    }
+
     /**
      * A provider's terminal group is the machine it pushes to, and AE2 names that machine from two inputs
      * only: {@code Nameable.getName()} when the block entity has one, otherwise the display name of the
