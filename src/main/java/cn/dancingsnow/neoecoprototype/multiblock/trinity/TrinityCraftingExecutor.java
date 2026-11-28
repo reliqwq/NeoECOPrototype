@@ -48,6 +48,7 @@ public final class TrinityCraftingExecutor {
     private static final int PLAN_TIMEOUT_TICKS = 200;
     private static final int RUN_TIMEOUT_TICKS = 1200;
     private static final int OUTPUT_TIMEOUT_TICKS = 200;
+    private static final int OUTPUT_POLL_INTERVAL_TICKS = 5;
 
     private static final String NBT_PHASE = "trinityJobPhase";
     private static final String NBT_DETAIL = "trinityJobDetail";
@@ -289,9 +290,12 @@ public final class TrinityCraftingExecutor {
             fail("The output check has no target item.");
             return;
         }
-        produced = countAvailable(grid, target) - baseline;
-        if (produced < 0L) {
-            produced = 0L;
+        boolean finalCheck = ticksInPhase >= OUTPUT_TIMEOUT_TICKS;
+        if (ticksInPhase % OUTPUT_POLL_INTERVAL_TICKS == 0 || finalCheck) {
+            produced = countAvailable(grid, target) - baseline;
+            if (produced < 0L) {
+                produced = 0L;
+            }
         }
         if (produced >= requested) {
             // AE2 marks the link dead before notifying the requester; release it as soon as the
