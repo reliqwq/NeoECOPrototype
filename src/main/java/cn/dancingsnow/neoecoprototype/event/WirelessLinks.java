@@ -5,6 +5,7 @@ import appeng.api.networking.GridHelper;
 import appeng.api.networking.IGrid;
 import appeng.api.networking.IGridConnection;
 import appeng.api.networking.IGridNode;
+import appeng.api.networking.IInWorldGridNodeHost;
 import cn.dancingsnow.neoecoprototype.NeoECOPrototype;
 import cn.dancingsnow.neoecoprototype.blockentity.wireless.CommunicationCoreBlockEntity;
 import cn.dancingsnow.neoecoprototype.blockentity.wireless.WirelessChannelModuleBlockEntity;
@@ -170,6 +171,9 @@ public final class WirelessLinks {
         ASLEEP,
         /** Its chunk is loaded and there is no network device there: the block was taken away. */
         GONE
+    }
+
+    private record EndpointSnapshot(Presence presence, @Nullable IGridNode node) {
     }
 
     /** The persisted half is the list of pairs; edges are ours only while both ends are up. */
@@ -650,7 +654,7 @@ public final class WirelessLinks {
         data.record(link, group);
         // No dirty flag to set: LevelAttachmentsSavedData.isDirty() answers true unconditionally, so a
         // level save always re-reads whatever this object currently holds.
-        EdgeResult result = ensureEdge(owner, data, link);
+        EdgeResult result = ensureEdge(owner, data, link, a, b);
         if (result.edge() != null) {
             data.verifyUntil.put(link, owner.getGameTime() + MERGE_VERIFY_TICKS);
             // No promise here about the Network Tool: measured in the client on 2026-10-30, reopening the tool
@@ -1914,12 +1918,12 @@ public final class WirelessLinks {
      *         network device)
      */
     private static boolean rebuildLink(ServerLevel acting, Data data, Link link, String trigger) {
-        Presence pa = presence(acting, link.a());
-        Presence pb = presence(acting, link.b());
-        if (pa == Presence.GONE || pb == Presence.GONE) {
-            GlobalPos gone = pa == Presence.GONE ? link.a() : link.b();
-            GlobalPos other = pa == Presence.GONE ? link.b() : link.a();
-            Presence otherPresence = pa == Presence.GONE ? pb : pa;
+        EndpointSnapshot a = endpointSnapshot(acting, link.a());
+        EndpointSnapshot b = endpointSnapshot(acting, link.b());
+        if (a.presence() == Presence.GONE || b.presence() == Presence.GONE) {
+            GlobalPos gone = a.presence() == Presence.GONE ? link.a() : link.b();
+            GlobalPos other = a.presence() == Presence.GONE ? link.b() : link.a();
+            Presence otherPresence = a.presence() == Presence.GONE ? b.presence() : a.presence();
             // This is the one decision that deletes a player's pairing, so it names what it saw. The
             // boundary is narrower than "the machine is not ready": presence() asks for a block entity of
             // AE2's hierarchy, not for a node, so a device that was placed one tick ago and has not built
@@ -1932,17 +1936,17 @@ public final class WirelessLinks {
                             + " there is {} (held edge={}, other end {} is {}, node={})",
                     describe(link), trigger, describe(gone), whatStandsThere(acting, gone),
                     held == null ? "none" : "virtual edge", describe(other), name(otherPresence),
-                    node(acting, other) != null);
+                    (a.presence() == Presence.GONE ? b.node() : a.node()) != null);
             return false;
         }
         // Keep what we can still prove. Rebuilding an edge that is already in the graph buys a full
         // network recalculation and changes nothing, and an endpoint whose chunk is asleep answers
         // null here - which is also how we avoid asking for an edge while one end is missing.
-        if (isStillBetween(acting, data.edges.get(link), link)) {
+        if (isStillBetween(data.edges.get(link), link, a.node(), b.node())) {
             return true;
         }
         data.edges.remove(link);
-        EdgeResult result = ensureEdge(acting, data, link);
+        EdgeResult result = ensureEdge(acting, data, link, a.node(), b.node());
         if (result.edge() != null) {
             NeoECOPrototype.LOGGER.info("wireless link: rebuilt {} in {} | {}", describe(link), trigger,
                     readings(result.edge(), result.a(), result.b()));
@@ -2024,7 +2028,10 @@ public final class WirelessLinks {
      * out of the world, so this keeps {@link #node}'s chunk and thread gating instead of inventing a second one.
      */
     private static List<IGridNode> landingNodes(ServerLevel acting, GlobalPos at) {
-        var main = node(acting, at);
+        return landingNodes(node(acting, at));
+    }
+
+    private static List<IGridNode> landingNodes(@Nullable IGridNode main) {
         var module = moduleOf(main);
         if (module != null) {
             // Deliberately does not open a port: this answers "where could an edge of ours already be", and a
@@ -2053,14 +2060,13 @@ public final class WirelessLinks {
      * gets there: adopt the edge AE2 already has, otherwise ask for one - through the throttle, and never
      * more often than once per {@link #REBUILD_COOLDOWN_TICKS} per pair.
      */
-    private static EdgeResult ensureEdge(ServerLevel acting, Data data, Link link) {
-        IGridNode mainA = node(acting, link.a());
-        IGridNode mainB = node(acting, link.b());
+    private static EdgeResult ensureEdge(ServerLevel acting, Data data, Link link,
+                                         @Nullable IGridNode mainA, @Nullable IGridNode mainB) {
         if (mainA == null || mainB == null) {
             return new EdgeResult(null, null, null, mainA == null ? link.a() : link.b());
         }
-        var onA = landingNodes(acting, link.a());
-        var onB = landingNodes(acting, link.b());
+        var onA = landingNodes(mainA);
+        var onB = landingNodes(mainB);
         IGridConnection existing = firstConnectionBetween(onA, onB);
         if (existing != null) {
             // appeng.me.GridConnection#create throws IllegalStateException for a pair that is already
@@ -2080,13 +2086,13 @@ public final class WirelessLinks {
         // Nothing to adopt, so a new edge is asked for. On a module end that means a port with channels to
         // spare; running out of those is a capacity answer, not a failure, so it waits rather than counting
         // attempts - the loud version belongs to the bind that created the record.
-        IGridNode a = creationNode(acting, link.a(), onA, node(acting, link.b()));
-        IGridNode b = creationNode(acting, link.b(), onB, node(acting, link.a()));
+        IGridNode a = creationNode(mainA, onA, mainB);
+        IGridNode b = creationNode(mainB, onB, mainA);
         if (a == null || b == null) {
             return new EdgeResult(null, null, null, null);
         }
-        int demandA = farChannelDemand(node(acting, link.b()));
-        int demandB = farChannelDemand(node(acting, link.a()));
+        int demandA = farChannelDemand(mainB);
+        int demandB = farChannelDemand(mainA);
         data.lastAttemptTick.put(link, acting.getGameTime());
         IGridConnection created;
         try {
@@ -2095,8 +2101,8 @@ public final class WirelessLinks {
             // Reached when another pass (or another endpoint's sweep) connected this pair between the scan
             // above and this call. Ask once more before blaming the link: an IllegalStateException here means
             // the edge exists, not that AE2 refused us.
-            IGridConnection adopted = firstConnectionBetween(landingNodes(acting, link.a()),
-                    landingNodes(acting, link.b()));
+            IGridConnection adopted = firstConnectionBetween(landingNodes(node(acting, link.a())),
+                    landingNodes(node(acting, link.b())));
             if (adopted != null) {
                 data.edges.put(link, adopted);
                 data.rebuildFailures.remove(link);
@@ -2118,11 +2124,11 @@ public final class WirelessLinks {
         data.rebuildFailures.remove(link);
         // The port's own bill is a tick behind the edge, so the block is told what this edge costs it. Read off
         // the module ends only: a plain device's channels are AE2's business and its own node reports them.
-        var portModuleA = moduleOf(node(acting, link.a()));
+        var portModuleA = moduleOf(mainA);
         if (portModuleA != null) {
             portModuleA.noteChannelsPromised(a, demandA);
         }
-        var portModuleB = moduleOf(node(acting, link.b()));
+        var portModuleB = moduleOf(mainB);
         if (portModuleB != null) {
             portModuleB.noteChannelsPromised(b, demandB);
         }
@@ -2134,9 +2140,9 @@ public final class WirelessLinks {
      * endpoint node. {@code candidates} is already the legal set, so a plain device never re-reads anything.
      */
     @Nullable
-    private static IGridNode creationNode(ServerLevel acting, GlobalPos at, List<IGridNode> candidates,
+    private static IGridNode creationNode(@Nullable IGridNode main, List<IGridNode> candidates,
                                           @Nullable IGridNode far) {
-        var module = moduleOf(node(acting, at));
+        var module = moduleOf(main);
         if (module != null) {
             return module.portForNewLink(farChannelDemand(far));
         }
@@ -2204,11 +2210,16 @@ public final class WirelessLinks {
      * module's ports counts as still where it belongs.
      */
     private static boolean isStillBetween(ServerLevel acting, @Nullable IGridConnection held, Link link) {
+        return isStillBetween(held, link, node(acting, link.a()), node(acting, link.b()));
+    }
+
+    private static boolean isStillBetween(@Nullable IGridConnection held, Link link,
+                                          @Nullable IGridNode mainA, @Nullable IGridNode mainB) {
         if (held == null || held.isInWorld()) {
             return false;
         }
-        for (var a : landingNodes(acting, link.a())) {
-            for (var b : landingNodes(acting, link.b())) {
+        for (var a : landingNodes(mainA)) {
+            for (var b : landingNodes(mainB)) {
                 if (spans(held, a, b)) {
                     return true;
                 }
@@ -2236,6 +2247,19 @@ public final class WirelessLinks {
 
     private static boolean presenceIsAwake(ServerLevel acting, GlobalPos at) {
         return presence(acting, at) == Presence.AWAKE;
+    }
+
+    private static EndpointSnapshot endpointSnapshot(ServerLevel acting, GlobalPos at) {
+        ServerLevel level = levelOf(acting, at.dimension());
+        if (level == null || !chunkIsHere(level, at)) {
+            return new EndpointSnapshot(Presence.ASLEEP, null);
+        }
+        var entity = level.getBlockEntity(at.pos());
+        if (entity instanceof appeng.me.helpers.IGridConnectedBlockEntity connected) {
+            return new EndpointSnapshot(Presence.AWAKE, connected.getGridNode());
+        }
+        var host = GridHelper.getNodeHost(level, at.pos());
+        return new EndpointSnapshot(host == null ? Presence.GONE : Presence.AWAKE, nodeOfHost(host));
     }
 
     private static Presence presence(ServerLevel acting, GlobalPos at) {
@@ -2285,6 +2309,14 @@ public final class WirelessLinks {
             return connected.getGridNode();
         }
         var host = GridHelper.getNodeHost(level, at.pos());
+        if (host == null) {
+            return null;
+        }
+        return nodeOfHost(host);
+    }
+
+    @Nullable
+    private static IGridNode nodeOfHost(@Nullable IInWorldGridNodeHost host) {
         if (host == null) {
             return null;
         }
