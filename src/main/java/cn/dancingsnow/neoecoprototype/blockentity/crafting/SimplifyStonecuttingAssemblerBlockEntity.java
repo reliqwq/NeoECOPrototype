@@ -215,11 +215,13 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
             FluidStack fluid = job.fluidOutput();
             if (!fluid.isEmpty()) {
                 stageFluidOutput(AEFluidKey.of(fluid), fluid.getAmount());
-                NeoECOPrototype.LOGGER.info("[stonecutting assembler] completed {} runs of {} at {}: fluid"
-                        + " staged {} mB, item output {}", job.runs(), recipe.result().isEmpty()
-                        ? "<fluid>" : recipe.result().getHoverName().getString(),
-                        worldPosition, fluid.getAmount(), job.itemOutput().isEmpty()
-                                ? "<none>" : job.itemOutput().getCount() + "x");
+                if (NeoECOPrototype.LOGGER.isDebugEnabled()) {
+                    NeoECOPrototype.LOGGER.debug("[stonecutting assembler] completed {} runs of {} at {}: fluid"
+                            + " staged {} mB, item output {}", job.runs(), recipe.result().isEmpty()
+                            ? "<fluid>" : recipe.result().getHoverName().getString(),
+                            worldPosition, fluid.getAmount(), job.itemOutput().isEmpty()
+                                    ? "<none>" : job.itemOutput().getCount() + "x");
+                }
             }
         }
         activeJob = null;
@@ -465,8 +467,10 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
             long left = pending.amount() - accepted;
             if (left == 0) {
                 pendingFluidOutputs.remove(i);
-                NeoECOPrototype.LOGGER.info("[stonecutting assembler] flushed {} mB of {} into the network"
-                        + " at {}", pending.amount(), fluidKey.getDisplayName().getString(), worldPosition);
+                if (NeoECOPrototype.LOGGER.isDebugEnabled()) {
+                    NeoECOPrototype.LOGGER.debug("[stonecutting assembler] flushed {} mB of {} into the network"
+                            + " at {}", pending.amount(), fluidKey.getDisplayName().getString(), worldPosition);
+                }
             } else {
                 pendingFluidOutputs.set(i, new GenericStack(fluidKey, left));
             }
