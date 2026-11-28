@@ -277,6 +277,55 @@ final class EnergizedMEChestResourceContractTest {
     }
 
     @Test
+    void clientCellRendererReusesFrameInvariantObjects() throws Exception {
+        String owner = "cn/dancingsnow/neoecoprototype/client/renderer/blockentity/EnergizedMEChestRenderer";
+        ClassNode renderer = ourClass(owner);
+        MethodNode rotation = method(renderer, "rotationFor");
+        assertTrue(readsField(rotation, owner, "ROTATIONS"),
+                "the cell rotation must come from precomputed quaternions");
+        MethodNode renderCell = method(renderer, "renderCell");
+        assertTrue(instructionOfCall(renderCell, owner, "rotationFor") >= 0,
+                "each facing must reuse its cached rotation");
+        assertEquals(-1, instructionOfCall(renderCell, "com/mojang/math/Axis", "rotationDegrees"),
+                "rendering must not allocate a rotation quaternion every frame");
+
+        MethodNode tessellate = method(renderer, "tessellateModel");
+        assertTrue(readsField(tessellate, owner, "DIRECTIONS"),
+                "quad tessellation must reuse the direction array");
+        assertEquals(-1, instructionOfCall(tessellate, "net/minecraft/core/Direction", "values"),
+                "Direction.values() must not clone the array every frame");
+        assertTrue(readsField(tessellate, owner, "modelRandom"),
+                "quad tessellation must reuse its random source");
+        assertTrue(instructionOfCall(tessellate, "net/minecraft/util/RandomSource", "setSeed") >= 0,
+                "the reused random source must reset to the original seed for every cell");
+        assertEquals(-1, instructionOfCall(tessellate, "net/minecraft/util/RandomSource", "create"),
+                "quad tessellation must not allocate a random source every frame");
+        assertTrue(instructionOfCall(tessellate, owner, "modelKey") >= 0,
+                "model lookup must go through the reusable key cache");
+        assertEquals(-1, instructionOfCall(tessellate,
+                        "net/minecraft/client/resources/model/ModelResourceLocation", "standalone"),
+                "model lookup must not allocate a model key every frame");
+        MethodNode modelKey = method(renderer, "modelKey");
+        assertTrue(readsField(modelKey, owner, "modelKeys"),
+                "model keys must be cached on the renderer");
+        assertTrue(instructionOfCall(modelKey, "java/util/Map", "computeIfAbsent") >= 0,
+                "a model key must be allocated only on its first use");
+
+        MethodNode renderLed = method(renderer, "renderLed");
+        assertTrue(readsField(renderLed, owner, "FACE_ROTATIONS"),
+                "the LED must reuse its facing rotation");
+        assertEquals(-1, instructionOfCall(renderLed, "net/minecraft/core/Direction", "getRotation"),
+                "the LED must not allocate a rotation quaternion every frame");
+        MethodNode renderQuads = method(renderer, "renderQuads");
+        assertEquals(-1, instructionOfCall(renderQuads, "java/util/List", "iterator"),
+                "quad rendering must not allocate an iterator for every face");
+        assertTrue(instructionOfCall(renderQuads, "java/util/List", "size") >= 0,
+                "quad rendering must use indexed list traversal");
+        assertTrue(instructionOfCall(renderQuads, "java/util/List", "get") >= 0,
+                "quad rendering must use indexed list traversal");
+    }
+
+    @Test
     void everyFacingAndCellStateUsesEcoDriveCavityGeometry() throws Exception {
         JsonObject blockstates = json(ASSETS.resolve("blockstates/energized_me_chest.json"));
         var parts = blockstates.getAsJsonArray("multipart");
