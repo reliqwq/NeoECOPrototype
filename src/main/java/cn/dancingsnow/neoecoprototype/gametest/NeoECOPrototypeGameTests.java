@@ -12828,17 +12828,113 @@ public final class NeoECOPrototypeGameTests {
                 });
     }
 
-    /**
-     * The INPUT / OUTPUT buttons on the 通讯接口, measured instead of assumed.
-     *
-     * <p>eco moves contents for those buttons out of its own storage controller's tick
-     * ({@code ECOStorageSystemBlockEntity#tick} asks {@code ECOStorageInterfaceTransfer}), and the L1 host is
-     * not that block entity, so the button used to persist a field nothing read. Each case here stands an
-     * AE2 drive on the interface's grid - the same {@code IStorageProvider} mount a storage bus onto a
-     * subnetwork gives the transfer, without that bus's own include/exclude toggle - and moves one cell's
-     * worth of diamonds. STORAGE is the control: same wiring, same cell and same wait, nothing may move and
-     * the drive must stay mounted.</p>
-     */
+    @GameTest(template = "l1_room", batch = "storage_iface_cache", timeoutTicks = 600,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void storageInterfaceCacheFollowsPriorityAndCellReplacement(GameTestHelper helper) {
+        buildRoomKept(helper, CARD_HOST,
+                ModRegistration.SIMPLIFY_STORAGE_CONTROLLER_BLOCK.get(),
+                ModRegistration.SIMPLIFY_STORAGE_INTERFACE_BLOCK.get(),
+                ModRegistration.SIMPLIFY_STORAGE_NETWORK_INTERFACE_BLOCK.get(),
+                false, (host, finish) -> {
+                    if (!(host instanceof SimplifyStorageHostBlockEntity storageHost)
+                            || storageHost.getCluster() == null) {
+                        finish.run();
+                        helper.fail("the cache fixture has no formed L1 storage host");
+                        return;
+                    }
+                    var cluster = storageHost.getCluster();
+                    var iface = cluster.getTheInterface();
+                    var drives = cluster.getDrives().stream().filter(drive -> !drive.hasCell()).toList();
+                    if (iface == null || drives.size() < 2) {
+                        finish.run();
+                        helper.fail("the cache fixture needs an interface and two empty drives");
+                        return;
+                    }
+                    var first = drives.get(0);
+                    var second = drives.get(1);
+                    BlockPos ifaceRel = iface.getBlockPos().subtract(helper.absolutePos(BlockPos.ZERO));
+                    var wiring = wireStorageInterfaceToAnAe2Drive(helper, ifaceRel);
+                    if (wiring == null) {
+                        finish.run();
+                        helper.fail("no face of the interface had room for the cache fixture grid");
+                        return;
+                    }
+                    Runnable leave = () -> {
+                        helper.setBlock(wiring.cable(), Blocks.AIR);
+                        helper.setBlock(wiring.drive(), Blocks.AIR);
+                        helper.setBlock(wiring.power(), Blocks.AIR);
+                        finish.run();
+                    };
+                    if (!(helper.getLevel().getBlockEntity(helper.absolutePos(wiring.drive()))
+                            instanceof DriveBlockEntity ae2Drive)) {
+                        leave.run();
+                        helper.fail("the cache fixture's AE2 drive has no block entity");
+                        return;
+                    }
+                    ae2Drive.getInternalInventory()
+                            .setItemDirect(0, new ItemStack(AEItems.ITEM_CELL_1K.asItem()));
+                    waitUntil(helper, 40,
+                            () -> ae2Drive.getCellInventory(0) != null,
+                            () -> "the cache fixture's AE2 cell never mounted",
+                            () -> {
+                                var ae2Cell = ae2Drive.getCellInventory(0);
+                                AEKey diamond = AEItemKey.of(Items.DIAMOND);
+                                if (!first.insertCell(new ItemStack(ModRegistration.SIMPLIFY_ITEM_CELL_1K.get()))
+                                        || !second.insertCell(new ItemStack(
+                                                ModRegistration.SIMPLIFY_ITEM_CELL_1K.get()))) {
+                                    leave.run();
+                                    helper.fail("a cache fixture drive refused its L1 cell");
+                                    return;
+                                }
+                                first.setConfiguredCellPriority(4);
+                                second.setConfiguredCellPriority(0);
+                                var firstCell = first.getCellInventory();
+                                iface.setStorageInterfaceMode(ECOStorageInterfaceMode.INPUT);
+                                ae2Cell.insert(diamond, 16L, Actionable.MODULATE,
+                                        IActionSource.ofMachine(iface));
+                                waitUntil(helper, 40,
+                                        () -> storedIn(firstCell, diamond) == 16L
+                                                && storedIn(second.getCellInventory(), diamond) == 0L,
+                                        () -> "the first transfer did not choose the higher-priority cell: first="
+                                                + storedIn(firstCell, diamond) + " second="
+                                                + storedIn(second.getCellInventory(), diamond) + " grid="
+                                                + storedIn(ae2Cell, diamond),
+                                        () -> {
+                                            ae2Cell.insert(diamond, 16L, Actionable.MODULATE,
+                                                    IActionSource.ofMachine(iface));
+                                            second.setConfiguredCellPriority(8);
+                                            waitUntil(helper, 40,
+                                                    () -> storedIn(firstCell, diamond) == 16L
+                                                            && storedIn(second.getCellInventory(), diamond) == 16L,
+                                                    () -> "a live priority change left the cached insertion order stale",
+                                                    () -> {
+                                                        second.removeCell();
+                                                        var replacementStack = new ItemStack(
+                                                                ModRegistration.SIMPLIFY_ITEM_CELL_16K.get());
+                                                        cn.dancingsnow.neoecoae.grid.storage.cell.ECOStorageCellSettings
+                                                                .setPriority(replacementStack, 16);
+                                                        if (!second.insertCell(replacementStack)) {
+                                                            leave.run();
+                                                            helper.fail("the cache fixture drive refused its replacement cell");
+                                                            return;
+                                                        }
+                                                        var replacement = second.getCellInventory();
+                                                        ae2Cell.insert(diamond, 16L, Actionable.MODULATE,
+                                                                IActionSource.ofMachine(iface));
+                                                        waitUntil(helper, 40,
+                                                                () -> storedIn(firstCell, diamond) == 16L
+                                                                        && storedIn(replacement, diamond) == 16L,
+                                                                () -> "a cell replacement left the transfer writing to the old inventory",
+                                                                () -> {
+                                                                    leave.run();
+                                                                    helper.succeed();
+                                                                });
+                                                    });
+                                        });
+                            });
+                });
+    }
+
     @GameTest(template = "l1_room", batch = "storage_iface_transfer", timeoutTicks = 400,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void storageInterfaceOutputDrainsTheCellsOntoItsGrid(GameTestHelper helper) {
@@ -12857,6 +12953,17 @@ public final class NeoECOPrototypeGameTests {
         assertStorageInterfaceTransfer(helper, ECOStorageInterfaceMode.STORAGE);
     }
 
+    /**
+     * The INPUT / OUTPUT buttons on the 通讯接口, measured instead of assumed.
+     *
+     * <p>eco moves contents for those buttons out of its own storage controller's tick
+     * ({@code ECOStorageSystemBlockEntity#tick} asks {@code ECOStorageInterfaceTransfer}), and the L1 host is
+     * not that block entity, so the button used to persist a field nothing read. Each case here stands an
+     * AE2 drive on the interface's grid - the same {@code IStorageProvider} mount a storage bus onto a
+     * subnetwork gives the transfer, without that bus's own include/exclude toggle - and moves one cell's
+     * worth of diamonds. STORAGE is the control: same wiring, same cell and same wait, nothing may move and
+     * the drive must stay mounted.</p>
+     */
     private static void assertStorageInterfaceTransfer(GameTestHelper helper,
                                                        ECOStorageInterfaceMode mode) {
         buildRoomKept(helper, CARD_HOST,

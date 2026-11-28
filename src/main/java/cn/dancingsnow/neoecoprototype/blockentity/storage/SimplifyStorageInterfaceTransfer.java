@@ -9,6 +9,7 @@ import appeng.api.storage.MEStorage;
 import cn.dancingsnow.neoecoae.api.storage.IECOStorageCell;
 import cn.dancingsnow.neoecoae.grid.storage.listing.SaturatingStackAccumulator;
 import cn.dancingsnow.neoecoae.grid.storage.transfer.ECOIOPortTransfer;
+import cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig;
 import cn.dancingsnow.neoecoprototype.multiblock.cluster.SimplifyStorageCluster;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
@@ -32,9 +33,19 @@ final class SimplifyStorageInterfaceTransfer {
     private final ECOIOPortTransfer ioPortTransfer = new ECOIOPortTransfer();
     @Nullable
     private CombinedCells cachedCombined;
+    private boolean cacheInitialized;
+    @Nullable
+    private SimplifyStorageCluster cachedCluster;
+    private List<String> cachedAdditionalCells = List.of();
 
     SimplifyStorageInterfaceTransfer(SimplifyStorageHostBlockEntity host) {
         this.host = host;
+    }
+
+    void invalidate() {
+        cacheInitialized = false;
+        cachedCluster = null;
+        cachedCombined = null;
     }
 
     /** @return how many units moved this tick. */
@@ -64,7 +75,13 @@ final class SimplifyStorageInterfaceTransfer {
     private MEStorage hostStorage() {
         SimplifyStorageCluster cluster = host.getCluster();
         if (cluster == null) {
+            invalidate();
             return null;
+        }
+        List<? extends String> additionalCells = NeoECOPrototypeServerConfig.current(
+                NeoECOPrototypeServerConfig.L1_ADDITIONAL_STORAGE_CELLS);
+        if (cacheInitialized && cachedCluster == cluster && cachedAdditionalCells.equals(additionalCells)) {
+            return cachedCombined;
         }
         List<MEStorage> cells = new ArrayList<>();
         for (SimplifyDriveBlockEntity drive : cluster.getDrives()) {
@@ -73,13 +90,11 @@ final class SimplifyStorageInterfaceTransfer {
                 cells.add(cell);
             }
         }
-        if (cells.isEmpty()) {
-            cachedCombined = null;
-            return null;
-        }
-        if (cachedCombined == null || !cachedCombined.inventories().equals(cells)) {
-            cachedCombined = new CombinedCells(List.copyOf(cells), host.getBlockState().getBlock().getName());
-        }
+        cachedCluster = cluster;
+        cachedAdditionalCells = List.copyOf(additionalCells);
+        cachedCombined = cells.isEmpty() ? null : new CombinedCells(
+                List.copyOf(cells), host.getBlockState().getBlock().getName());
+        cacheInitialized = true;
         return cachedCombined;
     }
 
@@ -88,15 +103,25 @@ final class SimplifyStorageInterfaceTransfer {
      * inserts go to the highest-priority cell first (so marked cells keep winning), extracts walk the list in
      * order, and the listing saturates instead of overflowing when several cells hold the same key.
      */
-    private record CombinedCells(List<MEStorage> inventories, Component description) implements MEStorage {
+    private static final class CombinedCells implements MEStorage {
+
+        private final List<MEStorage> inventories;
+        private final List<MEStorage> insertionOrder;
+        private final Component description;
+        private final KeyCounter listingBuffer = new KeyCounter();
+
+        private CombinedCells(List<MEStorage> inventories, Component description) {
+            this.inventories = inventories;
+            this.insertionOrder = inventories.stream()
+                    .sorted(Comparator.comparingInt(CombinedCells::storagePriority).reversed())
+                    .toList();
+            this.description = description;
+        }
 
         @Override
         public long insert(AEKey what, long amount, Actionable mode, IActionSource source) {
             long inserted = 0L;
-            List<MEStorage> sorted = inventories.stream()
-                    .sorted(Comparator.comparingInt(CombinedCells::storagePriority).reversed())
-                    .toList();
-            for (MEStorage storage : sorted) {
+            for (MEStorage storage : insertionOrder) {
                 if (inserted >= amount) {
                     break;
                 }
@@ -120,10 +145,11 @@ final class SimplifyStorageInterfaceTransfer {
         @Override
         public void getAvailableStacks(KeyCounter out) {
             for (MEStorage storage : inventories) {
-                KeyCounter local = new KeyCounter();
-                storage.getAvailableStacks(local);
-                SaturatingStackAccumulator.addAll(out, local);
+                listingBuffer.reset();
+                storage.getAvailableStacks(listingBuffer);
+                SaturatingStackAccumulator.addAll(out, listingBuffer);
             }
+            listingBuffer.reset();
         }
 
         @Override

@@ -66,6 +66,9 @@ public class SimplifyStorageCluster extends NECluster<SimplifyStorageCluster> {
         } else if (blockEntity instanceof SimplifyStorageCasingBlockEntity casingBlockEntity) {
             casings.add(casingBlockEntity);
         }
+        if (controller != null && !(blockEntity instanceof SimplifyStorageCasingBlockEntity)) {
+            controller.invalidateStorageInterfaceTransferCache();
+        }
     }
 
     @Override
@@ -106,6 +109,9 @@ public class SimplifyStorageCluster extends NECluster<SimplifyStorageCluster> {
 
     @Override
     public void destroy() {
+        if (controller != null) {
+            controller.invalidateStorageInterfaceTransferCache();
+        }
         LOGGER.info("SimplifyStorageCluster DESTROYED at {} (min={}, max={})",
                 controller != null ? controller.getBlockPos() : BlockPos.ZERO,
                 getBoundsMin(), getBoundsMax());

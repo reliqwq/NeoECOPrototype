@@ -132,6 +132,7 @@ public class SimplifyStorageHostBlockEntity
     public void updateCluster(SimplifyStorageCluster next) {
         boolean wasAttached = getCluster() != null;
         super.updateCluster(next);
+        interfaceTransfer.invalidate();
         boolean isAttached = getCluster() != null;
         if (level != null && !level.isClientSide && wasAttached != isAttached) {
             LOGGER.debug("host @{} cluster attach={} (tick {})", worldPosition, isAttached,
@@ -206,6 +207,10 @@ public class SimplifyStorageHostBlockEntity
         return isFormed() && iface != null && iface.isStorageTransferMode();
     }
 
+    public void invalidateStorageInterfaceTransferCache() {
+        interfaceTransfer.invalidate();
+    }
+
     public SimplifyTier getTier() {
         return SimplifyTier.L1;
     }
@@ -230,6 +235,7 @@ public class SimplifyStorageHostBlockEntity
             return;
         }
         this.storagePriority = storagePriority;
+        interfaceTransfer.invalidate();
         setChanged();
         refreshDriveStorageProviders();
     }

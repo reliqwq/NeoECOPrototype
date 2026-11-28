@@ -297,8 +297,14 @@ public class SimplifyDriveBlockEntity extends NEBlockEntity<SimplifyStorageClust
         if (level != null && !level.isClientSide && !isServerStopping()) {
             requestProviderUpdate();
             SimplifyStorageCluster cluster = getCluster();
-            if (cluster != null && cluster.getTheInterface() != null) {
-                SimplifyGridFacade.requestStorageUpdate(cluster.getTheInterface().getMainNode());
+            if (cluster != null) {
+                SimplifyStorageHostBlockEntity controller = cluster.getController();
+                if (controller != null) {
+                    controller.invalidateStorageInterfaceTransferCache();
+                }
+                if (cluster.getTheInterface() != null) {
+                    SimplifyGridFacade.requestStorageUpdate(cluster.getTheInterface().getMainNode());
+                }
             }
         }
     }
@@ -514,6 +520,18 @@ public class SimplifyDriveBlockEntity extends NEBlockEntity<SimplifyStorageClust
             // Clear so a second invocation of this hook cannot drop it twice.
             cellStack = ItemStack.EMPTY;
             invalidateCellInventoryCache();
+            invalidateStorageInterfaceTransferCache();
+        }
+    }
+
+    private void invalidateStorageInterfaceTransferCache() {
+        if (level == null || level.isClientSide) {
+            return;
+        }
+        SimplifyStorageCluster cluster = getCluster();
+        SimplifyStorageHostBlockEntity controller = cluster == null ? null : cluster.getController();
+        if (controller != null) {
+            controller.invalidateStorageInterfaceTransferCache();
         }
     }
 
@@ -570,6 +588,7 @@ public class SimplifyDriveBlockEntity extends NEBlockEntity<SimplifyStorageClust
                         + " no longer parses: {}", worldPosition, cellTag);
             }
         }
+        invalidateStorageInterfaceTransferCache();
         updateCellState();
     }
 }
