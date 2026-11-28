@@ -156,11 +156,16 @@ public class SimplifyTrinityCluster extends NECluster<SimplifyTrinityCluster> {
     }
 
     public TrinityTaskReadiness checkTaskReadiness(TrinityTaskRequest request) {
+        return preflight(request).readiness();
+    }
+
+    public TrinityPreflightSnapshot preflight(TrinityTaskRequest request) {
         refreshServices();
         TrinityPatternCheck pattern = getPatternCheck(request);
         TrinityResourceCheck resource = getResourceCheck(request, pattern);
-        return TrinityTaskReadiness.check(request, resource, pattern,
+        TrinityTaskReadiness readiness = TrinityTaskReadiness.check(request, resource, pattern,
                 storageService, computationService, craftingService, energySnapshot);
+        return new TrinityPreflightSnapshot(readiness, pattern, resource);
     }
 
     /** Refreshes read-only adapters without changing ownership of source clusters. */

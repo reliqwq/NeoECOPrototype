@@ -18,6 +18,7 @@ import cn.dancingsnow.neoecoprototype.multiblock.definition.SimplifyTrinityDefin
 import cn.dancingsnow.neoecoprototype.multiblock.trinity.SimplifyTrinityCluster;
 import cn.dancingsnow.neoecoprototype.multiblock.trinity.TrinityEnergySnapshot;
 import cn.dancingsnow.neoecoprototype.multiblock.trinity.TrinityCraftingExecutor;
+import cn.dancingsnow.neoecoprototype.multiblock.trinity.TrinityPreflightSnapshot;
 import cn.dancingsnow.neoecoprototype.multiblock.trinity.TrinityResourceCheck;
 import cn.dancingsnow.neoecoprototype.multiblock.trinity.TrinityWorkSnapshot;
 import cn.dancingsnow.neoecoprototype.multiblock.calculator.SimplifyTrinityClusterCalculator.StructureValidation;
@@ -211,22 +212,39 @@ public class SimplifyTrinityControllerBlockEntity
 
     /** Re-run the shell validator around the fixed controller anchor. */
     public void validateNow() {
+        if (!(level instanceof ServerLevel)) {
+            return;
+        }
+        validateStructureNow();
+        SimplifyTrinityCluster cluster = getCluster();
+        TrinityPreflightSnapshot preflight = cluster == null ? null : cluster.preflight(createTaskRequest());
+        refreshTaskReadiness(preflight);
+        syncedStatus = formatStatusForPanel(preflight);
+        setChanged();
+        markForUpdate();
+    }
+
+    private void validateStructureNow() {
         if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
         BlockPos min = worldPosition.offset(-1, -1, -1);
         BlockPos max = worldPosition.offset(1, 1, 1);
         SimplifyTrinityClusterCalculator calculator = new SimplifyTrinityClusterCalculator(this);
-        StructureValidation validation = calculator.validateStructure(serverLevel, min, max);
-        setStructureValidation(validation);
-        if (getCluster() != null) {
-            taskRuntime.refresh(getCluster().checkTaskReadiness(createTaskRequest()));
+        structureValidation = calculator.validateStructure(serverLevel, min, max);
+    }
+
+    private void refreshTaskReadiness() {
+        SimplifyTrinityCluster cluster = getCluster();
+        refreshTaskReadiness(cluster == null ? null : cluster.preflight(createTaskRequest()));
+    }
+
+    private void refreshTaskReadiness(TrinityPreflightSnapshot preflight) {
+        if (preflight != null) {
+            taskRuntime.refresh(preflight.readiness());
         } else {
             taskRuntime.clear();
         }
-        syncedStatus = formatStatusForPanel();
-        setChanged();
-        markForUpdate();
     }
 
     public void setTaskTargetText(String text) {
@@ -255,12 +273,8 @@ public class SimplifyTrinityControllerBlockEntity
     }
 
     public void refreshTaskPreflight() {
-        validateNow();
-        if (getCluster() != null) {
-            taskRuntime.refresh(getCluster().checkTaskReadiness(createTaskRequest()));
-        } else {
-            taskRuntime.clear();
-        }
+        validateStructureNow();
+        refreshTaskReadiness();
     }
 
     public cn.dancingsnow.neoecoprototype.multiblock.trinity.TrinityTaskRuntime getTaskRuntime() {
@@ -619,25 +633,33 @@ public class SimplifyTrinityControllerBlockEntity
 
     private String formatStatusForPanel() {
         if (!structureValidation.valid()) {
+            return formatStatusForPanel(null);
+        }
+        SimplifyTrinityCluster cluster = getCluster();
+        return formatStatusForPanel(cluster == null ? null : cluster.preflight(createTaskRequest()));
+    }
+
+    private String formatStatusForPanel(TrinityPreflightSnapshot preflight) {
+        if (!structureValidation.valid()) {
             return String.join("\n", wrapStatusLines("Structure: invalid\n"
                     + String.join("\n", structureValidation.issues())));
         }
-        String structure = getCluster() == null
+        SimplifyTrinityCluster cluster = getCluster();
+        int cpuCount = cluster == null ? 0 : getAe2CpuCount();
+        String structure = cluster == null
                 ? "结构: 未形成"
-                : "结构: 正常 | 电力: " + (getCluster().getEnergySnapshot().available() ? "正常" : "不足");
-        String services = getCluster() == null
+                : "结构: 正常 | 电力: " + (cluster.getEnergySnapshot().available() ? "正常" : "不足");
+        String services = cluster == null
                 ? "网络服务: 未连接"
-                : "网络 CPU: AE2/eco " + getAe2CpuCount()
-                + " 台 | 分子装配室 " + (getCluster().getCraftingModule() != null
-                && getCluster().getCraftingModule().hasAdjacentCraftingMachine() ? "已连接" : "未连接");
-        var request = createTaskRequest();
+                : "网络 CPU: AE2/eco " + cpuCount
+                + " 台 | 分子装配室 " + (cluster.getCraftingModule() != null
+                && cluster.getCraftingModule().hasAdjacentCraftingMachine() ? "已连接" : "未连接");
         String inputStatus = taskInputStatus();
         // "任务设置" is the field-level validation (id format + quantity); it is deliberately not
         // called a material check, which is what the separate 材料 line reports.
         String target = "任务设置: " + (inputStatus.equals("valid") ? "有效" : inputStatus)
                 + " | 目标: " + taskTargetText + " × " + getTaskQuantity();
-        TrinityResourceCheck resourceCheck = getCluster() == null
-                ? null : getCluster().getResourceCheck(request);
+        TrinityResourceCheck resourceCheck = preflight == null ? null : preflight.resource();
         String resource;
         if (resourceCheck == null) {
             resource = "库存提示: 未检查";
@@ -653,28 +675,29 @@ public class SimplifyTrinityControllerBlockEntity
         }
         String pattern;
         String patternOutputs;
-        if (getCluster() == null) {
+        if (preflight == null) {
             pattern = "样板: 未连接";
             patternOutputs = "可产出: 未知";
         } else {
-            var patternCheck = getCluster().getPatternCheck(request);
+            var patternCheck = preflight.pattern();
             pattern = "样板: 预检候选 " + patternCheck.matchingPatterns()
                     + "/" + patternCheck.loadedPatterns();
             patternOutputs = "可产出: " + (patternCheck.loadedOutputs().isEmpty()
                     ? "无" : String.join(", ", patternCheck.loadedOutputs()));
         }
-        String plan = getCluster() == null
+        String plan = cluster == null
                 ? "计划提示: 未连接"
                 : "计划提示: AE2 提交时最终规划"
-                + " | 当前 CPU " + getAe2CpuCount() + " 台";
-        String readiness = getCluster() == null
+                + " | 当前 CPU " + cpuCount + " 台";
+        String readiness = preflight == null
                 ? "提交条件: 未知"
-                : (getCluster().checkTaskReadiness(request).executable()
+                : (preflight.readiness().executable()
                 ? "提交条件: 输入格式有效，最终结果由 AE2 判断"
                 : "提交条件: 输入格式无效");
-        String work = getCluster() == null
+        String work = cluster == null
                 ? "状态: 未连接"
-                : formatWorkStatus(TrinityWorkSnapshot.capture(getCluster(), inputStatus.equals("valid")), taskRuntime);
+                : formatWorkStatus(TrinityWorkSnapshot.capture(cluster, inputStatus.equals("valid"),
+                        preflight.pattern().loadedPatterns()), taskRuntime);
         String materials = pattern.equals("样板: 未连接")
                 ? pattern
                 : pattern + " | " + resource;
