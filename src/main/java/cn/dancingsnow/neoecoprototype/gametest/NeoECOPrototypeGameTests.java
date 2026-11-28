@@ -3068,7 +3068,7 @@ public final class NeoECOPrototypeGameTests {
         // gone; what must hold instead is exact consumption: a push that IS one job is eaten whole, and a
         // push carrying anything beyond or below it is refused without taking a single item.
         if (!cn.dancingsnow.neoecoprototype.blockentity.crafting.SimplifyAssemblerJob
-                .consumeJobInputs(batched, supplied)) {
+                .consumeJobInputs(batched, supplied, helper.getLevel())) {
             helper.fail("a 64x pattern's exact demand (128 cells + 64 components) was not consumable as"
                     + " one job");
             return;
@@ -3083,9 +3083,64 @@ public final class NeoECOPrototypeGameTests {
         }
         supplied[0].add(cell.what(), 1L);
         if (cn.dancingsnow.neoecoprototype.blockentity.crafting.SimplifyAssemblerJob
-                .consumeJobInputs(batched, supplied)) {
+                .consumeJobInputs(batched, supplied, helper.getLevel())) {
             helper.fail("a push carrying one item beyond the job's demand was consumed - the machine"
                     + " only ever owns exactly one job's materials, and the extra would vanish");
+            return;
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "processor_assembler", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void processorAssemblerConsumesTheActualComponentVariant(GameTestHelper helper) {
+        var pos = new BlockPos(0, 1, 0);
+        helper.setBlock(pos, ModRegistration.SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK.get());
+        if (!(helper.getBlockEntity(pos) instanceof cn.dancingsnow.neoecoprototype
+                .blockentity.crafting.SimplifyStonecuttingAssemblerBlockEntity assembler)) {
+            helper.fail("the assembler did not come into existence");
+            return;
+        }
+        ItemStack templateStack = stackOf("minecraft:snow_block");
+        ItemStack variantStack = templateStack.copy();
+        variantStack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("variant"));
+        AEItemKey template = AEItemKey.of(templateStack);
+        AEItemKey variant = AEItemKey.of(variantStack);
+        ItemStack encoded = PatternDetailsHelper.encodeProcessingPattern(
+                List.of(new GenericStack(template, 4)),
+                List.of(new GenericStack(AEItemKey.of(Items.SNOWBALL), 16)));
+        IPatternDetails decoded = PatternDetailsHelper.decodePattern(encoded, helper.getLevel());
+        if (decoded == null) {
+            helper.fail("could not decode the component-insensitive test pattern");
+            return;
+        }
+        IPatternDetails pattern = cn.dancingsnow.neoecoae.grid.crafting.pattern
+                .ECOComponentInsensitiveProcessingPattern.of(decoded,
+                        java.util.Set.of(net.minecraft.resources.ResourceLocation.parse("minecraft:snow_block")));
+        if (pattern == decoded) {
+            helper.fail("eco did not wrap the snow-block pattern as component-insensitive");
+            return;
+        }
+
+        var wrong = new KeyCounter[] {new KeyCounter()};
+        wrong[0].add(AEItemKey.of(Items.DIRT), 4);
+        if (assembler.pushPattern(pattern, wrong, Direction.NORTH)) {
+            helper.fail("the assembler accepted a different item through a component-insensitive slot");
+            return;
+        }
+        if (wrong[0].get(AEItemKey.of(Items.DIRT)) != 4) {
+            helper.fail("a refused push consumed its wrong-item input");
+            return;
+        }
+
+        var supplied = new KeyCounter[] {new KeyCounter()};
+        supplied[0].add(variant, 4);
+        if (!assembler.pushPattern(pattern, supplied, Direction.NORTH)) {
+            helper.fail("eco's same-item component variant was refused instead of consumed");
+            return;
+        }
+        if (!supplied[0].isEmpty()) {
+            helper.fail("an accepted component variant was not removed from its pushed counter");
             return;
         }
         helper.succeed();

@@ -273,7 +273,7 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
             logRefusal(pattern, refusal);
             return false;
         }
-        if (!SimplifyAssemblerJob.consumeJobInputs(pattern, inputs)) {
+        if (!SimplifyAssemblerJob.consumeJobInputs(pattern, inputs, level)) {
             logRefusal(pattern, "推送的原料不是这个样板的恰好一批（多了或少了都会让材料凭空消失）");
             return false;
         }

@@ -8,9 +8,13 @@ import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.GenericStack;
 import appeng.api.stacks.KeyCounter;
 import net.minecraft.core.NonNullList;
+import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -49,67 +53,68 @@ public record SimplifyAssemblerJob(IPatternDetails pattern, ProcessorAssemblerRe
     }
 
     /**
-     * The job's whole material demand, merged per item key: every pattern slot's amount x multiplier is
-     * what one accepted push owns, because a provider pushes exactly the pattern's encoded demand. A
-     * 64x pattern of a three-ingredient recipe therefore names 64 of each, not 64 x 64.
-     */
-    public static Map<AEItemKey, Long> encodedDemand(IPatternDetails pattern) {
-        var demand = new HashMap<AEItemKey, Long>();
-        for (IPatternDetails.IInput input : pattern.getInputs()) {
-            GenericStack[] possible = input.getPossibleInputs();
-            if (possible.length == 0) continue;
-            long perCraft = possible[0].amount() * input.getMultiplier();
-            if (perCraft <= 0 || !(possible[0].what() instanceof AEItemKey key)) continue;
-            demand.merge(key, perCraft, Long::sum);
-        }
-        return demand;
-    }
-
-    /**
-     * Consumes the job's materials from the pushed counters. The push contract is that a returned true
-     * owns everything handed over, and a provider pushes exactly the pattern's demand - so anything left
-     * over or missing means a non-standard push, which the caller refuses before calling this.
+     * Consumes the job's materials from the pushed counters. Each slot accepts the actual keys its pattern
+     * input validates, rather than only the template key: eco's component-insensitive processing wrapper
+     * deliberately pushes another component variant of the same item.
      *
      * @return false when the counters do not hold exactly one job's demand
      */
-    public static boolean consumeJobInputs(IPatternDetails pattern, KeyCounter[] inputs) {
-        Map<AEItemKey, Long> demand = encodedDemand(pattern);
-        long totalDemand = 0;
-        long totalAvailable = 0;
-        for (var entry : demand.entrySet()) {
-            long available = available(inputs, entry.getKey());
-            if (available != entry.getValue()) return false;
-            totalDemand += entry.getValue();
-            totalAvailable += available;
-        }
-        for (KeyCounter counter : inputs) {
-            for (var entry : counter) {
-                if (!demand.containsKey(entry.getKey())) totalAvailable += entry.getLongValue();
+    public static boolean consumeJobInputs(IPatternDetails pattern, KeyCounter[] inputs, Level level) {
+        IPatternDetails.IInput[] slots = pattern.getInputs();
+        List<CounterEntry> entries = new ArrayList<>();
+        List<SlotConsumption> planned = new ArrayList<>();
+        Map<KeyCounter, Map<AEItemKey, Long>> reserved = new IdentityHashMap<>();
+        try {
+            long supplied = 0;
+            for (KeyCounter counter : inputs) {
+                if (counter == null) return false;
+                for (var entry : counter) {
+                    long amount = entry.getLongValue();
+                    if (amount < 0) return false;
+                    if (amount == 0) continue;
+                    supplied = Math.addExact(supplied, amount);
+                    if (entry.getKey() instanceof AEItemKey key) {
+                        entries.add(new CounterEntry(counter, key, amount));
+                    }
+                }
             }
+            long demanded = 0;
+            for (IPatternDetails.IInput input : slots) {
+                GenericStack[] possible = input.getPossibleInputs();
+                if (possible.length == 0 || !(possible[0].what() instanceof AEItemKey)) return false;
+                long demand = Math.multiplyExact(possible[0].amount(), input.getMultiplier());
+                if (demand <= 0) return false;
+                demanded = Math.addExact(demanded, demand);
+                long remaining = demand;
+                for (CounterEntry entry : entries) {
+                    if (remaining == 0) break;
+                    if (!input.isValid(entry.key(), level)) continue;
+                    long held = reserved.getOrDefault(entry.counter(), Map.of())
+                            .getOrDefault(entry.key(), 0L);
+                    long taken = Math.min(entry.amount() - held, remaining);
+                    if (taken <= 0) continue;
+                    reserved.computeIfAbsent(entry.counter(), ignored -> new HashMap<>())
+                            .merge(entry.key(), taken, Long::sum);
+                    planned.add(new SlotConsumption(entry.counter(), entry.key(), taken));
+                    remaining -= taken;
+                }
+                if (remaining != 0) return false;
+            }
+            if (supplied != demanded) return false;
+        } catch (ArithmeticException overflow) {
+            return false;
         }
-        if (totalDemand != totalAvailable) return false;
-        for (var entry : demand.entrySet()) {
-            if (!take(inputs, entry.getKey(), entry.getValue())) return false;
+        for (SlotConsumption consumption : planned) {
+            consumption.counter().remove(consumption.key(), consumption.amount());
         }
+        for (KeyCounter counter : inputs) counter.removeZeros();
         return true;
     }
 
-    private static long available(KeyCounter[] inputs, AEItemKey key) {
-        long total = 0;
-        for (KeyCounter counter : inputs) total += counter.get(key);
-        return total;
+    private record CounterEntry(KeyCounter counter, AEItemKey key, long amount) {
     }
 
-    private static boolean take(KeyCounter[] inputs, AEItemKey key, long amount) {
-        long remaining = amount;
-        for (KeyCounter counter : inputs) {
-            long taken = Math.min(counter.get(key), remaining);
-            if (taken <= 0) continue;
-            counter.remove(key, taken);
-            remaining -= taken;
-            if (remaining == 0) return true;
-        }
-        return false;
+    private record SlotConsumption(KeyCounter counter, AEItemKey key, long amount) {
     }
 
     /**
