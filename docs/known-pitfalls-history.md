@@ -39,3 +39,116 @@
 - `ECOComputationSystemBlockEntityMixin` 的 `@Inject(HEAD, cancellable)` —— 换成 `ECOMultiblockDefinitions` 的 provider（`resolve` 顺序：provider → `tier.getBuildDefinition(kind)` → 调用方 supplier）。**别改回 tier 覆写**：那条要把 `SimplifyComputationDefinition`（它引 `registration.ModRegistration`）拖进 `api/`。
 
 ---
+
+## 6. 静态状态与加载期线程：原始证据（2026-11-29 从 AGENTS §6 分层）
+
+> 以下是从正文移出的机制证据，不是新增约束。当前规则见 AGENTS §6；要判断某条线程守卫能不能撤、某段查询能不能迁回工作线程时来查。
+
+### LDLib2 RPC 为什么跑在服务端主线程
+
+三段读数必须连着看：
+
+1. NeoForge `PayloadRegistrar(String)` 的构造子把私有字段 `thread` 赋成 `getstatic HandlerThread.MAIN`；`HandlerThread` 只有 `MAIN` / `NETWORK`。
+2. LDLib2 `LDLNetworking.registerPayloads` 只走 `registrar → playToClient / playBidirectional`，整个 jar **0 处 `executesOn`**。先在 `PayloadRegistrar` 自己的 javap 里确认它看得见这个词，才能把 LDLib2 的 0 命中当证据。
+3. `PacketRPCBlockEntity.handle` 直接 `invokeinterface IRPCBlockEntity.handleRPCPacket(RPCSender, [B)`，没有 `enqueueWork`。LDLib2 里唯一引用 `PacketRPCBlockEntity` 的是 `client/ClientProxy`。
+
+所以现仓 7 只 BE 的 RPC 路径在主线程读 `level.getBlockState(worldPosition)` 是读自己那一格，合法。`neoforge-*-sources.jar` 只含 NeoForge 打过补丁的类，`PayloadContext` 不在其中；当时看的是 `build/moddev/artifacts/neoforge-21.1.251.jar`。
+
+### `ChunkEvent.Load` 的互锁死锁
+
+现量机制：
+
+- `ChunkStatusTasks.full` 里 `EventBus.post` ⇒ 我们的 `ChunkEvent.Load` 钩子在区块工作线程，不在主线程。
+- `ServerChunkCache.getChunk(...)` 开头判断“不是主线程？”后，把读排到主线程再 `join`。
+- 世界加载时主线程正卡在 `BlockableEventLoop.waitForTasks` 等区块池 ⇒ 工作线程等主线程、主线程等工作线程，客户端永久停在“准备生成区域中：0%”。
+- `getChunkNow` 不是出口，它自己写着“非主线程返回 null”。
+- `hasChunk(x,z)` 是 holder 查询，本身合法，也确实可能答 true；骗人的是它后面那一次 `getBlockEntity`。
+
+`WirelessLinks.mayReadBlocks` 是纯内存闸：离线答 `ASLEEP / null`，不答“没了”，因此一条记录也不掉。唤醒事件只标紧急，真正重建交给随后主线程 burst。守卫 `wirelessLinkWakeFromAnotherThreadNeverReadsBlocks` 让主线程在 `latch.await` 里故意不排队列：摘掉闸，6 条里正好 1 条红在“5 秒答不上来”；装上闸 6/6 绿。GameTest 世界一开始就在 tick，看不见这个死锁，必须起客户端。
+
+---
+
+## 8. Mixin 跟版历史：原始证据（2026-11-29 从 AGENTS §8 分层）
+
+> 当前 Mixin 数、客户端命令与撤销条件见 AGENTS §8。这里保留已经撤掉的注入、失效形式和当时的读数，防止旧结论被重新搬回代码。
+
+### 已撤的四条 Mixin
+
+- `NEBlockEntityPowerMixin`、`ECOComputationSystemBlockEntityMixin`、`ECOComputationDriveRendererMixin` 在 2026-10-25 **不是换写法，而是整条撤掉**。
+- idle power 的陷阱：`getComponentIdlePower()` 只在 `role == COMPONENT && tier != null` 时替换基数，而当时 32 台机器里 **20 台 BE 的 `tier == null`**（36 个工厂里 14 个不传 tier）。只靠 tier 覆写会把它们放回 eco 的 16.0。落法是 `ECOPowerProfiles` provider + 两只 tier 覆写。
+- `addonMachineIdlePowerInventory` 把每个 addon 命名空间 BE 打成一行 `beClass | tier | idle`；改法前后 32 行逐行相同才算等价。任何一台退回 16.0 就红。
+- 计算系统成型定义改走 `ECOMultiblockDefinitions.register(...Provider)`，resolve 顺序是 provider → `tier.getBuildDefinition(kind)` → 调用方 supplier。不要改回 tier 覆写，否则会把 `SimplifyComputationDefinition` 与 `registration.ModRegistration` 拖进 `api/`。
+- 驱动器缆线渲染改走 `ECOComputationModels.registerCableModel(...)`。这条只有客户端能验，服务端套件不加载渲染器。
+
+### 其他已撤 / 已结 Mixin
+
+- `ECOClientUIBridgeMixin` 随 `ECOModularUI` 接入删除，不是现役。
+- `MolecularAssemblerFluidOutputMixin` 的 4 条在 2026-11-20 撤掉：L1 装配室已重写为独立机器，周期引擎与纯流体产出不再经过 AE2 物品完成路径。
+- 同轮撤掉了自己的状态角标 Mixin；CPU 角标现在由两只 tier 枚举覆写 + 注册进 `NERegistries.ECO_TIER`。
+- `FixedBlockEntityRenderersMixin` **保留、不撤**：标准 `RenderChunkRegion` 路径已在调用前按真实 3×3 缓存原点预检；catch 只留给其他 mod 的非标准 `BlockAndTintGetter`。上游若改缓存索引布局，预检可能漏，仍须实机。
+
+### 客户端 Mixing 读数的时间层次
+
+- 2026-11-27 eco 21.3.0：verbose 客户端启动 **9 行 `Mixing`、9/9 命中、0 apply failed**。
+- 同组 9 个 Mixin 不变，之后一次无 verbose 客户端进入现有世界并正常退出。用户实机连续 Resize L1 供能接口，第二排槽位没有漂移，日志 0 条界面异常。**这次无 verbose，不能单独当作 9/9 的 Mixin 读数。**
+- 日志另有 2 条旧 `neoecoprototype:music` 键反序列化失败，因为开发环境未装数据能源；这是已知可选依赖缺席，不是本模组注入失败。
+- 2026-11-29 用户验收了 L1/EC9 装配室与 GuideME；固定渲染器机器的视觉面仍欠单独眼验。
+
+---
+
+## 9. 测试设计案例：原始证据（2026-11-29 从 AGENTS §9 分层）
+
+> 当前测试规范、跑法和控制组清单见 AGENTS §9。这里保留“为什么这样写守卫”的完整案例；这些历史读数不是当前套件总数。
+
+### CPU 角标：接口接上了，为什么仍显示 EC0
+
+2026-11-06 分三次才定位：
+
+1. 第一次守卫只扫 `SimplifyTier.values()`，232 条全绿；实际合成确认页问的是 CPU 携带的 `SimplifyCraftingTier`（F1 并行核递出的对象），玩家仍看到 EC0。
+2. 覆写加到两只枚举后，守卫仍绿、客户端仍 EC0。eco 的 Mixin 不直接问 tier，而是 `NERegistries.ECO_TIER.getId(cpu.getTier())` 转 int，客户端再 `byId(int)` 转回。我们的普通枚举不在注册表，`getId` 给 **-1**，覆写一次都不会被调。
+3. 最终用 `RegisterEvent` + `NERegistries.Keys.ECO_TIER` 注册 5 只 tier，id 3–7；守卫先断 `byId(getId(tier)) == tier`，再断 glyph。
+
+规则来自这次：**加覆写前先找消费方真正问的对象；守卫必须走同一条链。** 控制组两次分别正好 1 条红：“L1 still answers eco's interface default (null)”与 `getId=-1, byId=null`。答案是自己的 13×18 数字“1”面板图，`ECOCpuTierGlyph` 单参构造子默认 `(0, 0, 13, 18)`，零新素材。先前误看 10×10 的 `getCPUOverlayTexture()` 并判“缺素材”是错的。
+
+### 容量家族：扫了三家，为什么漏了另外五只
+
+旧版 `smallRungsFillToTheirSurchargedBytes` 抬 25% 时只扫物品 / 流体 / 化学三家；FE 与 omni 的五只 1K 留在 1024，套件全绿，玩家先看见。问题不是数值，而是**断言扫的是记得的家族，不是注册表里实际存在的家族**。
+
+当前守卫改名 `everyRungFillsToItsOwnBudget`，从注册族收集，`measured.size() < 10` 直接 fail。FE / omni 通过 `ECOStorageCells.getCellInventory(...)` 的引擎自报 `getTotalBytes()` 读取，不回读自家常量；omni 细胞只 implements `IECOStorageCellItem`，不能硬套 `IBasicECOCellItem` 的夹具。辅助方法现名 `reportsTheBudgetTheEngineClaims`。量子 1M 期望 1,572,864，其余 Omni 1M 为 1,048,576。控制组：量子 1K 退回 1024 ⇒ 正好 1 条红：“quantum 1k reports total=1024”。
+
+### 客户端资源的 GameTest 边界
+
+`getLevel().getServer().getResourceManager()` 只装 `SERVER_DATA`。2026-11-07 曾把模型 / 贴图 / 语言守卫判红在 “no pack in this game carries it”，而文件明明在 `build/resources/main`。正确做法是 mod classpath 的 `getResourceAsStream("/assets/<ns>/<path>")`，`.mcmeta` 也走同一个口，null = 没有。
+
+历史守卫曾按名字分别断言：body 128×128；两条灯带 128×256 两帧；工作态屏幕 16×352 共 22 帧；待机屏幕与 particle 16×16 无 `.mcmeta`。灯带 15 刻带插值、屏幕 5 刻不插值；正面与顶面点亮帧必须各翻 **344** 个像素，只翻 68 个早期稿实机像静止图。**11-19 起这批预烤图已删**，外观守卫改为模型槽、palette 色板与 atlas 来源闭包；“按类型分别断言、别一刀切”的教训仍有效。
+
+### GameTest 进程与冻结
+
+Gradle 任务退出不等于游戏 JVM 退出。残留 JVM 攥着 `run-gametest/world` 时，下一轮存盘改名会 `AccessDeniedException`，Server 线程在 `ChunkMap.processUnloads` 空转（jstack 里 RUNNABLE 且 cpu≈elapsed）。历史连续六轮冻结全是同一原因。跑前跑后按命令行数 java；改完文件第一次跑冻结先杀自己起的 JVM、删世界、再跑一次，连续两轮仍挂才查代码。authlib 等 Mojang 会话网络也会冻，看 latest.log 最后一条真实事件。
+
+---
+
+## 15. 2026-11-29 后续条目（装配室、GuideME、EC1）
+
+> 当前压缩表见 AGENTS §15.2。这里保存本批新增条目的实现与验收来源。
+
+### L1 / EC9 装配室
+
+- L1 只接声明配方且每次一份；EC9 接声明 + 压印推导，并按服务端每周期上限批量执行。
+- “显示用”格仍由 `assembler_ghost_write` 钉死：`mayPlace` / `mayPickup` false，`set` / `setFilterTo` 两条写路都拒绝，`getItem` 仍镜像真内容。
+- 输出槽用 `menu/AssemblerOutputSlot`：真实产物未空时返回真产物；在途动画产物只作为预览，`mayPickup` / `remove` 以 `super.getItem()` 为准，`set` / `initialize` 拒绝写入。守卫 `processorAssemblerOutputPreviewCannotBeTakenButRemaindersCan`。
+- 进度只有百分比变化才创建显示组件，并同步客户端；完成条件是 **`progress > 100`**，保证 100% 满进度条先完整显示一刻。相关守卫都在 `GuiHotPathContractTest`。
+- EC9 标题跟随宿主方块的 `getDescriptionId()`，不再复制成另一个写死名字；“支持的升级卡”沿用 eco 的标签文案。
+- 流体网络守卫现名 `assemblerDeliversFluidJobsIntoTheStorageNetwork`，等 `pendingFluidOutputs().isEmpty()` 且网络储量 `64000L`。
+- 2026-11-29 用户已实机验收装配室与 GuideME。
+
+### GuideME 完成度
+
+- `meteorite_dissociator.md`、`communication_core.md` 尚未完成，active 页面与入口删除；双语内容归档在 `_removed_sources/dissociator_guide_2026-11-29/`、`_removed_sources/communication_guide_2026-11-29/`。
+- 解离器面板同时移除 GuideME 按钮、`GuidesCommon`、`PageAnchor` 和对应语言键，避免留一个打不开的入口。
+- FE 页图标最初指向 AppliedFlux-only 物品，未装 AppliedFlux 时无模型。GuideME 最终把 `navigation.icon` 解析成 `ItemStack`，没有纯 texture/sprite 路径；改为无条件注册的 `neoecoprototype:simplify_item_storage_cell_1m`。
+- 守卫：`unfinishedGuidePagesStayHidden`、`fluxGuideUsesAnAlwaysRegisteredNavigationIcon`。
+
+### EC1 新贴图
+
+用户选定的交接稿是 `side.png` / `back.png` 的权威版本；它们不再是旧蓝灰工作台图的自动派生结果。`EnergizedMEChestResourceContractTest` 同时钉 SHA-256、alpha 与绿色色相。只允许这两张按用户确认的美术回传更新哈希；源蓝像素必须 `greenGreen > greenRed`，中性色 / 造型变化允许有意存在。第一次控制组选错像素 `(4,9)`，条件不成立，意外通过；改在 `(14,9)` 注入紫色后正确失败。控制组后恢复原 PNG 并重新核对 SHA-256。

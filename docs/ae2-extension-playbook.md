@@ -165,7 +165,7 @@ CHANGELOG 现在只写玩家看得见的结果。这一节收着那些"以后改
 
 ## 版本下限怎么定
 
-现量（2026-11-27）：`neoforge.mods.toml` 写 **`[21.3.0,)`**，与编译基线同数——`build.gradle` 编的是 `neoecobeta/neoecoae-21.3.0.jar`。相对 beta2，`crafting.*` 与 `storage.*` 迁到 `grid.crafting.*` / `grid.storage.*`，并删掉了 `ECOInfiniteStorageMember.isMember(ItemStack)`；我们的源码与产物已迁走旧包引用，驱动器灯色改读 MC 公开数据组件。三把尺现量：类级 416 class / 522 eco 引用 / 0 缺；成员级相对 beta2 无新增真实缺失（仍要扣除脚本自带的父类、接口默认方法与构造子假阳性）；构造子级 69 条 / 0 缺。GameTest 337/337 已过；21.3.0 客户端与 GUI 实机检查尚未做。完整通过条件仍是：用该 jar 编译、跑测试并开客户端检查。那条规矩见 AGENTS.md §5：编译基线 = 运行地板。上限我们**故意不写** —— 写上限会把每一个新 eco 玩家挡在外面。
+现量（2026-11-29；三把尺的 jar 读数为 2026-11-27）：`neoforge.mods.toml` 写 **`[21.3.0,)`**，与编译基线同数——`build.gradle` 编的是 `neoecobeta/neoecoae-21.3.0.jar`。相对 beta2，`crafting.*` 与 `storage.*` 迁到 `grid.crafting.*` / `grid.storage.*`，并删掉了 `ECOInfiniteStorageMember.isMember(ItemStack)`；我们的源码与产物已迁走旧包引用，驱动器灯色改读 MC 公开数据组件。三把尺现量：类级 416 class / 522 eco 引用 / 0 缺；成员级相对 beta2 无新增真实缺失（仍要扣除脚本自带的父类、接口默认方法与构造子假阳性）；构造子级 69 条 / 0 缺。JUnit 全量通过，GameTest **348/348**；21.3.0 客户端启动 **9/9 Mixin**，L1/EC9 装配室与 GuideME 已实机验收，固定渲染器机器画面仍须单独眼验。完整通过条件仍是：用该 jar 编译、跑测试并开客户端检查。那条规矩见 AGENTS.md §5：编译基线 = 运行地板。上限我们**故意不写** —— 写上限会把每一个新 eco 玩家挡在外面。
 
 **每一档地板当年为什么抬、抬级时量到什么，是历史，不在这一页**：见 [eco-floor-history.md](eco-floor-history.md)（`[21.2.1-beta2,)` 为什么不是 `[21.2.1,)`、21.2.9 的面板三通道、21.2.10 那颗被作者重传过的 jar、`matchingParallelCore` 由 private 改 protected 那一撞）。要动地板之前先读它，别把已经付过学费的判断重做一遍。
 

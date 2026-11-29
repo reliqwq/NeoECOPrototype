@@ -1,93 +1,100 @@
+<div align="center">
+
+<img src="docs/images/readme-logo.png" alt="Neo ECO Prototype logo" width="720" style="max-width: 100%;">
+
 # Neo ECO Prototype
 
-An unofficial addon for Neo ECO AE Extension and Applied Energistics 2, for Minecraft 1.21.1 on NeoForge. It brings eco's multiblock machines down to an L1 tier that an ordinary survival network can reach early, and adds the interfaces, storage cells and pattern provider that tier needs around them.
+**L1 storage, crafting and computation for Neo ECO AE Extension.**
 
-[中文](README_ZH_CN.md)
+<a href="https://github.com/reliqwq/NeoECOPrototype/releases/latest"><img src="https://img.shields.io/github/v/release/reliqwq/NeoECOPrototype?style=for-the-badge&amp;logo=github" alt="Latest release"></a>
+<img src="https://img.shields.io/badge/Minecraft-1.21.1-5d9c38?style=for-the-badge" alt="Minecraft 1.21.1">
+<img src="https://img.shields.io/badge/NeoForge-21.1.x-ef7d32?style=for-the-badge" alt="NeoForge 21.1.x">
+<img src="https://img.shields.io/badge/eco-21.3.0+-00b8d9?style=for-the-badge" alt="Neo ECO AE Extension 21.3.0 or newer">
+<img src="https://img.shields.io/badge/Java-21-007396?style=for-the-badge" alt="Java 21">
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-a31f34?style=for-the-badge" alt="GPL-3.0-only"></a>
 
-## What it offers
+[English](README.md) · [简体中文](README_ZH_CN.md)
 
-Storage starts at L1 with drives, energy cells and the small bulk matrices. A small bulk matrix marks three resources and upgrades to ten on a crafting table; its capacity is counted as a long, and the byte ceiling is `Long.MAX_VALUE`. The family needs MegaCells, and the chemical variants also need Mekanism with Applied Mekanistics. Nothing is folded into a compression chain - these cells do not use eco's bulk-marking backend - and the expanded cells have no disassembly recipe, so decide before you spend the card.
+</div>
 
-An L1 drive mounts native L1 cells and small bulk cells. It mounts anything else only when a server administrator has named it.
+---
 
-Crafting and computation reuse eco's structures at L1 numbers. The processor assembler keeps AE2's molecular assembler grid of nine slots and is extended to accept this addon's own processor recipes: a push carrying several complete sets of materials finishes them in one crafting cycle, with the output capped at one stack.
+An unofficial addon that brings Neo ECO AE Extension's storage, crafting and computation down to an **L1 tier** reachable early in a normal survival network, built on Applied Energistics 2.
 
-Any pattern provider feeds it, ours included. Ours holds 27 patterns where AE2's holds 9, and its recipe yields two per craft.
+**[Releases](https://github.com/reliqwq/NeoECOPrototype/releases)** · **[KubeJS guide](docs/kubejs.md)** · **[Report an issue](https://github.com/reliqwq/NeoECOPrototype/issues)** · **[Contributing](CONTRIBUTING.md)**
 
-Two interfaces carry power and hold large stocks. The powered interface has 18 marker slots and injects 200 AE/t. The superconductive interface has the same layout, caches 8192 items or 512,000 mB of fluid per marker slot, and injects 4000 AE/t. AE2 runs only one passive generator per grid and always picks the strongest, so they do not add up.
+## Highlights
 
-The Trinity system folds storage, configuration and crafting into one structure. It is still experimental: it is left out of JEI and its items carry a not-implemented line until its design is finished.
+| Storage | Crafting | Computation & interfaces |
+| --- | --- | --- |
+| L1 drives and cells, small-bulk matrices, infinite item/fluid matrices and powered ME chests. | L1 and EC9 processor assemblers, batch recipe execution and a 27-slot pattern provider. | L1 computation structures, powered and superconductive interfaces, plus the experimental Trinity system. |
 
-## Environment
+> **Experimental content:** Trinity is still unfinished and is currently hidden from JEI.
 
-| Component | Version |
+## Requirements
+
+| Required | Version |
 | --- | --- |
 | Minecraft | 1.21.1 |
-| NeoForge | 21.1.251 or a compatible 21.1.x release |
-| Applied Energistics 2 | 19.2.17 or a compatible 19.2.x release |
-| Neo ECO AE Extension | 21.2.18 or a compatible later release |
-| LDLib2 | 2.2.40 or newer - required by this addon and by Neo ECO AE Extension itself |
+| NeoForge | 21.1.x — built against 21.1.251 |
+| Applied Energistics 2 | 19.2.17 or newer |
+| Neo ECO AE Extension | **21.3.0 or newer** |
+| LDLib2 | 2.2.40 or newer |
 | Java | 21 |
-| MegaCells | optional; required when the small bulk matrices are used |
-| Mekanism and Applied Mekanistics | optional; required when chemical cells and chemical matrices are used |
-| AppliedFlux | optional; required when the FE storage matrices are used — it brings its own requirements, GuideME and Glodium |
 
-The addon is required on both sides.
+The addon is required on **both client and server**. Release jars do not bundle dependencies.
 
-## Installing
+## Install
 
-Install Minecraft 1.21.1 with NeoForge, then Applied Energistics 2, GuideME, LowDragLib2 and Neo ECO AE Extension at the versions above. Add MegaCells for the small bulk matrices, Mekanism with Applied Mekanistics for chemical storage, and AppliedFlux for FE storage. Put the release jar in `mods` and start the game.
+1. Install Minecraft 1.21.1 and a compatible NeoForge 21.1.x release.
+2. Install AE2, LDLib2 and Neo ECO AE Extension at the versions above. GuideME is recommended for the in-game guide.
+3. Add optional integrations only for the content you want:
+   - **MegaCells** — small-bulk matrices.
+   - **Mekanism + Applied Mekanistics** — chemical cells and matrices.
+   - **AppliedFlux** — FE storage matrices.
+   - **KubeJS** — custom scripts and recipes.
+4. Put the Neo ECO Prototype release jar in `mods` and launch the game.
 
-The release jar does not bundle any of those dependencies; get them from their own maintainers and follow their licenses.
+## Optional details
 
-## Which cells an L1 drive mounts
+<details>
+<summary>Drive whitelist, KubeJS and building from source</summary>
 
-Higher-tier eco cells can be inserted but will not mount until a server administrator names them. To permit selected cells, edit the server config:
+### L1 drive whitelist
+
+An L1 drive mounts native L1 cells and small-bulk cells by default. Other cells can be inserted but remain unmounted until a server administrator allows them:
 
 ```toml
 [l1_storage]
 additional_storage_cells = ["neoecoae:eco_mega_long_bulk_cell"]
 ```
 
-## KubeJS
+### KubeJS
 
-KubeJS is optional. Scripts register storage matrices and recipes through startup and recipe events, including eco's integrated working station recipe type, and the `neoecoprototype:infinite_storage_matrix` builder makes custom infinite item or fluid matrices. Scripts cannot change multiblock definitions or controller behaviour. Examples are in [docs/kubejs.md](docs/kubejs.md).
+Scripts can register storage matrices and recipes, including eco's integrated working station recipe type. The `neoecoprototype:infinite_storage_matrix` builder creates custom infinite item or fluid matrices. Scripts cannot change multiblock definitions or controller behavior.
 
-## Building from source
+See [docs/kubejs.md](docs/kubejs.md) for examples.
 
-Place lawful copies of the exact compatible dependencies in `libs/`, as listed in `build.gradle`, then run:
+### Build
+
+Place lawful copies of the exact dependencies listed in `build.gradle` into `libs/`, then run:
 
 ```bash
 # Windows
 gradlew.bat build --offline
 
-# PowerShell / CMD in a directory other than the repository root
-.\gradlew.bat build --offline
-
-# macOS and Linux
+# macOS / Linux
 ./gradlew build --offline
 ```
 
-A build from a fresh clone stops with the names of the jars it is missing, because none of them are redistributed here. The output is `build/libs/neoecoprototype-<version>.jar`, where `<version>` is the literal written in `build.gradle`. Keep `libs/`, `run/`, `build/`, reference checkouts and local world data out of the repository.
+The output is `build/libs/neoecoprototype-<version>.jar`. Dependency-floor reasoning and release procedures live in [docs/ae2-extension-playbook.md](docs/ae2-extension-playbook.md) and [docs/publishing.md](docs/publishing.md).
 
-Why the dependency floors are written the way they are, including how the Neo ECO AE Extension floor moved from a prerelease range up to `21.2.18` (the per-floor readings are archived in [docs/eco-floor-history.md](docs/eco-floor-history.md)), is recorded in [docs/ae2-extension-playbook.md](docs/ae2-extension-playbook.md). What ships with a release, and how it is published, is in [docs/publishing.md](docs/publishing.md).
+</details>
 
-## Contributing
+## License & credits
 
-Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. A bug report should give the Minecraft, NeoForge, Neo ECO AE Extension, Java and mod versions plus a relevant log excerpt.
+Code is licensed under **GPL-3.0-only**. Artwork assets remain All Rights Reserved unless a specific upstream license is stated in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-## License
+Maintained by **reliqwq**. Artwork by **Neo-TiX** and **kyln默寒寒冰**, with permission. Thanks to **DancingSnow** and **Yang120** of the Neo ECO AE Extension team.
 
-Neo ECO Prototype code is released under the GNU General Public License version 3.0 only. See [LICENSE](LICENSE).
-
-Textures and models are artwork assets and are All Rights Reserved unless a specific upstream license is stated in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Artwork may not be extracted, reused or redistributed separately without permission, and required attribution must be retained.
-
-Copyright (C) 2026 reliqwq.
-
-## Credits
-
-reliqwq wrote and maintains this addon. Neo-TiX is the original lead artist and artwork contributor, and kyln默寒寒冰 also contributed artwork; both attributions are retained with permission. DancingSnow is the author of Neo ECO AE Extension, the upstream mod this addon requires, and Yang120 of the same team helped a great deal.
-
-## Disclaimer
-
-Neo ECO Prototype is not affiliated with or endorsed by Mojang, Microsoft, Applied Energistics 2, or Neo ECO AE Extension. Minecraft and related names are trademarks of their respective owners.
+Neo ECO Prototype is not affiliated with or endorsed by Mojang, Microsoft, Applied Energistics 2 or Neo ECO AE Extension. Minecraft and related names are trademarks of their respective owners.
