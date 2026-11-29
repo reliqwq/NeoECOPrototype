@@ -36,9 +36,10 @@ final class EnergizedMEChestResourceContractTest {
     private static final Path ECO_JAR = Path.of("neoecobeta/neoecoae-21.3.0.jar");
     private static final String ID = "neoecoprototype:energized_me_chest";
     private static final Set<String> STATES = Set.of("off", "absent", "empty", "partial", "types_full", "full");
+    private static final Set<String> HANDOFF_REDRAWN_TEXTURES = Set.of("side.png", "back.png");
     private static final Map<String, String> FINAL_ART_SHA256 = Map.ofEntries(
             Map.entry("textures/block/ec1_me_chest/back.png",
-                    "361c486f15a6b85a9ac53e313598657e4b201bcecfda89fd5ae5ca885d4512b8"),
+                    "7d4372a596b18fce79bcd05daad663d6be1e4b0f289c369a1965b3a19757b280"),
             Map.entry("textures/block/ec1_me_chest/bottom.png",
                     "ecb2cee5ead9c1303a6ecd65adce2110974ac488b3eedcd30f370af7ebc6ac42"),
             Map.entry("textures/block/ec1_me_chest/details.png",
@@ -48,7 +49,7 @@ final class EnergizedMEChestResourceContractTest {
             Map.entry("textures/block/ec1_me_chest/front_eco_drive_on.png",
                     "8354698ad15c4fb084bc0f24eac03cc541693a71258cfd2d0decaa06d4661ff2"),
             Map.entry("textures/block/ec1_me_chest/side.png",
-                    "b71662efbe7b88a693ff8efd5e1c20eabe12b4bd1aad758e2b454b4b53f53a1f"),
+                    "04883af71daa19581584769028364010f46bd2aa8cc6abba8789c63af4256c6f"),
             Map.entry("textures/block/ec1_me_chest/top.png",
                     "8e3ea4563f9424914262177785bb19612e38bf2b0be080f419818ce9ff30d4c1"),
             Map.entry("textures/gui/energized_me_chest.png",
@@ -687,11 +688,18 @@ final class EnergizedMEChestResourceContractTest {
                         int greenRed = (green.getRGB(x, y) >> 16) & 0xFF;
                         int greenGreen = (green.getRGB(x, y) >> 8) & 0xFF;
                         int greenBlue = green.getRGB(x, y) & 0xFF;
-                        assertFalse(greenBlue > greenGreen + 20 && greenBlue > greenRed + 20,
-                                "EC1 recolored pixel is still blue-dominant at " + x + "," + y);
+                        if (HANDOFF_REDRAWN_TEXTURES.contains(name)) {
+                            assertTrue(greenGreen > greenRed,
+                                    name + " handoff pixel lost its green hue at " + x + "," + y
+                                            + ": " + String.format("#%08X -> #%08X", argb, green.getRGB(x, y)));
+                        } else {
+                            assertFalse(greenBlue > greenGreen + 20 && greenBlue > greenRed + 20,
+                                    name + " recolored pixel is still blue-dominant at " + x + "," + y
+                                            + ": " + String.format("#%08X -> #%08X", argb, green.getRGB(x, y)));
+                        }
                         recolored++;
                     }
-                } else {
+                } else if (!HANDOFF_REDRAWN_TEXTURES.contains(name)) {
                     assertEquals(argb, green.getRGB(x, y),
                             "EC1 recoloring changed a non-blue pixel at " + x + "," + y);
                 }

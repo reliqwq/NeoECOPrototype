@@ -72,7 +72,7 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
     public static final net.minecraft.resources.ResourceLocation PREVIEW_INVENTORY =
             NeoECOPrototype.id("assembler_preview");
 
-    /** Progress per tick and its energy tax for zero through five speed cards - AE2's own assembler curve. */
+    /** Progress per tick and its energy tax for zero through six speed cards - AE2's own assembler curve. */
     private static final int[] SPEED_RATE = {10, 13, 17, 20, 25, 50, 100};
     private static final double[] SPEED_TAX = {1.0, 1.3, 1.7, 2.0, 2.5, 5.0, 10.0};
 
@@ -148,7 +148,8 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
         int rate = SPEED_RATE[Math.min(cards, SPEED_RATE.length - 1)];
         double tax = SPEED_TAX[Math.min(cards, SPEED_TAX.length - 1)];
         progress += userPower(ticksSinceLastCall, rate, tax);
-        if (progress >= 100) {
+        // Let a full bar reach the client before clearing it; six cards otherwise finish in the starting tick.
+        if (progress > 100) {
             completeJob();
         }
         updateSleepiness();

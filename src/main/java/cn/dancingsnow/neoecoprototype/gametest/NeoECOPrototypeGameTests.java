@@ -3218,6 +3218,63 @@ public final class NeoECOPrototypeGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "empty", batch = "processor_assembler", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void processorAssemblerOutputPreviewCannotBeTakenButRemaindersCan(GameTestHelper helper) {
+        var pos = new BlockPos(0, 1, 0);
+        helper.setBlock(pos, ModRegistration.SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK.get());
+        if (!(helper.getBlockEntity(pos) instanceof cn.dancingsnow.neoecoprototype
+                .blockentity.crafting.SimplifyStonecuttingAssemblerBlockEntity assembler)) {
+            helper.fail("the assembler did not come into existence");
+            return;
+        }
+        var silicon = new GenericStack(AEItemKey.of(stackOf("ae2:silicon")), 1);
+        var redstone = new GenericStack(AEItemKey.of(stackOf("minecraft:redstone")), 1);
+        var quartz = new GenericStack(AEItemKey.of(stackOf("ae2:certus_quartz_crystal")), 1);
+        ItemStack output = stackOf("ae2:calculation_processor");
+        var pattern = new HandmadePattern(AEItemKey.of(output),
+                List.of(new HandmadeInput(1, silicon), new HandmadeInput(1, redstone),
+                        new HandmadeInput(1, quartz)),
+                List.of(new GenericStack(AEItemKey.of(output), 1)));
+        KeyCounter[] supplied = {new KeyCounter(), new KeyCounter(), new KeyCounter()};
+        supplied[0].add(silicon.what(), silicon.amount());
+        supplied[1].add(redstone.what(), redstone.amount());
+        supplied[2].add(quartz.what(), quartz.amount());
+        if (!assembler.pushPattern(pattern, supplied, net.minecraft.core.Direction.UP)) {
+            helper.fail("the calculation-processor pattern was not accepted for the output-slot test");
+            return;
+        }
+        var slot = new cn.dancingsnow.neoecoprototype.menu.AssemblerOutputSlot(
+                assembler, assembler.getInternalInventory(), 9);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        if (!ItemStack.matches(slot.getItem(), output)) {
+            helper.fail("the output slot did not show the in-flight calculation processor");
+            return;
+        }
+        if (slot.mayPickup(player) || !slot.remove(1).isEmpty()) {
+            helper.fail("the in-flight result preview was extractable");
+            return;
+        }
+        slot.set(stackOf("minecraft:dirt"));
+        slot.initialize(stackOf("minecraft:dirt"));
+        if (!assembler.getInternalInventory().getStackInSlot(9).isEmpty()) {
+            helper.fail("a slot write inserted an item into the assembler output inventory");
+            return;
+        }
+        ItemStack remainder = new ItemStack(output.getItem(), 2);
+        assembler.getInternalInventory().setItemDirect(9, remainder);
+        if (!ItemStack.matches(slot.getItem(), remainder)) {
+            helper.fail("a real output remainder did not take priority over the animation preview");
+            return;
+        }
+        if (!slot.mayPickup(player) || slot.remove(1).getCount() != 1
+                || assembler.getInternalInventory().getStackInSlot(9).getCount() != 1) {
+            helper.fail("the real output remainder was not normally extractable");
+            return;
+        }
+        helper.succeed();
+    }
+
     /**
      * The batch ceiling is a config value, and the control is the same push twice with only the config
      * changed: a pattern above the cap must be refused with nothing consumed and nothing started, and the

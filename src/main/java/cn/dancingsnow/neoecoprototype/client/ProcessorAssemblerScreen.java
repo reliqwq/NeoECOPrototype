@@ -28,6 +28,7 @@ public class ProcessorAssemblerScreen extends UpgradeableScreen<ProcessorAssembl
 
     private final ProcessorAssemblerMenu assemblerMenu;
     private final ProgressBar progressBar;
+    private int lastProgressPercent = -1;
 
     /**
      * Parsed once and shared, the way AE2's StyleManager caches its style documents: a style is
@@ -72,8 +73,14 @@ public class ProcessorAssemblerScreen extends UpgradeableScreen<ProcessorAssembl
     @Override
     protected void updateBeforeRender() {
         super.updateBeforeRender();
+        if (!title.getString().isEmpty()) {
+            setTextContent("dialog_title", title);
+        }
         int max = assemblerMenu.getMaxProgress();
-        progressBar.setFullMsg(Component.literal(
-                max > 0 ? assemblerMenu.getCurrentProgress() * 100 / max + "%" : "0%"));
+        int percent = max > 0 ? assemblerMenu.getCurrentProgress() * 100 / max : 0;
+        if (percent != lastProgressPercent) {
+            lastProgressPercent = percent;
+            progressBar.setFullMsg(Component.literal(percent + "%"));
+        }
     }
 }

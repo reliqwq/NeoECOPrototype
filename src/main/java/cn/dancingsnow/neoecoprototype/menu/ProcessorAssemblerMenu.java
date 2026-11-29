@@ -1,10 +1,10 @@
 package cn.dancingsnow.neoecoprototype.menu;
 
 import appeng.menu.SlotSemantics;
+import appeng.menu.guisync.GuiSync;
 import appeng.menu.implementations.MenuTypeBuilder;
 import appeng.menu.implementations.UpgradeableMenu;
 import appeng.menu.interfaces.IProgressProvider;
-import appeng.menu.slot.OutputSlot;
 import cn.dancingsnow.neoecoprototype.NeoECOPrototype;
 import cn.dancingsnow.neoecoprototype.blockentity.crafting.SimplifyStonecuttingAssemblerBlockEntity;
 import cn.dancingsnow.neoecoprototype.registration.ModRegistration;
@@ -33,6 +33,7 @@ public class ProcessorAssemblerMenu extends UpgradeableMenu<SimplifyStonecutting
     }
 
     private final SimplifyStonecuttingAssemblerBlockEntity assembler;
+    @GuiSync(2)
     private int craftProgress;
 
     public ProcessorAssemblerMenu(int id, Inventory inv, SimplifyStonecuttingAssemblerBlockEntity host) {
@@ -49,7 +50,7 @@ public class ProcessorAssemblerMenu extends UpgradeableMenu<SimplifyStonecutting
         for (int slot = 0; slot < PREVIEW_SLOTS; slot++) {
             addSlot(new DisplayOnlyGridSlot(inventory, slot), SlotSemantics.MACHINE_CRAFTING_GRID);
         }
-        addSlot(new OutputSlot(inventory, PREVIEW_SLOTS, null), SlotSemantics.MACHINE_OUTPUT);
+        addSlot(new AssemblerOutputSlot(host, inventory, PREVIEW_SLOTS), SlotSemantics.MACHINE_OUTPUT);
     }
 
     @Override

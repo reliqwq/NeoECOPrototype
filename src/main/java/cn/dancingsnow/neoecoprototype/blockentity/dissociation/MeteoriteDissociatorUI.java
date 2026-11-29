@@ -22,15 +22,12 @@ import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
 import com.lowdragmc.lowdraglib2.gui.util.WindowDragHelper;
 import dev.vfyjxf.taffy.style.TaffyPosition;
-import guideme.GuidesCommon;
-import guideme.PageAnchor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -47,8 +44,8 @@ import java.util.List;
  * {@code textures/gui/meteorite_dissociator.png}. Left to themselves, {@link ItemSlot} and {@link FluidSlot}
  * each paint a second recess one pixel off the baked one, which reads as a doubled border.
  *
- * <p>The block entity is asked for its state through plain getters and server-to-client bindings. The guide
- * and popup buttons are client-only actions; the six face buttons and the reset button run on the server.
+ * <p>The block entity is asked for its state through plain getters and server-to-client bindings. The
+ * popup button is a client-only action; the six face buttons and the reset button run on the server.
  */
 public final class MeteoriteDissociatorUI {
 
@@ -58,9 +55,6 @@ public final class MeteoriteDissociatorUI {
             NeoECOPrototype.id("textures/gui/meteorite_dissociator_faces.png");
     private static final ResourceLocation FACE_STATES_TEXTURE =
             NeoECOPrototype.id("textures/gui/meteorite_dissociator_face_states.png");
-    private static final ResourceLocation GUIDE_ID = ResourceLocation.fromNamespaceAndPath("ae2", "guide");
-    private static final ResourceLocation GUIDE_PAGE =
-            NeoECOPrototype.id("neoecoprototype_intro/meteorite_dissociator.md");
 
     private static final int PANEL_WIDTH = 214;
     private static final int HEIGHT = 172;
@@ -101,8 +95,6 @@ public final class MeteoriteDissociatorUI {
     private static final int HOVER_BLUE = 0x66_9C_D3_FF;
     private static final ColorRectTexture HOVER_RECT = new ColorRectTexture(HOVER_BLUE);
 
-    private static final int GUIDE_BUTTON_X = 3;
-    private static final int GUIDE_BUTTON_Y = 4;
     private static final int FACES_BUTTON_X = 3;
     private static final int FACES_BUTTON_Y = 26;
     private static final int TOOLBAR_BUTTON_WIDTH = 18;
@@ -128,9 +120,19 @@ public final class MeteoriteDissociatorUI {
     }
 
     public static final class FacePreviewState {
+        private BlockPos hostPos;
         private BlockPos neighborPos;
         private BlockState neighborState;
         private ItemStack icon = ItemStack.EMPTY;
+
+        public BlockPos positionFor(BlockPos position, Direction direction) {
+            if (!position.equals(hostPos)) {
+                hostPos = position;
+                neighborPos = position.relative(direction);
+                neighborState = null;
+            }
+            return neighborPos;
+        }
 
         public boolean matches(BlockPos position, BlockState state) {
             return position.equals(neighborPos) && state == neighborState;
@@ -216,13 +218,7 @@ public final class MeteoriteDissociatorUI {
                 .left(PROGRESS_X - 1).top(PROGRESS_Y - 1)
                 .width(PROGRESS_WIDTH + 3).height(PROGRESS_HEIGHT + 2)));
 
-        UIElement popup = facePopup(host, holder.player);
-        root.addChild(popupButton(GUIDE_BUTTON_X, GUIDE_BUTTON_Y,
-                TOOLBAR_BUTTON_WIDTH, TOOLBAR_BUTTON_HEIGHT,
-                toolbarTexture(GUIDE_BUTTON_X, GUIDE_BUTTON_Y),
-                sprite(TEXTURE, 224, 16, TOOLBAR_BUTTON_WIDTH, TOOLBAR_BUTTON_HEIGHT),
-                () -> openGuide(holder.player),
-                "gui.neoecoprototype.dissociator_guide", false));
+        UIElement popup = facePopup(host);
         root.addChild(popupButton(FACES_BUTTON_X, FACES_BUTTON_Y,
                 TOOLBAR_BUTTON_WIDTH, TOOLBAR_BUTTON_HEIGHT,
                 toolbarTexture(FACES_BUTTON_X, FACES_BUTTON_Y),
@@ -234,11 +230,7 @@ public final class MeteoriteDissociatorUI {
         return ECOModularUI.create(root, holder.player);
     }
 
-    private static void openGuide(Player player) {
-        GuidesCommon.openGuide(player, GUIDE_ID, PageAnchor.page(GUIDE_PAGE));
-    }
-
-    private static UIElement facePopup(MeteoriteDissociatorBlockEntity host, Player player) {
+    private static UIElement facePopup(MeteoriteDissociatorBlockEntity host) {
         UIElement popup = new UIElement()
                 .style(style -> style.backgroundTexture(
                         SpriteTexture.of(FACES_TEXTURE).setSprite(0, 0, POPUP_WIDTH, POPUP_HEIGHT)))
@@ -248,10 +240,6 @@ public final class MeteoriteDissociatorUI {
         WindowDragHelper.setDragMove(popup, popup,
                 event -> event.button == 0 && event.target == popup, null);
 
-        popup.addChild(popupButton(3, 9, 17, 20,
-                sprite(FACES_TEXTURE, 122, 96, 17, 20),
-                sprite(FACES_TEXTURE, 143, 96, 17, 20),
-                () -> openGuide(player), "gui.neoecoprototype.dissociator_guide", false));
         popup.addChild(popupButton(3, 31, 17, 20,
                 sprite(FACES_TEXTURE, 122, 121, 17, 20),
                 sprite(FACES_TEXTURE, 143, 121, 17, 20),

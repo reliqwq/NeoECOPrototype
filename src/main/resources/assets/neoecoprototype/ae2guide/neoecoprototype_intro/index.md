@@ -14,7 +14,6 @@ If you have never used eco: think of these as **longer-buildable AE2 versions wi
 |---------------|----------------|
 | A storage network you can build early | [L1 Storage System](storage_system.md) - matrices on the network, with its own energy buffer |
 | One block for an AE2 cell or eco matrix | [Energized ME Chest](energized_me_chest.md) - a buffered, single-cell network terminal |
-| Breaking down energized fluix crystal blocks | [Meteorite Core Dissociator](meteorite_dissociator.md) - fluids in, weighted products out, configurable automation faces |
 | Automating processors from patterns | [L1 Processor Assembler](processor_assembler.md) - processors before you have an inscriber |
 | Running our processor recipes on eco's large station | [L1 Assembler Integrated Workstation Upgrade Card](processor_assembly_card.md) - the same family on eco's big station, patterns at 64x |
 | Upgrade AE2 providers and interfaces to L1 | [AE2 to L1 Upgrade Cards](ae2_upgrade_cards.md) - convert blocks or cable parts and keep their data |
@@ -26,7 +25,6 @@ If you have never used eco: think of these as **longer-buildable AE2 versions wi
 | More crafting throughput | [L1 Computation System](computation_system.md) and [L1 Crafting System](crafting_system.md) |
 | Sub-network power, big markings | [L1 Powered ME Interface](powered_interface.md) and [Energized Superconductive Interface](superconductive_interface.md) |
 | Six more 32-channel faces, without cables | [ECOP Network Subsystem Channel Core](subsystem_channel_module.md) - wireless links to machines and cable buses |
-| One hub for many wireless links | [Communication Core](communication_core.md) - a tower the cards feed devices into |
 | Registering matrices and recipes from scripts | [KubeJS support](kubejs.md) |
 
 Both interfaces generate power passively, but AE2 keeps only the highest-output generator per grid - see the [L1 Powered ME Interface](powered_interface.md).

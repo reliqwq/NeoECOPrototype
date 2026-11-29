@@ -1,7 +1,7 @@
 ---
 navigation:
   title: FE Storage Matrices
-  icon: neoecoprototype:simplify_fe_storage_cell_1m
+  icon: neoecoprototype:simplify_item_storage_cell_1m
   position: 21
   parent: neoecoprototype_intro/index.md
 item_ids:

@@ -28,7 +28,7 @@ public final class MeteoriteDissociatorFacePreview {
                 || minecraft.level == null) {
             return;
         }
-        BlockPos position = holder.pos.relative(direction);
+        BlockPos position = state.positionFor(holder.pos, direction);
         BlockState blockState = minecraft.level.getBlockState(position);
         if (!state.matches(position, blockState)) {
             ItemStack icon = blockState.isAir()
@@ -46,6 +46,5 @@ public final class MeteoriteDissociatorFacePreview {
         pose.scale(ICON_SIZE / ITEM_SIZE, ICON_SIZE / ITEM_SIZE, 1.0F);
         context.graphics.renderItem(state.icon(), 0, 0);
         pose.popPose();
-        context.graphics.flush();
     }
 }
