@@ -22,15 +22,16 @@ import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Block item for the four dolls of honoured players. Every one of them can be worn on the head: night
+ * Block item for dolls of honoured players. Every one of them can be worn on the head: night
  * vision and the creepers keeping their distance come from
  * {@link cn.dancingsnow.neoecoprototype.event.FumoEquipmentEffects}, and each doll carries its own armour
  * and its own list of worn effects as a {@link DollStats} handed over where it is registered. One of them
  * also carries a {@link ManaBonus}, granted only when Ars Nouveau is installed.
  *
- * <p>The face is in the block's own model, so nothing here resolves a player skin and no custom renderer
- * is involved. There used to be a fifth plushie that did exactly that, textured after whoever
- * {@code /prototypefumo} looked up; it is gone, and the four are what ships.
+ * <p>The face is in the block's own model, so nothing here resolves a player skin. Ordinary item rendering
+ * needs no custom renderer; the optional Curios head slot uses client-side support to draw that same item
+ * model. There used to be another plushie that textured its face after whoever {@code /prototypefumo}
+ * looked up; it is gone.
  */
 public class FumoItem extends BlockItem implements Equipable {
     /**

@@ -136,6 +136,11 @@ public final class NeoECOPrototypeClient {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> {
+            if (ModList.get().isLoaded("curios")) {
+                cn.dancingsnow.neoecoprototype.integration.curios.CuriosDollClientSupport.registerRenderers();
+            }
+        });
         MeteoriteDissociatorUI.setFacePreviewRenderer(MeteoriteDissociatorFacePreview::draw);
         // 每档一格模型：1M 以下用 l0_*（drive/cell_*_lower 那组贴图，等级灯按档位往上数第几格），1M 用
         // l1_*，4M 是同一几何只把等级灯换成会闪的 cell_level_4m。以前一个介质共用一张，现在各拿自己的。

@@ -26,10 +26,11 @@ import java.util.function.Supplier;
  * dedicated {@code universal_link_card} slot.
  *
  * <p>Curios' own Chinese name for its {@code head} slot is 「首饰」, so that is what a player means by the
- * accessory slot here. Being a curio is two separate registrations: the item has to answer the curio
+ * accessory slot here. Wearing a doll takes two server/data registrations: the item has to answer the curio
  * capability ({@link CuriosApi#registerCurio}), and it has to be in the {@code curios:head} item tag, which
  * is what the slot's {@code curios:tag} validator reads - the capability alone only says "this item is
- * wearable somewhere".
+ * wearable somewhere". Visible head rendering is a third, client-only registration made by
+ * {@link CuriosDollClientSupport}; without it Curios accepts the doll but never draws a model.
  *
  * <p>Worn as a curio a doll grants no armour. That is deliberate: Curios reads attribute modifiers from
  * {@link ICurioItem#getAttributeModifiers}, whose default is an empty multimap, and it never looks at the
@@ -48,7 +49,7 @@ public final class CuriosDollSupport {
     public static final String HEAD_SLOT = "head";
     public static final String WIRELESS_LINK_CARD_SLOT = "universal_link_card";
 
-    private static final List<Supplier<FumoItem>> DOLLS = List.of(
+    static final List<Supplier<FumoItem>> DOLLS = List.of(
             ModRegistration.FUMO_DOLL_RELIQWQ_ITEM,
             ModRegistration.FUMO_DOLL_YANG120_ITEM,
             ModRegistration.FUMO_DOLL_YANG120_CPU_ITEM,
