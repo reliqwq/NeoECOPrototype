@@ -51,6 +51,7 @@ Neo ECO Prototype 是 Neo ECO AE Extension 与 Applied Energistics 2 的非官�
 3. 按需要添加可选集成：
    - **MegaCells** —— 小宗存储矩阵。
    - **Mekanism + Applied Mekanistics** —— 化学品元件与矩阵。
+   - **新生魔艺 + Ars Énergistique** —— 魔源元件与矩阵。
    - **AppliedFlux** —— FE 存储矩阵。
    - **KubeJS** —— 自定义脚本与配方。
 4. 将 Neo ECO Prototype 发布 JAR 放入 `mods`，启动游戏。
@@ -62,7 +63,7 @@ Neo ECO Prototype 是 Neo ECO AE Extension 与 Applied Energistics 2 的非官�
 
 ### L1 驱动器白名单
 
-L1 驱动器默认挂载本家 L1 元件与小宗元件。其他元件可以插入，但在服务端管理员放行前不会挂载：
+L1 驱动器默认挂载 L1 元件。其他元件可以插入，但在服务端管理员放行前不会挂载：
 
 ```toml
 [l1_storage]

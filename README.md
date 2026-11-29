@@ -51,6 +51,7 @@ The addon is required on **both client and server**. Release jars do not bundle 
 3. Add optional integrations only for the content you want:
    - **MegaCells** — small-bulk matrices.
    - **Mekanism + Applied Mekanistics** — chemical cells and matrices.
+   - **Ars Nouveau + Ars Énergistique** — source cells and matrices.
    - **AppliedFlux** — FE storage matrices.
    - **KubeJS** — custom scripts and recipes.
 4. Put the Neo ECO Prototype release jar in `mods` and launch the game.
@@ -62,7 +63,7 @@ The addon is required on **both client and server**. Release jars do not bundle 
 
 ### L1 drive whitelist
 
-An L1 drive mounts native L1 cells and small-bulk cells by default. Other cells can be inserted but remain unmounted until a server administrator allows them:
+An L1 drive mounts L1 cells by default. Other cells can be inserted but remain unmounted until a server administrator allows them:
 
 ```toml
 [l1_storage]
