@@ -58,7 +58,7 @@ Neo ECO AE Extension（下称 eco）的 **L1 超前期扩展**：给 eco 的 L4 
 3. 构造子级：`tools/audit_eco_ctors.py` 只比构造子描述符；record 加分量正是成员级看不见的 `NoSuchMethodError`。
 4. 照目标 jar 重编、跑 JUnit / GameTest、开客户端把 GUI 与渲染路径看一遍。
 
-2026-11-27 对 21.3.0 的静态读数：**416 class / 522 条 eco 引用 / 类级 0 缺；69 条构造子 / 0 缺**。当前验收快照：JUnit 全量通过，GameTest **348/348**；客户端启动 **9/9 Mixin**，L1/EC9 装配室、GuideME 已实机验收，固定渲染器机器画面仍须单独眼验。
+2026-11-27 对 21.3.0 的静态读数：**416 class / 522 条 eco 引用 / 类级 0 缺；69 条构造子 / 0 缺**。2026-11-30 验收快照：JUnit **213/213**，GameTest **350/350**；客户端 **11/11 Mixin 类**命中、0 apply failed，迁移画面与目标档位完成提示已实机验收。L1/EC9 装配室、GuideME 已实机验收，固定渲染器机器画面仍须单独眼验。
 
 **jar 身份只认逐条目 `name + CRC + length`**（`unzip -v` 三列排序后 diff）；md5 会因 zip 时间戳假报不同。换基线时 `build.gradle` 的文件名一起改。旧 beta2 / cbd282778 对比与 1.4.11 崩溃来源见 [eco-floor-history.md](docs/eco-floor-history.md)。
 
@@ -160,7 +160,7 @@ gametest/     测试；探针类单独成文件。
 
 - 类头写实际编译版本锁和 `javap -c` 可判的撤销条件；历史类头的旧版本号只在动该注入时更新。
 - 必须命中的注入用 `require = 1`：上游删方法时在类变换期崩，**崩 > 静默**。`require = 0` 只用于可接受功能失效的情况，并配 GameTest 断言。
-- 当前 `injectors.defaultRequire = 1` 是承重配置，别删。现量：**12 个注入点（5 `@Inject` + 7 `@Redirect`）在 7 个类，另有 3 个 accessor 类（5 `@Accessor` + 3 `@Invoker`）**。
+- 当前 `injectors.defaultRequire = 1` 是承重配置，别删。现量：**17 个注入点（10 `@Inject` + 7 `@Redirect`）在 8 个类，另有 3 个 accessor 类（5 `@Accessor` + 3 `@Invoker`）**。
 - 不要用 `@At("RETURN")` 改局部变量；返回值已压栈。用 `cir.setReturnValue(...)` 或 MixinExtras `@ModifyReturnValue`。
 - `mixinListMatchesShippedMixinClasses` 是双向守卫：增删 Mixin 类或 json 条目必须同步。
 - `client` 数组里的 Mixin 没有服务端面，`runGameTestServer` 不会变换它们。客户端必须确认 `FixedBlockEntityRenderersMixin`、`RenderChunkRegionAccess`、`SlotYAccessor` 各应用一次，并实际打开超尺寸接口和固定渲染器机器。
@@ -173,9 +173,9 @@ gametest/     测试；探针类单独成文件。
 JAVA_HOME=F:/java JAVA_TOOL_OPTIONS=-Dmixin.debug.verbose=true ./gradlew runClient --offline
 ```
 
-verbose 通过环境变量注入游戏 JVM，不改仓库文件；日志出现 `Picked up JAVA_TOOL_OPTIONS` 才证明生效。当前 9 个 Mixin 类全部在启动阶段加载，预期 **9 行 `Mixing`、9/9 命中、0 apply failed**：
+verbose 通过环境变量注入游戏 JVM，不改仓库文件；日志出现 `Picked up JAVA_TOOL_OPTIONS` 才证明生效。当前 11 个 Mixin 类预期全部命中、0 apply failed；`MigrationHostTickMixin` 对 4 类宿主各应用一次，因此目标全部加载后是 **14 行 `Mixing`**：
 
-`SlotYAccessor`、`EnergyServiceRequesterReAddMixin`、`InterfaceLogicAccess`、`CraftingBlockEntityDollSidesMixin`、`AdvancedAEPatternUpgradeMixin`、`ExtendedAEPatternUpgradeMixin`、`FixedBlockEntityRenderersMixin`、`RenderChunkRegionAccess`、`CraftingCPUCalculatorFamilyMixin`。
+`SlotYAccessor`、`EnergyServiceRequesterReAddMixin`、`InterfaceLogicAccess`、`CraftingBlockEntityDollSidesMixin`、`AdvancedAEPatternUpgradeMixin`、`ExtendedAEPatternUpgradeMixin`、`MigrationHostStateMixin`、`MigrationHostTickMixin`、`FixedBlockEntityRenderersMixin`、`RenderChunkRegionAccess`、`CraftingCPUCalculatorFamilyMixin`。
 
 普通 `simplify_crafting_interface` 是死端点，别拿它当 UI 读数。其他 mod 的可选依赖 `Error loading class` 不记在本模组账上。历史撤 Mixin 的控制组与无 verbose 复跑记录见 [known-pitfalls-history.md](docs/known-pitfalls-history.md)。
 
@@ -302,6 +302,7 @@ verbose 通过环境变量注入游戏 JVM，不改仓库文件；日志出现 `
 | 装配室压印推导 | 只有 `count == 1` 的压印进材料表；同一产物有两条 1:1 来源整条丢弃 | `processorRecipesDeriveFromInscriberMaterials`。再红先查是否有人把压印改成批量 |
 | L1 / EC9 装配室 | L1 只接声明配方且每次一份；EC9 接声明 + 推导并按服务端上限批量。显示格拒绝手写；在途产物只预览不可提取，真实余量优先且可正常取出；进度 `> 100` 完成，标题取宿主方块 | `derivedRecipesRunOnTheEc9Only`、`processorAssemblerRefusesPatternsAboveTheConfiguredBatchCap`、`processorAssemblerBatchCannotOverspend`、`assemblerDeliversFluidJobsIntoTheStorageNetwork`、`assembler_ghost_write`、`processorAssemblerOutputPreviewCannotBeTakenButRemaindersCan`、`GuiHotPathContractTest`。把 `> 100` 改回 `>= 100` 会让满进度条少显示一刻 |
 | L1 流体仓标题 | 输入仓由 eco 从方块取标题；输出仓仍由我们覆写 `createUI`，通过公开工厂传自己的键 | `FluidHatchPanelTitleContractTest`。上游补输出仓标题时它红 ⇒ 删覆写，不加第二份兼容代码 |
+| 升格驱动延迟迁移 | 40 tick 内主机到远边逐格替换；迁移期逻辑保持 `formed=false` / `cluster=null` 并暂停宿主处理，但 anchor 与完整目标 plan 的方块状态保持 `formed=true`，避免大主机模型与未成型部件混搭。完成后才正常重建一次；背面替换同时在宿主正面投影粒子，完成文案按目标档位着色 | `migrationDriveReplacesFromHostToFarEdgeOverTwoSeconds` 等迁移套件；撤掉 `updateCluster` 守卫正好 6 条最终未成型红。只冻结 moved 清单会让 `rungNineCraftingDriveFillsTheTargetShapeBeforeForming` 在第 1 tick 报目标模型未成型；`MigrationDriveContractTest` 钉正面投影、文案与 L4/L6/L9 颜色 |
 | `FixedBlockEntityRenderersMixin` | 保留；标准 `RenderChunkRegion` 路径调用前预检真实 3×3 缓存原点，catch 只兜非标准 getter | 撤销条件在类头，`javap` 可判；跟版必须起客户端。`ECOClientUIBridgeMixin` 已删除，不是现役 |
 | L1 一键大宗标记 | 整块功能与配置已删，取向已定：**不做大宗** | 再看到“缺入口”就是抄旧账；不要恢复 `autoMarkBulkCells` |
 | L1 存储盘交互 | `HostDiskMenu` 管取出、放入、Shift 转移与占位拒绝；单颗 stack 必须保留传入引用，清空用 `setCellStack(null)` | `panelTakeFollowsTheShiftSplit`、`panelDropSpendsTheHeldCell`。改回无条件 `copyWithCount(1)` 会插入但不扣光标，两条都红 |

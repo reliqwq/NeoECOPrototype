@@ -142,6 +142,12 @@ public class NeoECOPrototype {
                 (net.neoforged.neoforge.event.server.ServerStoppingEvent event) ->
                         cn.dancingsnow.neoecoprototype.block.computation
                                 .SimplifyComputationSystemBlock.clearPendingShapes());
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                (net.neoforged.neoforge.event.tick.LevelTickEvent.Post event) -> {
+                    if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                        cn.dancingsnow.neoecoprototype.items.MigrationManager.tick(serverLevel);
+                    }
+                });
         // A wireless link joins two devices that belong to other mods, so there is no hook inside them to
         // rebuild it from: the probe measured a pairing that survived a reload while nothing ever put the
         // edge back. This pass is that rebuild, and it only walks the links the dimension signed up for -

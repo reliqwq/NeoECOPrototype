@@ -126,7 +126,7 @@
   "gui.neoecoprototype.workstation.module.processor_assembly": "L1 Assembler Integrated Workstation Upgrade Card",
   "gui.neoecoprototype.workstation.module_short.processor_assembly": "L1 Assembly Room",
   "card.neoecoprototype.upgrade.not_full": "Not at full length yet: this drive wants a %s-long machine, so it did nothing",
-  "card.neoecoprototype.migration.upgraded": "Migrated to %1$s: %2$s block(s) changed tier, the parts that came out are backed up in this drive, which right-clicks back into the empty disk, and the interface's contents are cleared",
+  "card.neoecoprototype.migration.upgraded": "[eco Research System] Ascension protocol complete. Your device has been reconstructed. Data protection is active.",
   "card.neoecoprototype.migration.wrong_machine": "This drive does not cover the tier this machine is on, and it was not consumed",
   "card.neoecoprototype.migration.at_top": "This host is already on the highest tier - there is nothing above it",
   "card.neoecoprototype.expansion.busy": "That machine is still being built, or you cannot operate it",

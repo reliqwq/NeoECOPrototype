@@ -110,7 +110,7 @@
   "gui.neoecoprototype.workstation.module.processor_assembly": "L1装配室集成工作站升级卡",
   "gui.neoecoprototype.workstation.module_short.processor_assembly": "L1 装配室",
   "card.neoecoprototype.upgrade.not_full": "还没满配：这台升格迁移驱动要 %s 格长的机器，驱动未生效",
-  "card.neoecoprototype.migration.upgraded": "已升格到 %1$s：%2$s 格换了档，换下的部分备份在这只驱动里，右键它就变回空驱动盘，通讯接口信息清空",
+  "card.neoecoprototype.migration.upgraded": "[eco研究系统] 升格协议执行完毕。您的设备已完成重构，数据保护生效中。",
   "card.neoecoprototype.migration.wrong_machine": "这只盘管的不是这台机器现在这一档，盘没有消耗",
   "card.neoecoprototype.migration.at_top": "主机等级已满，没有更高等级了",
   "card.neoecoprototype.expansion.busy": "这台机器正在建造中，或者你操作不了它",

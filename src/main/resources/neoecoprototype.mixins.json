@@ -9,7 +9,9 @@
     "CraftingCPUCalculatorFamilyMixin",
     "ExtendedAEPatternUpgradeMixin",
     "EnergyServiceRequesterReAddMixin",
-    "InterfaceLogicAccess"
+    "InterfaceLogicAccess",
+    "MigrationHostStateMixin",
+    "MigrationHostTickMixin"
   ],
   "client": [
     "FixedBlockEntityRenderersMixin",

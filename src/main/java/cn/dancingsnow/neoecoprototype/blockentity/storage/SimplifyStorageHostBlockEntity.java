@@ -44,6 +44,7 @@ import com.lowdragmc.lowdraglib2.syncdata.storage.FieldManagedStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import cn.dancingsnow.neoecoprototype.items.MigrationManager;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -166,6 +167,10 @@ public class SimplifyStorageHostBlockEntity
 
     /** Server ticker used by the incremental non-creative builder. */
     public static void tick(Level level, BlockPos pos, BlockState state, SimplifyStorageHostBlockEntity host) {
+        if (level instanceof ServerLevel && MigrationManager.isMigrating(level, pos)) {
+            host.setBuildInProgress(true);
+            return;
+        }
         boolean wasBuilding = host.isBuildInProgress();
         host.buildController.tick(level);
         if (level instanceof ServerLevel) {

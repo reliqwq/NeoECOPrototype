@@ -49,6 +49,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Works on a machine that has already been built, in two directions.
@@ -189,7 +190,8 @@ public class SimplifyStructureExpansionCardItem extends Item {
             MultiBlockBuildController.Host host, Player player) {
         Level level = host.getBuildLevel();
         BlockPos pos = host.getBuildPosition();
-        if (level == null || host.isBuildInProgress() || !host.canPlayerInteract(player)) {
+        if (level == null || host.isBuildInProgress() || MigrationManager.isMigrating(level, pos)
+                || !host.canPlayerInteract(player)) {
             return null;
         }
         MultiBlockDefinition current = host.getBuildDefinition();
@@ -291,15 +293,9 @@ public class SimplifyStructureExpansionCardItem extends Item {
         return false;
     }
 
-    /**
-     * Runs once a free swap has succeeded, still holding the block entity that stood in the host cell
-     * beforehand, and with the click's own bag still open. That is the only moment a subclass can tell what
-     * the machine used to be - the block standing there afterwards belongs to another tier and answers none
-     * of those questions - and the only moment it can still put something into the same bag instead of
-     * starting a second one.
-     */
-    protected void onSwapped(ServerLevel level, BlockPos pos, ServerPlayer player,
-                             @Nullable BlockEntity previous, Owed owed) {
+    /** Extra items this swap owes, captured before the old host is replaced and saved with the task. */
+    protected List<ItemStack> swapRewards(@Nullable BlockEntity previous, ServerPlayer player) {
+        return List.of();
     }
 
     /**
@@ -354,7 +350,8 @@ public class SimplifyStructureExpansionCardItem extends Item {
                       ServerPlayer player, net.minecraft.world.InteractionHand hand) {
         // Plain: growing moves no host, so the parts this click hands back carry no tier to wear.
         Owed owed = new Owed(player, 0);
-        if (!host.canPlayerInteract(player) || host.isBuildInProgress()) {
+        if (!host.canPlayerInteract(player) || host.isBuildInProgress()
+                || MigrationManager.isMigrating(level, pos)) {
             say(player, "card.neoecoprototype.expansion.busy");
             return;
         }
@@ -475,7 +472,7 @@ public class SimplifyStructureExpansionCardItem extends Item {
             return;
         }
         if (!chargesParts()) {
-            swapInPlace(level, pos, anchor, swap, player, hand, current, target, owed);
+            swapInPlace(level, pos, anchor, swap, player, hand, target, owed);
             return;
         }
         List<RequiredItem> bill = new ArrayList<>(swap.bill());
@@ -556,7 +553,7 @@ public class SimplifyStructureExpansionCardItem extends Item {
     }
 
     /** Back into the position it came from where the new block will take it, and into the bag if it will not. */
-    private static void returnContents(Level level, Map<BlockPos, List<ItemStack>> contents, Owed owed) {
+    static void returnContents(Level level, Map<BlockPos, List<ItemStack>> contents, Owed owed) {
         contents.forEach((where, stacks) -> stacks.forEach(
                 stack -> returnContent(level, where, stack, owed)));
     }
@@ -579,43 +576,31 @@ public class SimplifyStructureExpansionCardItem extends Item {
      */
     private void swapInPlace(ServerLevel level, BlockPos pos, BlockState anchor, Classified swap,
                              ServerPlayer player, net.minecraft.world.InteractionHand hand,
-                             MultiBlockDefinition current, MultiBlockDefinition target, Owed owed) {
+                             MultiBlockDefinition target, Owed owed) {
         BlockEntity previous = level.getBlockEntity(pos);
-        // What a position holds goes with it, always: the cell mounted in a drive, the patterns in a bus.
-        // This is not part of the block refund and must not be gated by it - the switch that stops the
-        // blocks from coming back would otherwise quietly turn a swap into a way to delete a player's
-        // mounted matrix and stored patterns along with the cells they stood in.
         Map<BlockPos, List<ItemStack>> contents = rescueContents(swap.moved(), level, pos);
-        List<ItemStack> pending = new ArrayList<>();
+        owed.bagAll(swapRewards(previous, player));
+        List<ItemStack> refunds = new ArrayList<>();
         if (refundsReplacedBlocks()) {
-            var refundPositions = positionsOf(swap.moved());
-            refundPositions.add(pos);
-            pending = takeOut(level, player, refundPositions);
+            for (WorldPlannedBlock moved : swap.moved()) {
+                Item item = level.getBlockState(moved.worldPos()).getBlock().asItem();
+                if (item != Items.AIR) {
+                    refunds.add(new ItemStack(item));
+                }
+            }
+            Item hostItem = level.getBlockState(pos).getBlock().asItem();
+            if (hostItem != Items.AIR) {
+                refunds.add(new ItemStack(hostItem));
+            }
         }
-        for (WorldPlannedBlock moved : swap.moved()) {
-            level.setBlock(moved.worldPos(), moved.targetState(), Block.UPDATE_ALL);
-        }
-        level.setBlock(pos, anchor, Block.UPDATE_ALL);
-        rebuildHost(level, pos);
-        // Back into the position it came from where the new block will take it, and onto the click's list
-        // where it will not - never into the void.
-        returnContents(level, contents, owed);
-        owed.bagAll(pending);
         if (consumedOnSuccess()) {
             payWith(player, hand, owed);
         }
-        // Before the seal, so whatever the subclass still owes the player rides in the same bag.
-        onSwapped(level, pos, player, previous, owed);
-        owed.seal(level, pos);
-        say(player, Component.translatable(upgradedKey(),
-                tierLabel(target), swap.moved().size() + 1));
+        MigrationManager.start(level, pos, anchor, swap.moved(), swap.plan().getAllBlocks(), contents,
+                refunds, owed, player,
+                SimplifyMigrationDriveItem.targetTierColor(target), upgradedKey(), tierLabel(target));
     }
 
-    /**
-     * The tier a definition climbs to, read off its own host block id
-     * ({@code neoecoae:storage_system_l6} to {@code L6}). A block id with no such suffix is reported as
-     * its own path rather than guessed at, so a message never invents a tier number.
-     */
     private static String tierLabel(MultiBlockDefinition definition) {
         String path = net.minecraft.core.registries.BuiltInRegistries.BLOCK
                 .getKey(definition.getOwner().value()).getPath();
@@ -1012,13 +997,36 @@ public class SimplifyStructureExpansionCardItem extends Item {
      */
     static final class Owed {
         private final List<ItemStack> stacks = new ArrayList<>();
-        private final ServerPlayer player;
+        private final @Nullable ServerPlayer player;
+        private final @Nullable UUID playerId;
         /** The rung to put on the bag's name, or 0 for plain - see {@link #tierColour}. */
         private final int nameColour;
 
         Owed(ServerPlayer player, int nameColour) {
             this.player = player;
+            this.playerId = player.getUUID();
             this.nameColour = nameColour;
+        }
+
+        private Owed(@Nullable ServerPlayer player, @Nullable UUID playerId, int nameColour) {
+            this.player = player;
+            this.playerId = playerId;
+            this.nameColour = nameColour;
+        }
+
+        static Owed restore(@Nullable ServerPlayer player, UUID playerId, int nameColour,
+                            boolean paid, List<ItemStack> stacks) {
+            Owed owed = new Owed(player, playerId, nameColour);
+            owed.paid = paid;
+            owed.bagAll(stacks);
+            return owed;
+        }
+
+        Snapshot snapshot() {
+            return new Snapshot(playerId, nameColour, paid, stacks.stream().map(ItemStack::copy).toList());
+        }
+
+        record Snapshot(@Nullable UUID player, int colour, boolean paid, List<ItemStack> stacks) {
         }
 
         /** Whether anything is on the list - which is another way of asking whether a bag will come out. */
@@ -1069,7 +1077,7 @@ public class SimplifyStructureExpansionCardItem extends Item {
             if (paid) {
                 BackupDriveItem.oweShell(bag);
             }
-            var handed = player.getInventory().add(bag.copy());
+            var handed = player != null && player.getInventory().add(bag.copy());
             // One line per sealed bag: what went in, which rung it claims to wear, and whether the player
             // actually received it - so a client report can say which half failed when the hand looks wrong.
             NeoECOPrototype.LOGGER.info("backup drive: {} entries sealed, colour = {}, host cell {}, "
@@ -1077,7 +1085,9 @@ public class SimplifyStructureExpansionCardItem extends Item {
                     merged.size(), nameColour == 0 ? "plain" : Integer.toHexString(nameColour), anchor,
                     handed);
             if (handed) {
-                say(player, Component.translatable("card.neoecoprototype.expansion.bagged", merged.size()));
+                if (player != null) {
+                    say(player, Component.translatable("card.neoecoprototype.expansion.bagged", merged.size()));
+                }
                 return;
             }
             var drop = new ItemEntity(level, anchor.getX() + 0.5D, anchor.getY() + 0.5D, anchor.getZ() + 0.5D,
@@ -1086,14 +1096,16 @@ public class SimplifyStructureExpansionCardItem extends Item {
             // Public field on ItemEntity (checked against 21.1.251), not a mixin and not a tick handler.
             drop.lifespan = Integer.MAX_VALUE;
             level.addFreshEntity(drop);
-            say(player, Component.translatable("card.neoecoprototype.expansion.bagged_dropped",
-                    merged.size()));
+            if (player != null) {
+                say(player, Component.translatable("card.neoecoprototype.expansion.bagged_dropped",
+                        merged.size()));
+            }
         }
 
         /** The empty drive a paid click is owed when there is no bag to pour it out of. */
         private void handShell(ServerLevel level, BlockPos anchor) {
             var shell = new ItemStack(ModRegistration.MIGRATION_DRIVE_EMPTY.get());
-            if (player.getInventory().add(shell.copy())) {
+            if (player != null && player.getInventory().add(shell.copy())) {
                 return;
             }
             var drop = new ItemEntity(level, anchor.getX() + 0.5D, anchor.getY() + 0.5D,
@@ -1101,7 +1113,9 @@ public class SimplifyStructureExpansionCardItem extends Item {
             drop.setNoPickUpDelay();
             drop.lifespan = Integer.MAX_VALUE;
             level.addFreshEntity(drop);
-            say(player, "card.neoecoprototype.expansion.bagged_dropped");
+            if (player != null) {
+                say(player, "card.neoecoprototype.expansion.bagged_dropped");
+            }
         }
     }
 

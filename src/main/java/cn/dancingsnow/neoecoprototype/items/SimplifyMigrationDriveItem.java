@@ -9,13 +9,13 @@ import cn.dancingsnow.neoecoprototype.multiblock.definition.SimplifyComputationD
 import cn.dancingsnow.neoecoprototype.multiblock.definition.SimplifyCraftingDefinition;
 import cn.dancingsnow.neoecoprototype.multiblock.definition.SimplifyStorageDefinition;
 import cn.dancingsnow.neoecoprototype.registration.ModRegistration;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * A disk that moves one finished machine up the tier ladder in place.
@@ -220,13 +220,13 @@ public final class SimplifyMigrationDriveItem extends SimplifyStructureExpansion
      * else is handed the drive by {@link Owed#seal} itself, which is also what every paid grow relies on.</p>
      */
     @Override
-    protected void onSwapped(ServerLevel level, BlockPos pos, ServerPlayer player,
-                              @Nullable BlockEntity previous, Owed owed) {
+    protected List<ItemStack> swapRewards(@Nullable BlockEntity previous, ServerPlayer player) {
         if (player.hasInfiniteMaterials()) {
-            return;
+            return List.of();
         }
         if (previous instanceof SimplifyCraftingSystemBlockEntity host && host.hasMind()) {
-            owed.bag(new ItemStack(ModRegistration.FUMO_DOLL_TEDXENON_ITEM.get()));
+            return List.of(new ItemStack(ModRegistration.FUMO_DOLL_TEDXENON_ITEM.get()));
         }
+        return List.of();
     }
 }
