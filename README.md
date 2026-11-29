@@ -11,6 +11,9 @@
 <img src="https://img.shields.io/badge/NeoForge-21.1.x-ef7d32?style=for-the-badge" alt="NeoForge 21.1.x">
 <img src="https://img.shields.io/badge/eco-21.3.0+-00b8d9?style=for-the-badge" alt="Neo ECO AE Extension 21.3.0 or newer">
 <img src="https://img.shields.io/badge/Java-21-007396?style=for-the-badge" alt="Java 21">
+<br>
+<a href="https://modrinth.com/mod/neo-eco-prototype"><img src="https://img.shields.io/modrinth/dt/3HO3APHb?style=for-the-badge&amp;logo=modrinth&amp;logoColor=white&amp;label=Modrinth&amp;color=1bd96a" alt="Modrinth downloads"></a>
+<a href="https://www.curseforge.com/minecraft/mc-mods/neoecoprototype"><img src="https://img.shields.io/curseforge/dt/1695260?style=for-the-badge&amp;logo=curseforge&amp;logoColor=white&amp;label=CurseForge&amp;color=f16436" alt="CurseForge downloads"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-a31f34?style=for-the-badge" alt="GPL-3.0-only"></a>
 
 [English](README.md) · [简体中文](README_ZH_CN.md)
@@ -21,13 +24,15 @@
 
 An unofficial addon that brings Neo ECO AE Extension's storage, crafting and computation down to an **L1 tier** reachable early in a normal survival network, built on Applied Energistics 2.
 
+A separate [1.20.1 + Forge 47.4.20 port](https://github.com/reliqwq/NeoECOPrototype1201) is available; it is a trimmed line with its own releases.
+
 **[Releases](https://github.com/reliqwq/NeoECOPrototype/releases)** · **[KubeJS guide](docs/kubejs.md)** · **[Report an issue](https://github.com/reliqwq/NeoECOPrototype/issues)** · **[Contributing](CONTRIBUTING.md)**
 
 ## Highlights
 
-| Storage | Crafting | Computation & interfaces |
+| Storage | Crafting | Computation |
 | --- | --- | --- |
-| L1 drives and cells, small-bulk matrices, infinite item/fluid matrices and powered ME chests. | L1 and EC9 processor assemblers, batch recipe execution and a 27-slot pattern provider. | L1 computation structures, powered and superconductive interfaces, plus the experimental Trinity system. |
+| L1 Storage Subsystem Host<br>Energized Superconductive Interface<br>Energized ME Chest | F1 Crafting Subsystem Host<br>L1 Pattern Provider<br>L1 Processor Assembler | C1 Computation Subsystem Host<br>Energized Computation Core<br>Energized Threading Core<br>Experimental Trinity system |
 
 > **Experimental content:** Trinity is still unfinished and is currently hidden from JEI.
 
@@ -50,6 +55,7 @@ The addon is required on **both client and server**. Release jars do not bundle 
 2. Install AE2, LDLib2 and Neo ECO AE Extension at the versions above. GuideME is recommended for the in-game guide.
 3. Add optional integrations only for the content you want:
    - **MegaCells** — small-bulk matrices.
+   - **AE2 Omni Cells** — universal, complex universal and quantum matrices; spent nuclear waste matrices with Mekanism + Applied Mekanistics.
    - **Mekanism + Applied Mekanistics** — chemical cells and matrices.
    - **Ars Nouveau + Ars Énergistique** — source cells and matrices.
    - **AppliedFlux** — FE storage matrices.

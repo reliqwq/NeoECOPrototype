@@ -11,6 +11,9 @@
 <img src="https://img.shields.io/badge/NeoForge-21.1.x-ef7d32?style=for-the-badge" alt="NeoForge 21.1.x">
 <img src="https://img.shields.io/badge/eco-21.3.0+-00b8d9?style=for-the-badge" alt="Neo ECO AE Extension 21.3.0 或更高">
 <img src="https://img.shields.io/badge/Java-21-007396?style=for-the-badge" alt="Java 21">
+<br>
+<a href="https://modrinth.com/mod/neo-eco-prototype"><img src="https://img.shields.io/modrinth/dt/3HO3APHb?style=for-the-badge&amp;logo=modrinth&amp;logoColor=white&amp;label=Modrinth&amp;color=1bd96a" alt="Modrinth 下载量"></a>
+<a href="https://www.curseforge.com/minecraft/mc-mods/neoecoprototype"><img src="https://img.shields.io/curseforge/dt/1695260?style=for-the-badge&amp;logo=curseforge&amp;logoColor=white&amp;label=CurseForge&amp;color=f16436" alt="CurseForge 下载量"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-a31f34?style=for-the-badge" alt="GPL-3.0-only"></a>
 
 [English](README.md) · [简体中文](README_ZH_CN.md)
@@ -21,13 +24,15 @@
 
 Neo ECO Prototype 是 Neo ECO AE Extension 与 Applied Energistics 2 的非官方附属模组，把 eco 的存储、合成与计算下放到普通生存网络前期就能搭建的 **L1 档**。
 
+另提供 [1.20.1 + Forge 47.4.20 精简版](https://github.com/reliqwq/NeoECOPrototype1201)，独立发布与更新。
+
 **[版本发布](https://github.com/reliqwq/NeoECOPrototype/releases)** · **[KubeJS 指南](docs/kubejs.md)** · **[问题反馈](https://github.com/reliqwq/NeoECOPrototype/issues)** · **[参与开发](CONTRIBUTING.md)**
 
 ## 核心内容
 
-| 存储 | 合成 | 计算与接口 |
+| 存储 | 合成 | 计算 |
 | --- | --- | --- |
-| L1 驱动器与元件、小宗矩阵、无限物品/流体矩阵，以及盈能 ME 箱子。 | L1 与 EC9 处理器装配室、批量配方执行，以及 27 格样板供应器。 | L1 计算多方块、供能与盈能超导接口，以及实验性的 Trinity 系统。 |
+| L1 存储子系统主机<br>盈能超导接口<br>盈能 ME 箱子 | F1 合成子系统主机<br>L1 样板供应器<br>L1 处理器装配室 | C1 计算子系统主机<br>盈能计算机核心<br>盈能线程核心<br>实验性的 Trinity 系统 |
 
 > **实验内容：** Trinity 尚未完成，目前不进 JEI。
 
@@ -50,6 +55,7 @@ Neo ECO Prototype 是 Neo ECO AE Extension 与 Applied Energistics 2 的非官�
 2. 按上表安装 AE2、LDLib2 和 Neo ECO AE Extension；游戏内指南建议安装 GuideME。
 3. 按需要添加可选集成：
    - **MegaCells** —— 小宗存储矩阵。
+   - **AE2 Omni Cells** —— 全能、复合全能与量子矩阵；配合 Mekanism + Applied Mekanistics 可存储乏核废料。
    - **Mekanism + Applied Mekanistics** —— 化学品元件与矩阵。
    - **新生魔艺 + Ars Énergistique** —— 魔源元件与矩阵。
    - **AppliedFlux** —— FE 存储矩阵。
