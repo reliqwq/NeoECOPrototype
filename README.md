@@ -6,12 +6,6 @@
 
 **L1 storage, crafting and computation for Neo ECO AE Extension.**
 
-<a href="https://github.com/reliqwq/NeoECOPrototype/releases/latest"><img src="https://img.shields.io/github/v/release/reliqwq/NeoECOPrototype?style=for-the-badge&amp;logo=github" alt="Latest release"></a>
-<img src="https://img.shields.io/badge/Minecraft-1.21.1-5d9c38?style=for-the-badge" alt="Minecraft 1.21.1">
-<img src="https://img.shields.io/badge/NeoForge-21.1.x-ef7d32?style=for-the-badge" alt="NeoForge 21.1.x">
-<img src="https://img.shields.io/badge/eco-21.3.0+-00b8d9?style=for-the-badge" alt="Neo ECO AE Extension 21.3.0 or newer">
-<img src="https://img.shields.io/badge/Java-21-007396?style=for-the-badge" alt="Java 21">
-<br>
 <a href="https://modrinth.com/mod/neo-eco-prototype"><img src="https://img.shields.io/modrinth/dt/3HO3APHb?style=for-the-badge&amp;logo=modrinth&amp;logoColor=white&amp;label=Modrinth&amp;color=1bd96a" alt="Modrinth downloads"></a>
 <a href="https://www.curseforge.com/minecraft/mc-mods/neoecoprototype"><img src="https://img.shields.io/curseforge/dt/1695260?style=for-the-badge&amp;logo=curseforge&amp;logoColor=white&amp;label=CurseForge&amp;color=f16436" alt="CurseForge downloads"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-a31f34?style=for-the-badge" alt="GPL-3.0-only"></a>
