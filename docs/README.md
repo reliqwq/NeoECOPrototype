@@ -14,6 +14,7 @@
 - [无线网络频道上限](internals/wireless-channel-ceiling.md) — 频道上限写在哪只节点上，三家上游各自怎么绕。
 - [奇点元件速率与上限](internals/singularity-cell-rates.md) — L1 自产元件的产出与饱和口径。
 - [eco 公开接口盘点](internals/eco公开接口盘点.md) — 我们引用了 eco 哪些公开类型、哪些没接。
+- [给上游要 API 的请求格式](internals/upstream-api-request-format.md) — 正文五段怎么写、长证据留哪。
 - [牛奶灌注彩蛋](internals/milk-infusion-easter-egg.md) — 2i 彩蛋的实现说明。
 
 ## 项目编年史（内部）

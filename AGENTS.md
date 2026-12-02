@@ -258,7 +258,7 @@ verbose 通过环境变量注入游戏 JVM，不改仓库文件；日志出现 `
 
 ## 13. 有些问题属于上游，不要在本仓库 workaround
 
-提 issue / PR，别在本仓绕。每份稿子先写精简版：一句现象 + 带偏移的读数 + 请求 bullet；长证据留本地稿。发新稿前重跑 §2 三把尺。上游关单当天报告“交付形状 + 我们接了几行”，不能只报“已关”。
+提 issue / PR，别在本仓绕。发稿格式见 [upstream-api-request-format.md](docs/internals/upstream-api-request-format.md)：正文按现象 / 现状口子不够 / 绕开的代价 / 几个方案选一 / 接了能删什么五段写，长证据留本地稿。发新稿前重跑 §2 三把尺。上游关单当天报告“交付形状 + 我们接了几行”，不能只报“已关”。
 
 完整请求、关闭时间、交付形状与接入行数见 [upstream-asks-history.md](docs/history/upstream-asks-history.md)。**仍活着的约束只有三条**：
 
