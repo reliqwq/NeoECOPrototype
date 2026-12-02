@@ -433,7 +433,7 @@ public final class SimplifySingularityCellItem extends Item implements IBasicECO
         long batch = own == null ? NeoECOPrototypeServerConfig.singularityCellAmountPerBatch() : own.perBatch();
         long interval = own == null ? NeoECOPrototypeServerConfig.singularityCellTicksPerBatch() : own.ticksPerBatch();
         tooltip.add(Component.translatable("tooltip.neoecoprototype.singularity_rate",
-                appeng.core.localization.Tooltips.ofNumber(batch), interval)
+                appeng.core.localization.Tooltips.ofNumber(batch), formatTicks(interval))
                 .withStyle(net.minecraft.ChatFormatting.GRAY));
 
         if (bank == null || now < 0L) {
@@ -455,8 +455,25 @@ public final class SimplifySingularityCellItem extends Item implements IBasicECO
                 appeng.core.localization.Tooltips.ofNumber(batchesProduced(elapsed, interval, batch)),
                 stockSubject()).withStyle(net.minecraft.ChatFormatting.AQUA));
         tooltip.add(Component.translatable("tooltip.neoecoprototype.singularity_elapsed",
-                appeng.core.localization.Tooltips.ofNumber(elapsed))
+                formatTicks(elapsed))
                 .withStyle(net.minecraft.ChatFormatting.AQUA));
+    }
+
+    /** MC runs at 20 ticks per second; step up through s/m/h/d so long-running cells stay readable. */
+    static String formatTicks(long ticks) {
+        long seconds = ticks / 20L;
+        if (seconds < 60L) {
+            return seconds + "s";
+        }
+        long minutes = seconds / 60L;
+        if (minutes < 60L) {
+            return minutes + "m " + (seconds % 60L) + "s";
+        }
+        long hours = minutes / 60L;
+        if (hours < 24L) {
+            return hours + "h " + (minutes % 60L) + "m";
+        }
+        return (hours / 24L) + "d " + (hours % 24L) + "h";
     }
 
     /** Produced since stamping, before withdrawals; the bank can saturate but never wrap. */
