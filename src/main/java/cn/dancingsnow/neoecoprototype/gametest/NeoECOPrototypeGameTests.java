@@ -28280,6 +28280,65 @@ public final class NeoECOPrototypeGameTests {
     }
 
     /**
+     * A long-storage matrix banks real deposits, gives back only what it holds, stops at Long.MAX_VALUE
+     * without wrapping, and keeps each stack's ledger separate. The item comes from a fixture registered
+     * before the registry froze; a GameTest cannot construct an Item itself.
+     */
+    @GameTest(template = "empty", batch = "long_storage_matrix", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void longStorageMatrixBanksOnlyWhatWasDeposited(GameTestHelper helper) {
+        var item = cn.dancingsnow.neoecoprototype.gametest.LongStorageGuardProbe.cell();
+        if (item == null) {
+            helper.fail("the long-storage fixture item was not registered before freeze");
+            return;
+        }
+        var key = item.getRecord();
+        var source = appeng.api.networking.security.IActionSource.empty();
+        var stack = new net.minecraft.world.item.ItemStack(item);
+        var cell = cn.dancingsnow.neoecoae.api.storage.ECOStorageCells.getCellInventory(stack, null);
+        if (cell == null) {
+            helper.fail("eco did not hand back a cell inventory for the long-storage matrix");
+            return;
+        }
+
+        long accepted = cell.insert(key, 64L, appeng.api.config.Actionable.MODULATE, source);
+        if (accepted != 64L) {
+            helper.fail("the cell accepted " + accepted + " of 64 instead of all of them");
+            return;
+        }
+        long overdrawn = cell.extract(key, 100L, appeng.api.config.Actionable.MODULATE, source);
+        if (overdrawn != 64L) {
+            helper.fail("the cell released " + overdrawn + " when only 64 were deposited");
+            return;
+        }
+        if (cell.extract(key, 1L, appeng.api.config.Actionable.MODULATE, source) != 0L) {
+            helper.fail("an empty long-storage matrix still produced stock from nothing");
+            return;
+        }
+
+        cell.insert(key, Long.MAX_VALUE - 4L, appeng.api.config.Actionable.MODULATE, source);
+        if (cell.insert(key, 8L, appeng.api.config.Actionable.SIMULATE, source) != 4L) {
+            helper.fail("a nearly full cell did not offer exactly its four remaining slots");
+            return;
+        }
+        cell.insert(key, 8L, appeng.api.config.Actionable.MODULATE, source);
+        var listed = new appeng.api.stacks.KeyCounter();
+        cell.getAvailableStacks(listed);
+        if (listed.get(key) != Long.MAX_VALUE) {
+            helper.fail("a saturated cell lists " + listed.get(key) + " instead of Long.MAX_VALUE");
+            return;
+        }
+
+        var fresh = new net.minecraft.world.item.ItemStack(item);
+        var otherCell = cn.dancingsnow.neoecoae.api.storage.ECOStorageCells.getCellInventory(fresh, null);
+        if (otherCell == null || otherCell.extract(key, 1L, appeng.api.config.Actionable.SIMULATE, source) != 0L) {
+            helper.fail("a fresh long-storage matrix inherited another stack's stock");
+            return;
+        }
+        helper.succeed();
+    }
+
+    /**
      * The all-items cell is a source, not a sink: it lists exactly the registry entries of our two mods,
      * answers unlimited pulls for them, and refuses every deposit. The refusal is the important half - a
      * cell that accepted stores would swallow the network's items and starve every real cell beside it.

@@ -24,6 +24,22 @@ StartupEvents.registry('item', event => {
 
 外观默认跟着绑定类型走，`.material(...)` 可以强制换壳，`.cellModel(...)` 换驱动器里的芯片——后者传 6x12x2 的芯片模型，整方块模型会穿模。这个 builder 只认 `size('infinite')` 和 `tier('l1')`，写别的当场报错。
 
+### 长存储矩阵
+
+`neoecoprototype:long_storage_matrix` 跟上面几种无限盘不一样：它**真的记账**。往里存多少就记多少，取出来只能取已存的，单种 key 存到 `Long.MAX_VALUE` 就饱和（不回绕）。它是仓库，不是无限刷资源的源。
+
+```js
+StartupEvents.registry('item', event => {
+  event.create('diamond_vault', 'neoecoprototype:long_storage_matrix')
+       .itemType('minecraft:diamond')
+       .displayName('钻石仓库')
+})
+```
+
+绑定方式跟无限盘一样：`itemType(...)` / `fluidType(...)` / `type(Supplier<AEKey>)`（魔源这类非物品流体键自己提供键对象）。也可以用 `.material(...)` 换壳、`.cellModel(...)` 换驱动器芯片。
+
+账本存在 AE2 自己的 `STORAGE_CELL_INV` 组件里，随物品走，换存档不串味。单只盘只绑一种 key；要装多种东西就注册多只。
+
 ### 有限矩阵
 
 `neoecoprototype:storage_matrix` 造普通的物品、流体、化学品盘：

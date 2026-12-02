@@ -69,6 +69,9 @@ bin/
 /DEV_LOG_*.md
 /docs/history/upstream-feedback-compat-mixin-crash.md
 /docs/history/trinity-failure-analysis.md
+# 本机开发启动脚本（JAVA_HOME 写死在本机路径，不进仓库）
+/启动开发环境.bat
+
 # Local inspection dumps and agent scratch state
 /audit-javap-*.txt
 /.workbuddy-ai/

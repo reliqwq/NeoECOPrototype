@@ -91,6 +91,11 @@ StartupEvents.registry('item', event => {
     .suppliesFluid('minecraft:lava')
     .displayName('无限基础资源矩阵')
 
+  // 长存储矩阵：真记账的仓库，存多少记多少，取出不超过已存的。单 key 到 Long.MAX_VALUE 饱和
+  event.create('diamond_vault', 'neoecoprototype:long_storage_matrix')
+    .itemType('minecraft:diamond')
+    .displayName('钻石仓库')
+
   // tier 是 eco 自己的档位，l4 / l6 / l9，默认 l9
   event.create('infinite_certus', 'neoecoprototype:eco_supply_cell')
     .supplies('ae2:certus_quartz_crystal')
@@ -160,7 +165,8 @@ ServerEvents.commandRegistry(event => {
     'kubejs:pigmee_400_matrix',
     'kubejs:universal_matrix_1k',
     'kubejs:quantum_matrix_1k',
-    'kubejs:custom_look_matrix_1k'
+    'kubejs:custom_look_matrix_1k',
+    'kubejs:diamond_vault'
   ]
 
   event.register(event.commands.literal('neoeco_matrix_example')
