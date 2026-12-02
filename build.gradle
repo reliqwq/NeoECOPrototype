@@ -275,7 +275,14 @@ dependencies {
 // sha256 f453b62c3676a92682b4487f5f5a87ba738355bc0e51d16bc2ce7e69324e5fbf). Its crafting and
 // storage trees moved under grid.*; the three-axis audit finds only package-move fallout plus the removed
 // ECOInfiniteStorageMember.isMember client call, replaced locally without an eco implementation reference.
-    implementation files("neoecobeta/neoecoae-21.3.0.jar")
+// 2026-12-02: baseline moves to eco 21.3.1-beta2 (7,762,331 bytes,
+// sha256 3bd5085a29c3c3626578041841fa6f9d7a613c2535cd429ce1abc6dbf63ab5d3). Class-level: all 231 eco
+// types our sources name still resolve (beta2 drops 21 classes, none of them ours). Member-level: the 7
+// methods our migration mixins inject and the cable registration/lookup surface are unchanged. Constructor
+// level: NEBlockEntity and ECOComputationDriveBlockEntity descriptors unchanged. Compile, JUnit and 355/355
+// GameTests green against it. The one GameTest that went red was our own stale assertion (chest terminal
+// used to expose the whole grid); it now asserts the terminal reads only its own cell.
+    implementation files("neoecobeta/neoecoae-21.3.1-beta2.jar")
     // MegaCells 4.11.0 is the supported optional integration version.
     implementation files("libs/megacells-4.11.0.jar")
     // Dev-runtime only: keep them off the compile classpath but on the runtime classpath.

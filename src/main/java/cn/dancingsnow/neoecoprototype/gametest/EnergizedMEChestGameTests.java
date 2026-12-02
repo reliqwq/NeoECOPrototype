@@ -210,8 +210,9 @@ public final class EnergizedMEChestGameTests {
                 var terminalInventory = chest.getInventory().getAvailableStacks();
                 helper.assertTrue(terminalInventory.get(diamond) == 32,
                         "online terminal lost the chest's own matrix");
-                helper.assertTrue(terminalInventory.get(AEItemKey.of(Items.EMERALD)) == 16,
-                        "online terminal did not expose the neighbor's network storage");
+                helper.assertTrue(terminalInventory.get(AEItemKey.of(Items.EMERALD)) == 0,
+                        "online terminal leaked the neighbor's network storage: the chest terminal must "
+                                + "read only its own mounted cell, never the whole grid");
 
                 chest.injectAEPower(100.0, Actionable.MODULATE);
                 managedNode.destroy();
