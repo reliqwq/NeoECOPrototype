@@ -458,15 +458,18 @@ public final class SimplifySingularityCellItem extends Item implements IBasicECO
                 formatTicks(elapsed))
                 .withStyle(net.minecraft.ChatFormatting.AQUA));
 
-        // Shift reveals the raw world tick count behind the s/m/h/d figure. No state is written: the
-        // bank itself is already persistent, and the exact number is a view of it, not a second setting.
+        // Shift reveals the raw world tick count behind the s/m/h/d figure. The hint has to be there when
+        // Shift is NOT held - otherwise the instruction lives only on the line that replaces it. No state
+        // is written: the bank is already persistent, and the exact number is a view of it, not a setting.
         // The client-only call is gated by dist so a dedicated server never resolves Screen.
-        if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT
-                && net.minecraft.client.gui.screens.Screen.hasShiftDown()) {
-            tooltip.add(Component.translatable("tooltip.neoecoprototype.singularity_elapsed_ticks",
-                    appeng.core.localization.Tooltips.ofNumber(elapsed))
-                    .withStyle(net.minecraft.ChatFormatting.DARK_AQUA));
-        }
+        boolean shiftHeld = net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT
+                && net.minecraft.client.gui.screens.Screen.hasShiftDown();
+        tooltip.add(shiftHeld
+                ? Component.translatable("tooltip.neoecoprototype.singularity_elapsed_ticks",
+                        appeng.core.localization.Tooltips.ofNumber(elapsed))
+                        .withStyle(net.minecraft.ChatFormatting.DARK_AQUA)
+                : Component.translatable("tooltip.neoecoprototype.singularity_shift_hint")
+                        .withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
     }
 
     /** MC runs at 20 ticks per second; step up through s/m/h/d so long-running cells stay readable. */

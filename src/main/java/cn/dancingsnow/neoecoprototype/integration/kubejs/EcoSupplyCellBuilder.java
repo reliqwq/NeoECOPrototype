@@ -59,10 +59,15 @@ public final class EcoSupplyCellBuilder extends ItemBuilder {
     @Info("锁定供给的物品：可无限取出，也被无限吸收（如 minecraft:cobblestone）")
     public EcoSupplyCellBuilder supplies(ResourceLocation itemId) {
         this.records.add(() -> {
-            AEKey key = AEItemKey.of(BuiltInRegistries.ITEM.get(itemId));
-            if (key == null) {
+            var item = BuiltInRegistries.ITEM.getOptional(itemId).orElse(null);
+            if (item == null) {
                 throw new IllegalStateException("Supply cell '" + this.id + "' names item '" + itemId
                         + "', which is not in the item registry (is the mod that adds it installed?)");
+            }
+            AEKey key = AEItemKey.of(item);
+            if (key == null) {
+                throw new IllegalStateException("Supply cell '" + this.id + "' cannot make an AEKey for '"
+                        + itemId + "'");
             }
             return key;
         });
@@ -72,10 +77,15 @@ public final class EcoSupplyCellBuilder extends ItemBuilder {
     @Info("锁定供给的流体：可无限取出，也被无限吸收（如 minecraft:water）")
     public EcoSupplyCellBuilder suppliesFluid(ResourceLocation fluidId) {
         this.records.add(() -> {
-            AEKey key = AEFluidKey.of(BuiltInRegistries.FLUID.get(fluidId));
-            if (key == null) {
+            var fluid = BuiltInRegistries.FLUID.getOptional(fluidId).orElse(null);
+            if (fluid == null) {
                 throw new IllegalStateException("Supply cell '" + this.id + "' names fluid '" + fluidId
                         + "', which is not in the fluid registry (is the mod that adds it installed?)");
+            }
+            AEKey key = AEFluidKey.of(fluid);
+            if (key == null) {
+                throw new IllegalStateException("Supply cell '" + this.id + "' cannot make an AEKey for '"
+                        + fluidId + "'");
             }
             return key;
         });

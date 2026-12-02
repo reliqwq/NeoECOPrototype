@@ -141,6 +141,7 @@
   "card.neoecoprototype.backup_drive.line": "%1$s ×%2$s",
   "card.neoecoprototype.backup_drive.more": "%s more inside",
   "card.neoecoprototype.backup_drive.unresolvable": "%s entries name an item this game no longer knows; they stay here",
+  "card.neoecoprototype.backup_drive.no_registries": "%s kind(s) stored; no registry access here to list them",
   "item.neoecoprototype.backup_drive": "Backup Drive",
   "item.neoecoprototype.backup_drive.desc": "The parts that were swapped out are backed up here - right-click to take them out.",
   "card.neoecoprototype.backup_drive.unresolvable_refusal": "%s entries in here name an item this game no longer knows, so it will not empty itself",
@@ -178,7 +179,7 @@
   "tooltip.neoecoprototype.singularity_total": "Total grown: %2$s × %1$s",
   "tooltip.neoecoprototype.singularity_rate": "Rate: %1$s per %2$s",
   "tooltip.neoecoprototype.singularity_elapsed": "Counting for: %1$s",
-  "tooltip.neoecoprototype.singularity_elapsed_ticks": "  (hold Shift: %1$s ticks)",
+  "tooltip.neoecoprototype.singularity_elapsed_ticks": "  %1$s ticks total",
   "tooltip.neoecoprototype.singularity_not_started": "Not counting yet - mount it in a drive to start",
   "tooltip.neoecoprototype.eco_supply_cell.contents": "Infinite supply: %s",
   "tooltip.neoecoprototype.eco_supply_cell.sink": "Accepts only the listed resources; inserted resources are destroyed",
@@ -281,8 +282,8 @@
   "block.neoecoprototype.energized_energy_cell_16g": "Energized Energy Cell (16G)",
   "block.neoecoprototype.energized_energy_cell_512g": "Hollow Energized Energy Cell (256G)",
   "item.neoecoprototype.wireless_link_card": "Link Multiplexing Card",
-  "item.neoecoprototype.wireless_link_card.tooltip": "Pick an online network device and sneak-right-click it to bind it to this card; sneak-right-click a second device and the two are joined by a direct AE2 network link. The mark survives a join, so one tap on a hub and then one tap per spoke is enough. Use the group field in the manager for new links; the list shows each saved link and its live status. Sneak-right-click in mid-air to open the manager; right-click in mid-air drops the mark. The unlink card removes links from one device, while the manager can remove every link in a named group. Sneak-right-click an AE2 controller to raise that network's channel mode. Wireless links draw AE from their joined network according to this world's server config. Wear it in the Universal Link Card slot when Curios is installed.",
-  "item.neoecoprototype.wireless_link_card.check": "The device panel cannot tell you whether a link is up: a device whose own grid still has power looks alive even after its link is gone. The card's two channel numbers are the only source: when a link goes, the channels allocated to this device drop with it.",
+  "item.neoecoprototype.wireless_link_card.tooltip": "Sneak-right-click a device to bind it to this card, then another to join their AE2 networks. The binding survives a join. Right-click air to clear the card's binding; use the Link Disconnect Card to remove links.",
+  "item.neoecoprototype.wireless_link_card.check": "Sneak-right-click air with this card to read its channel pair.",
   "item.neoecoprototype.wireless_link_card.holds": "Marked: %s",
   "item.neoecoprototype.wireless_link_card.disabled": "Wireless ME links are switched off in the config of this world (wireless_links), so using this card does nothing right now.",
   "item.neoecoprototype.wireless_link_card.balance_none": "No device is marked yet, so there is no network to ask: sneak-right-click a device with this card first.",
@@ -437,5 +438,6 @@
   "block.neoecoprototype.communication_range_module": "Communication Range Module",
   "block.neoecoprototype.communication_efficient_module": "Communication Efficient Module",
   "gui.neoecoprototype.wireless_link.tower_not_formed": "Not formed: %s",
-  "gui.neoecoprototype.comm_core.already_formed": "The tower is already formed."
+  "gui.neoecoprototype.comm_core.already_formed": "The tower is already formed.",
+  "tooltip.neoecoprototype.singularity_shift_hint": "  Hold Shift for the exact tick count"
 }

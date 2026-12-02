@@ -131,8 +131,10 @@ public final class EcoSupplyCellItem extends ECOInfiniteResourceCellItem {
         List<AEKey> keys;
         try {
             keys = resolve();
-        } catch (IllegalStateException unregistered) {
+        } catch (RuntimeException unregistered) {
             // Hovering a misconfigured cell must not throw: the readable id is already in the log.
+            // Any binder failure lands here - the builder now turns a missing registry entry into an
+            // IllegalStateException, but an older save or a third-party binder can still throw NPE.
             lines.add(Component.translatable("tooltip.neoecoprototype.eco_supply_cell.broken")
                     .withStyle(ChatFormatting.RED));
             return;

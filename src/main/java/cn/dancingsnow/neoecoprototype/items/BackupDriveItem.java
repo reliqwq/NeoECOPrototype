@@ -107,11 +107,16 @@ public class BackupDriveItem extends Item {
         return contents;
     }
 
-    /** Entries the bag holds that this game cannot name - they stay in the bag and are counted here. */
+    /** Entries the bag holds that this game cannot name - they stay in the bag and are counted here.
+     *  With no registry access there is no way to tell, so answer zero rather than calling every entry
+     *  unresolvable: JEI/EMI hand out a context with no registries and the contents are usually fine. */
     public static int unresolvableOf(ItemStack bag, @Nullable HolderLookup.Provider registries) {
+        if (registries == null) {
+            return 0;
+        }
         int unresolvable = 0;
         for (CompoundTag entry : entries(bag)) {
-            if (registries == null || read(entry, registries).isEmpty()) {
+            if (read(entry, registries).isEmpty()) {
                 unresolvable++;
             }
         }
@@ -227,6 +232,13 @@ public class BackupDriveItem extends Item {
     public void appendHoverText(ItemStack bag, Item.TooltipContext context, List<Component> lines,
                                 TooltipFlag flag) {
         HolderLookup.Provider registries = context == null ? null : context.registries();
+        if (registries == null) {
+            // JEI/EMI and other list views hand out a context with no registry access. Saying "unresolvable"
+            // here would call a healthy bag broken; the count is simply not knowable in this view.
+            lines.add(Component.translatable("card.neoecoprototype.backup_drive.no_registries",
+                    kindsOf(bag)));
+            return;
+        }
         List<ItemStack> contents = contentsOf(bag, registries);
         if (contents.isEmpty() && unresolvableOf(bag, registries) == 0) {
             lines.add(Component.translatable("card.neoecoprototype.backup_drive.empty_contents"));

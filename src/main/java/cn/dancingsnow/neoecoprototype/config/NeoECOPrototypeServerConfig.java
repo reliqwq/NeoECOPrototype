@@ -458,77 +458,79 @@ public final class NeoECOPrototypeServerConfig {
 
     /** The plushie's rate, floored at zero and read on every sweep so a pack edit takes effect at once. */
     public static double fumoChargeAePerTick() {
-        return Math.max(0.0D, FUMO_CHARGE_AE_PER_TICK.get());
+        return Math.max(0.0D, current(FUMO_CHARGE_AE_PER_TICK));
     }
 
     /** Tower height cap, floored at the minimum formable tower (base + one section). */
     public static int commCoreMaxHeight() {
-        return Math.max(2, COMM_CORE_MAX_HEIGHT.get());
+        return Math.max(2, current(COMM_CORE_MAX_HEIGHT));
     }
 
     /** The tower's own radius floor; a pack edit is live because every bind re-reads it. */
     public static int commCoreRadiusBase() {
-        return Math.max(0, COMM_CORE_RADIUS_BASE.get());
+        return Math.max(0, current(COMM_CORE_RADIUS_BASE));
     }
 
     public static int commCoreRadiusPerModule() {
-        return Math.max(0, COMM_CORE_RADIUS_PER_MODULE.get());
+        return Math.max(0, current(COMM_CORE_RADIUS_PER_MODULE));
     }
 
     public static int commCoreCapacityBase() {
-        return Math.max(0, COMM_CORE_CAPACITY_BASE.get());
+        return Math.max(0, current(COMM_CORE_CAPACITY_BASE));
     }
 
     public static int commCoreCapacityPerSection() {
-        return Math.max(0, COMM_CORE_CAPACITY_PER_SECTION.get());
+        return Math.max(0, current(COMM_CORE_CAPACITY_PER_SECTION));
     }
 
     /** Per-block idle draw, floored at zero; read every tick the tower extracts. */
     public static double commCoreIdlePerBlock() {
-        return Math.max(0.0D, COMM_CORE_IDLE_PER_BLOCK.get());
+        return Math.max(0.0D, current(COMM_CORE_IDLE_PER_BLOCK));
     }
 
     /** Efficient-module multiplier, clamped to [0, 1] so weather can only ever cheapen the tower. */
     public static double commCoreEfficientMultiplier() {
-        return Math.clamp(COMM_CORE_EFFICIENT_MULTIPLIER.get(), 0.0D, 1.0D);
+        return Math.clamp(current(COMM_CORE_EFFICIENT_MULTIPLIER), 0.0D, 1.0D);
     }
 
     /** The cell's interval, floored: the config range is the guard, this is the read-side one. */
     public static long singularityCellTicksPerBatch() {
-        return Math.max(SINGULARITY_CELL_TICKS_PER_BATCH_MIN, SINGULARITY_CELL_TICKS_PER_BATCH.get());
+        return Math.max(SINGULARITY_CELL_TICKS_PER_BATCH_MIN,
+                current(SINGULARITY_CELL_TICKS_PER_BATCH));
     }
 
     /** The cell's batch size, floored at one; the top of a long is both its ceiling and its saturation point. */
     public static long singularityCellAmountPerBatch() {
         return Math.min(SINGULARITY_CELL_AMOUNT_PER_BATCH_MAX,
-                Math.max(1L, SINGULARITY_CELL_AMOUNT_PER_BATCH.get()));
+                Math.max(1L, current(SINGULARITY_CELL_AMOUNT_PER_BATCH)));
     }
 
     /** The meteorite-dust member's interval, on the same floor as the singularity's. */
     public static long skyStoneDustCellTicksPerBatch() {
-        return Math.max(SINGULARITY_CELL_TICKS_PER_BATCH_MIN, SKY_STONE_DUST_CELL_TICKS_PER_BATCH.get());
+        return Math.max(SINGULARITY_CELL_TICKS_PER_BATCH_MIN,
+                current(SKY_STONE_DUST_CELL_TICKS_PER_BATCH));
     }
 
     /** The meteorite-dust member's batch size, on the same ceiling as the singularity's. */
     public static long skyStoneDustCellAmountPerBatch() {
         return Math.min(SINGULARITY_CELL_AMOUNT_PER_BATCH_MAX,
-                Math.max(1L, SKY_STONE_DUST_CELL_AMOUNT_PER_BATCH.get()));
+                Math.max(1L, current(SKY_STONE_DUST_CELL_AMOUNT_PER_BATCH)));
     }
 
     /** The source member's interval, on the same floor as the other two. */
     public static long sourceCellTicksPerBatch() {
-        return Math.max(SINGULARITY_CELL_TICKS_PER_BATCH_MIN, SOURCE_CELL_TICKS_PER_BATCH.get());
+        return Math.max(SINGULARITY_CELL_TICKS_PER_BATCH_MIN, current(SOURCE_CELL_TICKS_PER_BATCH));
     }
 
     /** The source member's batch size, on the same ceiling as the other two. */
     public static long sourceCellAmountPerBatch() {
         return Math.min(SINGULARITY_CELL_AMOUNT_PER_BATCH_MAX,
-                Math.max(1L, SOURCE_CELL_AMOUNT_PER_BATCH.get()));
+                Math.max(1L, current(SOURCE_CELL_AMOUNT_PER_BATCH)));
     }
 
     /** Runs one assembly cycle may process, read live so an edited config applies without a restart. */
     public static int processorAssemblerMaxRunsPerCycle() {
-        return PROCESSOR_ASSEMBLER_MAX_RUNS_PER_CYCLE.get();
+        return current(PROCESSOR_ASSEMBLER_MAX_RUNS_PER_CYCLE);
     }
 
     /** Shared by the assembler and its JEI page so both agree on what is refused. */

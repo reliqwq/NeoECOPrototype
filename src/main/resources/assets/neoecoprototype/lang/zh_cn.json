@@ -125,6 +125,7 @@
   "card.neoecoprototype.backup_drive.line": "%1$s ×%2$s",
   "card.neoecoprototype.backup_drive.more": "还有 %s 项",
   "card.neoecoprototype.backup_drive.unresolvable": "另有 %s 项现在认不出来，仍留在这里",
+  "card.neoecoprototype.backup_drive.no_registries": "存有 %s 种物品；此处没有注册表访问，无法列出",
   "item.neoecoprototype.backup_drive": "备份驱动",
   "item.neoecoprototype.backup_drive.desc": "换下的部分备份在这里，右键可取出",
   "card.neoecoprototype.backup_drive.unresolvable_refusal": "里面有 %s 项现在的游戏认不出来，所以它不会自己清空",
@@ -162,7 +163,7 @@
   "tooltip.neoecoprototype.singularity_total": "累计产出：%2$s × %1$s",
   "tooltip.neoecoprototype.singularity_rate": "效率：每 %2$s %1$s",
   "tooltip.neoecoprototype.singularity_elapsed": "累计时长：%1$s",
-  "tooltip.neoecoprototype.singularity_elapsed_ticks": "  （按住 Shift：%1$s 刻）",
+  "tooltip.neoecoprototype.singularity_elapsed_ticks": "  合计 %1$s 刻",
   "tooltip.neoecoprototype.singularity_not_started": "尚未开始计数——装进驱动器才会开始",
   "tooltip.neoecoprototype.eco_supply_cell.contents": "无限供应：%s",
   "tooltip.neoecoprototype.eco_supply_cell.sink": "只接收上述资源；输入资源会被直接销毁",
@@ -281,8 +282,8 @@
   "block.neoecoprototype.energized_energy_cell_16g": "盈能能源元件",
   "block.neoecoprototype.energized_energy_cell_512g": "空盈能源元件",
   "item.neoecoprototype.wireless_link_card": "链路复用连接卡",
-  "item.neoecoprototype.wireless_link_card.tooltip": "选一台在线网络设备，潜行右键绑定到此卡，再潜行右键另一台即可直接合并两端 AE2 网络。绑定后记号保留，可用一张卡把枢纽逐个接到支线。手持卡潜行右键打开管理界面：可给之后新建的链路命名分组、查看全部链路与实时状态，也可按分组批量解绑。普通右键空手时放下卡上记号。潜行右键 AE2 控制器可提高该网络的频道档位。无线链路的 AE 消耗、距离、单设备链路上限和跨维度规则由本世界服务端配置决定。 安装 Curios 后，也可佩戴在链路复用连接卡栏位。",
-  "item.neoecoprototype.wireless_link_card.check": "设备面板看不出链路在不在：链路没了的那台，只要它自己那张网还有电，面板上照样是活的。只有卡上那两个频道数才算数：链路没了，分给这台设备的频道就掉下来。",
+  "item.neoecoprototype.wireless_link_card.tooltip": "潜行右键设备绑定到卡上，再潜行右键另一台即合并 AE2 网络；绑定在合并后保留。右键空气消除卡自身的绑定，拆链用断链卡。",
+  "item.neoecoprototype.wireless_link_card.check": "潜行右键空气可读频道数。",
   "item.neoecoprototype.wireless_link_card.holds": "已记录：%s",
   "item.neoecoprototype.wireless_link_card.disabled": "本世界的配置关掉了无线 ME 链接（wireless_links），所以现在这张卡点什么都不会有反应。",
   "item.neoecoprototype.wireless_link_card.balance_none": "卡上还没有记着设备，所以没有可问的网络：先潜行右键一台设备把它记下来。",
@@ -437,5 +438,6 @@
   "block.neoecoprototype.communication_range_module": "范围增幅模块",
   "block.neoecoprototype.communication_efficient_module": "高效通讯模块",
   "gui.neoecoprototype.wireless_link.tower_not_formed": "未成型：%s",
-  "gui.neoecoprototype.comm_core.already_formed": "通讯塔已成型。"
+  "gui.neoecoprototype.comm_core.already_formed": "通讯塔已成型。",
+  "tooltip.neoecoprototype.singularity_shift_hint": "  按住 Shift 查看精确刻数"
 }

@@ -175,6 +175,10 @@ public class WirelessLinkCardItem extends Item {
             return InteractionResultHolder.pass(card);
         }
         if (player.isShiftKeyDown()) {
+            // The channel pair is the only honest reading of a link: a powered device looks alive after
+            // its link is gone. This was asked for on 2026-11-04 and shipped as a helper that only the
+            // GameTests called - wire it to the gesture its own javadoc promises.
+            player.sendSystemMessage(balanceReport(serverLevel, card));
             return InteractionResultHolder.consume(card);
         }
         // Plain right-click in mid-air drops the mark and nothing else. This release used to be bundled into
@@ -191,9 +195,8 @@ public class WirelessLinkCardItem extends Item {
     }
 
     /**
-     * What a sneak-right-click in mid-air prints: the two channel numbers of the network the card is standing
-     * on - what AE2 hands that device and what is already allocated. Nothing else, because on 2026-11-04 the
-     * player holding it asked for exactly that pair and called the rest noise.
+     * What a sneak-right-click in mid-air prints: the two channel numbers of the network the card is bound
+     * to - what AE2 hands that device and what is already allocated. Only those two numbers.
      *
      * <p>A card holding nothing gets no number, and that is the honest half. AE2 derives channel capacity
      * from one network-wide {@code ChannelMode} and offers no setter anywhere in its jar (measured on
@@ -217,9 +220,7 @@ public class WirelessLinkCardItem extends Item {
                 ? Component.translatable("item.neoecoprototype.wireless_link_card.tooltip")
                 : Component.translatable("item.neoecoprototype.wireless_link_card.holds",
                         heldLabel(context.level(), held)));
-        // Named because the honest reading is the opposite of what a player reaches for: a device whose own
-        // grid still has power looks alive after its link is gone, so "is the link there" has exactly one
-        // answer source - the live= count the card prints.
+        // Points at the gesture that reads the channel pair (balanceReport on sneak-air-click).
         tooltip.add(Component.translatable("item.neoecoprototype.wireless_link_card.check"));
         if (!cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig.current(cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig.WIRELESS_LINKS)) {
             // The switch answers PASS with no reply line, so a player holding this card and tapping a

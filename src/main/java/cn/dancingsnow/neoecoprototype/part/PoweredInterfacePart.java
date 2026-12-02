@@ -12,7 +12,7 @@ import appeng.parts.misc.InterfacePart;
 import cn.dancingsnow.neoecoprototype.NeoECOPrototype;
 import net.minecraft.resources.ResourceLocation;
 
-/** Cable-mounted AE2 interface that also provides 200 AE/t. */
+/** Cable-mounted AE2 interface that also provides passive power at the configured rate. */
 public class PoweredInterfacePart extends InterfacePart implements IPassiveEnergyGenerator {
     private static final ResourceLocation BASE_MODEL = NeoECOPrototype.id("part/powered_me_interface");
     private static final PartModel MODELS_OFF = new PartModel(BASE_MODEL,
