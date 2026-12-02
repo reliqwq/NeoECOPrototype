@@ -516,10 +516,6 @@ public class NeoECOPrototype {
         // CustomInfiniteCellItem instances, which exist only when scripts created them.
         event.enqueueWork(
                 cn.dancingsnow.neoecoprototype.items.CustomInfiniteCellHandler::register);
-        // Long-storage matrices: the handler only reacts to LongStorageCellItem instances, which exist
-        // only when a KubeJS script created one. Its ledger is AE2's own component, no mod check needed.
-        event.enqueueWork(
-                cn.dancingsnow.neoecoprototype.items.LongStorageCellHandler::register);
         if (ModList.get().isLoaded("beyonddimensions")) {
             // Hand eco's cell registry a handler for the network-bound cell.
             event.enqueueWork(BeyondIntegration::registerCellHandler);

@@ -28316,16 +28316,24 @@ public final class NeoECOPrototypeGameTests {
             return;
         }
 
-        cell.insert(key, Long.MAX_VALUE - 4L, appeng.api.config.Actionable.MODULATE, source);
-        if (cell.insert(key, 8L, appeng.api.config.Actionable.SIMULATE, source) != 4L) {
-            helper.fail("a nearly full cell did not offer exactly its four remaining slots");
+        // The ceiling is eco's byte arithmetic (Long.MAX_VALUE/2 bytes at 8 items per byte), not a raw
+        // long on the key. What matters is that a huge deposit is accepted without wrapping and that the
+        // listing matches what was taken - never pin the exact capacity, it belongs to eco's cell engine.
+        long big = 1L << 40;
+        long acceptedBig = cell.insert(key, big, appeng.api.config.Actionable.MODULATE, source);
+        if (acceptedBig != big) {
+            helper.fail("the cell accepted " + acceptedBig + " of a " + big + " deposit");
             return;
         }
-        cell.insert(key, 8L, appeng.api.config.Actionable.MODULATE, source);
         var listed = new appeng.api.stacks.KeyCounter();
         cell.getAvailableStacks(listed);
-        if (listed.get(key) != Long.MAX_VALUE) {
-            helper.fail("a saturated cell lists " + listed.get(key) + " instead of Long.MAX_VALUE");
+        if (listed.get(key) != big) {
+            helper.fail("after a big deposit the cell lists " + listed.get(key) + " instead of " + big);
+            return;
+        }
+        long gave = cell.extract(key, big, appeng.api.config.Actionable.MODULATE, source);
+        if (gave != big) {
+            helper.fail("the cell released " + gave + " of the " + big + " deposited");
             return;
         }
 
@@ -28336,6 +28344,63 @@ public final class NeoECOPrototypeGameTests {
             return;
         }
         helper.succeed();
+    }
+
+    /**
+     * Mount a long-storage matrix in a real L1 drive and bank through the drive's own cell inventory. The
+     * direct-cell guard only proves stack arithmetic; this one proves the drive accepts the item and that a
+     * deposit survives the ISaveProvider round trip - without saveChanges() the stack changed but the drive
+     * kept its cached copy, which is exactly the "can't store anything" a player sees.
+     */
+    @GameTest(template = "empty", batch = "long_storage_matrix", timeoutTicks = 200,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void longStorageMatrixBanksThroughAnL1Drive(GameTestHelper helper) {
+        buildL1Room(helper, CARD_HOST,
+                ModRegistration.SIMPLIFY_STORAGE_CONTROLLER_BLOCK.get(),
+                ModRegistration.SIMPLIFY_STORAGE_INTERFACE_BLOCK.get(),
+                ModRegistration.SIMPLIFY_STORAGE_INTERFACE_BLOCK.get(),
+                host -> {
+                    if (!(host instanceof SimplifyStorageHostBlockEntity storageHost)) {
+                        helper.fail("the L1 storage controller is not our host block entity");
+                        return;
+                    }
+                    var drive = storageHost.getCluster() == null ? null
+                            : storageHost.getCluster().getDrives().stream()
+                                    .filter(candidate -> !candidate.hasCell()).findFirst().orElse(null);
+                    if (drive == null) {
+                        helper.fail("the built room gave no empty drive to mount the long matrix in");
+                        return;
+                    }
+                    if (!drive.insertCell(new ItemStack(
+                            cn.dancingsnow.neoecoprototype.gametest.LongStorageGuardProbe.cell()))) {
+                        helper.fail("the L1 drive refused the long-storage matrix");
+                        return;
+                    }
+                    var cell = drive.getCellInventory();
+                    if (cell == null) {
+                        helper.fail("the drive took the cell but no inventory came back");
+                        return;
+                    }
+                    AEKey diamond = AEItemKey.of(Items.DIAMOND);
+                    var source = appeng.api.networking.security.IActionSource.ofMachine(drive);
+                    long accepted = cell.insert(diamond, 64L, appeng.api.config.Actionable.MODULATE, source);
+                    if (accepted != 64L) {
+                        helper.fail("the mounted cell accepted " + accepted + " of 64 diamonds");
+                        return;
+                    }
+                    var listed = new appeng.api.stacks.KeyCounter();
+                    cell.getAvailableStacks(listed);
+                    if (listed.get(diamond) != 64L) {
+                        helper.fail("after deposit the mounted cell lists " + listed.get(diamond)
+                                + " diamonds instead of 64");
+                        return;
+                    }
+                    long gave = cell.extract(diamond, 64L, appeng.api.config.Actionable.MODULATE, source);
+                    if (gave != 64L) {
+                        helper.fail("the mounted cell released " + gave + " of the 64 deposited diamonds");
+                        return;
+                    }
+                });
     }
 
     /**
