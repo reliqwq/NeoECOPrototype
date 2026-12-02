@@ -263,6 +263,20 @@ appflux 把 AE2 字节换算成 FE：`FluxKeyType.getAmountPerByte()` 直接返�
 - 拒绝只发生在 `PathingCalculation.tryUseChannel`：沿 `getHighestSimilarAncestor()` 逐层比 `channelBottlenecks >= getMaxChannels()`。等宽路径被压成一个桶，宽度一变就分桶 ⇒ "链到第 9 台掉线"是规则形状。
 - 控制器**不是频道池**：`ControllerBlockEntity` 一只方块一只节点、flags 含 `CANNOT_CARRY` ⇒ 答 0。DE 那份"6 面 × 32 × factor"是它自己造的建模（`supplyFromControllerNode` 读到 `<= 0` 才退回 `32 × factor`），不是从 AE2 读到的；AE2CS 的 `32 × 相邻控制器数` 同理，而且是 mixin 打进 `appeng.me.GridNode` 才生效的。
 
+## eco 的冷却配方：KJS 已覆盖，化学品进不去（2026-12-02 现量）
+
+想在 KJS 里让玩家自定义「冷却液 → 产物」之前先看这里，eco 21.3.1-beta2 已经把口子开好了，我们不用再包一层。
+
+`NEKubeJSPlugin.registerRecipeSchemas` 注册了 `neoecoae:cooling`，schema 是 `CoolingRecipeSchema`，四个字段正好是这件事的全部：`input`（`SizedFluidIngredient`）、`coolant`（int，0~MAX）、`max_overclock`（int，可选，默认 0）、`output`（`FluidStack`，可选）。配方记录 `CoolingRecipe` 也只是这四个分量，没有第五个隐藏字段。所以冷却值、等级、产物都能直接在脚本里写，我们加 builder 是重复劳动。
+
+**冷却液白名单是另一件事**：`ECOVirtualCraftingCoolantRegistry.register(ResourceLocation)` / `unregister` / `registeredFluidIds()` / `isAllowed(FluidStack)` 全公开。`isAllowed` 拿 `BuiltInRegistries.FLUID.getKey(stack.getFluid())` 和 `neoecoae:cryotheum_solution` 加 `CUSTOM_COOLANTS` 这个 `CopyOnWriteArraySet` 比——它认的是**流体 id**，不是化学品。要把一种流体加进冷却槽，一行 `register` 就够，不用动机器。
+
+**过热钠是流体，不是 infuse 化学品**。eco 自带的 `data/neoecoae/recipe/cooling/sodium.json` 里 `output.id = mekanism:superheated_sodium`，写在 FluidStack 的 codec 上；water→steam 同理。指南里「安装 Mekanism 时水产生蒸汽、钠产生过热钠」说的就是这两条流体配方，没装 Mekanism 时条件 `mod_loaded` 不成立，配方不注册，所以没有副产物。
+
+**infuse 化学品（碳、氧、氢那些装在化学罐里的）进不来**：冷却机 `ECOLargeIntegratedWorkingStationBlockEntity` 的输入/输出罐都是 `FluidTank`，`getInputTank()` / `getOutputTank()` 返回 `FluidTank`；产物的余数账本 `LargeWorkstationCoolingOutput.plan()` 全程 `FluidStack`，`commit()` 只往 `Map<ResourceLocation, Remainder>` 里记数。`CoolingRecipe$Input` 也只有两个 `FluidStack`。整条链上没有 `IChemicalTank` 的入口，也没有可替换的 fluid handler——想让 infuse 当冷却液或产物只能改 eco 的机器，不是加个 KJS 字段能解决的。
+
+仓里的 `MilkInfusionFluidHandler` 确实做过「化学品罐伪装成 `IFluidHandler`」，但那是牛奶↔milk 流体一一对应的个案，而且只接在注液机自己的罐口上。冷却机的产物是机器按配方直接往 `FluidTank` 里放，中间没有等价的替换点，套不过去。
+
 ## 验证清单
 
 - `compileJava processResources` 通过。
