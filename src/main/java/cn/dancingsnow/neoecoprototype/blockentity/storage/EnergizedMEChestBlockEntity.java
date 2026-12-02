@@ -313,13 +313,10 @@ public class EnergizedMEChestBlockEntity extends AENetworkedPoweredBlockEntity
 
     @Override
     public MEStorage getInventory() {
-        return new SupplierStorage(() -> {
-            IGrid grid = getMainNode().getGrid();
-            if (grid != null && getMainNode().isOnline() && isPowered()) {
-                return grid.getStorageService().getInventory();
-            }
-            return getCurrentCell();
-        });
+        // The terminal bound to this chest must see this chest's cell, never the whole grid: the cell is
+        // already mounted into the network by mountInventories(), so answering the grid here would hand the
+        // terminal every other machine's contents as well. eco/ae2 chests answer their own cell the same way.
+        return new SupplierStorage(this::getCurrentCell);
     }
 
     @Override
