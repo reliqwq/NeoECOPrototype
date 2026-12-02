@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The processor table in docs/processor-assembler-recipes.md is what the two guide pages and JEI repeat to
+ * The processor table in docs/guides/processor-assembler-recipes.md is what the two guide pages and JEI repeat to
  * the player, and the shipped JSON is what the machine actually accepts. Nothing compared them: the crossover
  * row for AE2 Lightning Tech was documented as overload crystal and shipped as overload circuit board, and
  * both the count guard (which reads a different file) and the recipe-loading guard (which skips every recipe
@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class ProcessorAssemblerDocContractTest {
 
-    private static final Path DOC = Path.of("docs/processor-assembler-recipes.md");
+    private static final Path DOC = Path.of("docs/guides/processor-assembler-recipes.md");
     private static final Path RECIPES = Path.of("src/main/resources/data/neoecoprototype/recipe/processor_assembler");
     private static final Pattern PAIR = Pattern.compile("^\\s*(.+?)\\s*\\n\\s*->\\s*(\\S+)(.*)$",
             Pattern.MULTILINE);

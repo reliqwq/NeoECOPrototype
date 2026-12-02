@@ -44,7 +44,7 @@ Neo ECO AE Extension（下称 eco）的 **L1 超前期扩展**：给 eco 的 L4 
 - eco 基线文件：`neoecobeta/neoecoae-21.3.0.jar`；SHA-256 `f453b62c3676a92682b4487f5f5a87ba738355bc0e51d16bc2ce7e69324e5fbf`。上游 jar 目录 `neoecobeta/`、`libs/` 都被 gitignore，新克隆须按 `build.gradle` 的文件名补齐。
 - 模组版本号是 `build.gradle` 里的字面量，没有 `gradle.properties`。CI 只跑 `git diff --check` 与 grep，不编译；“CI 绿”不证明能构建或能启动。
 
-**当前地板为什么是 21.3.0**（逐档推演见 [eco-floor-history.md](docs/eco-floor-history.md)）：
+**当前地板为什么是 21.3.0**（逐档推演见 [eco-floor-history.md](docs/history/eco-floor-history.md)）：
 
 - **21.3.0**：`crafting.*` / `storage.*` 迁到 `grid.crafting.*` / `grid.storage.*`；删除 `ECOInfiniteStorageMember.isMember(ItemStack)`。驱动器灯色改读 MC 公开数据组件 `neoecoae_infinite_member`，保留匿名旧元件的紫色灯语义。
 - **21.2.17**：两只 tier 枚举覆写 `getCraftingStatusCpuTierGlyph()`，返回 eco 的 `api/ECOCpuTierGlyph`，方法描述符必须可解析。
@@ -60,7 +60,7 @@ Neo ECO AE Extension（下称 eco）的 **L1 超前期扩展**：给 eco 的 L4 
 
 2026-11-27 对 21.3.0 的静态读数：**416 class / 522 条 eco 引用 / 类级 0 缺；69 条构造子 / 0 缺**。2026-11-30 验收快照：JUnit **213/213**，GameTest **350/350**；客户端 **11/11 Mixin 类**命中、0 apply failed，迁移画面与目标档位完成提示已实机验收。L1/EC9 装配室、GuideME 已实机验收，固定渲染器机器画面仍须单独眼验。
 
-**jar 身份只认逐条目 `name + CRC + length`**（`unzip -v` 三列排序后 diff）；md5 会因 zip 时间戳假报不同。换基线时 `build.gradle` 的文件名一起改。旧 beta2 / cbd282778 对比与 1.4.11 崩溃来源见 [eco-floor-history.md](docs/eco-floor-history.md)。
+**jar 身份只认逐条目 `name + CRC + length`**（`unzip -v` 三列排序后 diff）；md5 会因 zip 时间戳假报不同。换基线时 `build.gradle` 的文件名一起改。旧 beta2 / cbd282778 对比与 1.4.11 崩溃来源见 [eco-floor-history.md](docs/history/eco-floor-history.md)。
 
 **21.3.0 公开 API 结论**：新快速规划入口要求先注册 adapter，我们没有注册，现有 `ECOExternalCpuSupport` 语义不变；`ECOFastPathFacade.prepareStatefulCalculator(...)` 仍返回内部类型，不接。无限元件新钩子不会触发（`isInfiniteStorageEligible()` 仍 false，tier 不开 infinite）；盈能箱子已有真实 `cellStack`，无需覆写 `getBuiltInCellForDisplay()`。
 
@@ -88,7 +88,7 @@ gametest/     测试；探针类单独成文件。
 
 依赖方向单向：`api ← blockentity / items / block ← integration`，`mixin` 仅按需。`api/` 禁引 `blockentity/`、`items/`、`integration/`。
 
-**唯一例外**：`api/StorageMatrixRegistration` 可引 `items/`。它是已公开的注册工厂，必须点名要 `new` 的物品类；`docs/kubejs.md` 与已发布 jar 都承诺过这个入口，不许移动或改名。CI 的 grep 按这个口径写，该文件仍禁 `blockentity/` / `block/` / `integration/`。**不要扩大例外**；新注册代码放 `registration/` 或 `integration/kubejs/`。
+**唯一例外**：`api/StorageMatrixRegistration` 可引 `items/`。它是已公开的注册工厂，必须点名要 `new` 的物品类；`docs/guides/kubejs.md` 与已发布 jar 都承诺过这个入口，不许移动或改名。CI 的 grep 按这个口径写，该文件仍禁 `blockentity/` / `block/` / `integration/`。**不要扩大例外**；新注册代码放 `registration/` 或 `integration/kubejs/`。
 
 `integration/` 的规则不是一律禁止：
 
@@ -123,7 +123,7 @@ gametest/     测试；探针类单独成文件。
 
 上限**故意不写**，否则会挡掉所有新 eco 玩家。区间不是安全网：上游改名、删类、改构造子都拦不住。
 
-真正接住风险的是“编译基线 = 运行地板”，以及每次跟版重跑 §2 的三把尺和实测。历史上类名全在、成员全对、编译干净，仍因 `Config` 构造子参数变化在运行时断过；完整推演见 [eco-floor-history.md](docs/eco-floor-history.md)。
+真正接住风险的是“编译基线 = 运行地板”，以及每次跟版重跑 §2 的三把尺和实测。历史上类名全在、成员全对、编译干净，仍因 `Config` 构造子参数变化在运行时断过；完整推演见 [eco-floor-history.md](docs/history/eco-floor-history.md)。
 
 ---
 
@@ -138,9 +138,9 @@ gametest/     测试；探针类单独成文件。
 **当前实现 / 例外**：
 
 - `WirelessLinks.Data.urgentUntil` + `WAKE_BURST_TICKS` + 主线程 `LevelTickEvent.Post → sweep` 是标准落法；`mayReadBlocks` 同时管 `presence` 与 `node`。守卫 `wirelessLinkWakeFromAnotherThreadNeverReadsBlocks` 的控制组：摘掉闸，6 条里正好 1 条红在“5 秒答不上来”；装上闸 6/6 绿。
-- LDLib2 的 RPC 回调跑在服务端主线程，7 只 BE 的 RPC 路径可以主线程读自己那一格；原始 `PayloadRegistrar` / `PacketRPCBlockEntity` 字节码证据见 [known-pitfalls-history.md](docs/known-pitfalls-history.md)。
+- LDLib2 的 RPC 回调跑在服务端主线程，7 只 BE 的 RPC 路径可以主线程读自己那一格；原始 `PayloadRegistrar` / `PacketRPCBlockEntity` 字节码证据见 [known-pitfalls-history.md](docs/history/known-pitfalls-history.md)。
 - 唯一现存例外是 `SimplifyComputationSystemBlock.PENDING_SHAPE`：`ServerStoppingEvent` 清空，逐位置条目在 `onRemove` 清，残留有界。它不能迁去 BE 实例字段，因为 addon 子类会掉出 AE2 机器表；动它前先量这条。
-- `ChunkEvent.Load` 跑在区块工作线程。任何挂在加载期事件、`BE.onReady`、维度进入上的世界查询，GameTest 看不见线程问题，必须起客户端验收；历史互锁证据见 [known-pitfalls-history.md](docs/known-pitfalls-history.md)。
+- `ChunkEvent.Load` 跑在区块工作线程。任何挂在加载期事件、`BE.onReady`、维度进入上的世界查询，GameTest 看不见线程问题，必须起客户端验收；历史互锁证据见 [known-pitfalls-history.md](docs/history/known-pitfalls-history.md)。
 
 ---
 
@@ -177,7 +177,7 @@ verbose 通过环境变量注入游戏 JVM，不改仓库文件；日志出现 `
 
 `SlotYAccessor`、`EnergyServiceRequesterReAddMixin`、`InterfaceLogicAccess`、`CraftingBlockEntityDollSidesMixin`、`AdvancedAEPatternUpgradeMixin`、`ExtendedAEPatternUpgradeMixin`、`MigrationHostStateMixin`、`MigrationHostTickMixin`、`FixedBlockEntityRenderersMixin`、`RenderChunkRegionAccess`、`CraftingCPUCalculatorFamilyMixin`。
 
-普通 `simplify_crafting_interface` 是死端点，别拿它当 UI 读数。其他 mod 的可选依赖 `Error loading class` 不记在本模组账上。历史撤 Mixin 的控制组与无 verbose 复跑记录见 [known-pitfalls-history.md](docs/known-pitfalls-history.md)。
+普通 `simplify_crafting_interface` 是死端点，别拿它当 UI 读数。其他 mod 的可选依赖 `Error loading class` 不记在本模组账上。历史撤 Mixin 的控制组与无 verbose 复跑记录见 [known-pitfalls-history.md](docs/history/known-pitfalls-history.md)。
 
 ---
 
@@ -196,7 +196,7 @@ verbose 通过环境变量注入游戏 JVM，不改仓库文件；日志出现 `
 - 失败信息只留“哪里、什么值、期望什么”，诊断细节走日志。
 - 新测试优先用机器包围盒（`machineSnapshot` / `blockCounts` / `ledger` / `clearMachineBox`），不要扫整间房。
 - **GameTest 的 `ResourceManager` 只装 `SERVER_DATA`**：模型、贴图、语言走 mod classpath 的 `NeoECOPrototype.class.getResourceAsStream("/assets/<ns>/<path>")`；`.mcmeta` 也用同一口，null 就是没有。loot table / worldgen 才用资源管理器。
-- 客户端资源守卫按资源类型分别断言，不能用一条通用规则覆盖所有图片 / 动画；旧预烤灯带和屏幕尺寸断言的历史见 [known-pitfalls-history.md](docs/known-pitfalls-history.md)。
+- 客户端资源守卫按资源类型分别断言，不能用一条通用规则覆盖所有图片 / 动画；旧预烤灯带和屏幕尺寸断言的历史见 [known-pitfalls-history.md](docs/history/known-pitfalls-history.md)。
 - **“上游开口子”不等于“我们接上”，接上也不等于“可达”**：覆写前顺消费方找到真正被问的对象，守卫走同一条调用链。CPU 角标必须同时验证两个 tier 枚举和 `NERegistries.ECO_TIER` 的 `byId(getId(tier)) == tier`。
 - **家族级断言从注册表 / 枚举列族，或断扫描条数**，不能只扫记得的几家。容量读引擎自报的 `ECOStorageCells.getCellInventory(...).getTotalBytes()`，不回读自己的常量。
 
@@ -260,7 +260,7 @@ verbose 通过环境变量注入游戏 JVM，不改仓库文件；日志出现 `
 
 提 issue / PR，别在本仓绕。每份稿子先写精简版：一句现象 + 带偏移的读数 + 请求 bullet；长证据留本地稿。发新稿前重跑 §2 三把尺。上游关单当天报告“交付形状 + 我们接了几行”，不能只报“已关”。
 
-完整请求、关闭时间、交付形状与接入行数见 [upstream-asks-history.md](docs/upstream-asks-history.md)。**仍活着的约束只有三条**：
+完整请求、关闭时间、交付形状与接入行数见 [upstream-asks-history.md](docs/history/upstream-asks-history.md)。**仍活着的约束只有三条**：
 
 1. **驱动器满光 / `cullface` 不要再提**：`block_light` / `sky_light` 不会让面自发光，两条渲染路径都会重算顶点 lightmap。机制已被证伪。
 2. **输出仓标题仍在我们这边覆写**：eco 21.3.0 的 `ECOFluidOutputHatchBlockEntity.createUI` 仍写死 `block.neoecoae.output_hatch`；`SimplifyFluidOutputHatchBlock` 用公开工厂补自己的标题。`FluidHatchPanelTitleContractTest` 同时钉上游字面量、我们的工厂调用、方向旗和 #143 访问器。上游一补同一条改动，第三条守卫会红 ⇒ **删覆写、撤稿、删发版说明里的 caveat**，不许两边都留。
@@ -281,7 +281,7 @@ verbose 通过环境变量注入游戏 JVM，不改仓库文件；日志出现 `
 
 ## 15. 已知陷阱清单（现状）
 
-每行只写当前行为、守卫、撤销 / 重开动作。原始字节码推演和历史控制组见 [known-pitfalls-history.md](docs/known-pitfalls-history.md)。
+每行只写当前行为、守卫、撤销 / 重开动作。原始字节码推演和历史控制组见 [known-pitfalls-history.md](docs/history/known-pitfalls-history.md)。
 
 ### 15.1 待决 / 未证
 
@@ -311,7 +311,7 @@ verbose 通过环境变量注入游戏 JVM，不改仓库文件；日志出现 `
 | ECOP 频道核心升级槽 | UI 必须用 `module.boosterSlot(index)`，让 `mayPlace` 委托 `boosters.isItemValid`；普通 `Slot` 包 `toContainer()` 会绕过过滤器 | `onlyFourWirelessBoostersFillTheBoosterColumn`、`WirelessModuleBoosterDeckTest`。把 `mayPlace` 改成 `return true` ⇒ GameTest 红在“accepted an arbitrary stone” |
 | 盈能 ME 箱子矩阵渲染 | 更新包同步矩阵物品 ID；动态 BER 每帧读 synced cell 绘制，不靠邻块更新 / 资源重载。离线供电按节点或缓存判定，`serverTick` 每 tick 刷新，节点销毁后不再改初始化数据 | `clientUpdateCarriesInstalledCellItem`、`networkChannelPriorityAndUnreadyMountWork`、`clientCellRenderingReadsTheSyncedCellEveryFrame`、`chestRegistersItsDynamicCellRendererAndGuidePage`。四个控制组分别红对应断言 |
 | EC1 新贴图 | `side.png` / `back.png` 以用户选定的交接稿为权威，不再自动重染成旧蓝灰版本；其余贴图仍严格派生 | `EnergizedMEChestResourceContractTest` 钉 SHA-256、alpha 与绿色色相。只有用户确认的新稿才能改这两张哈希；控制组改坏源蓝像素会红 |
-| 通讯核心塔 | 基座、塔身、范围增幅、高效通讯模块暂时隐藏；物品、方块、模型、战利品仍注册以兼容旧存档；GuideME 页也已隐藏 | `communicationTowerModulesStayWithheld`、`unfinishedGuidePagesStayHidden`。恢复时移回 `_removed_sources/` 四份配方、恢复两条 `output.accept`、补回双语指南与 `docs/配方总览.md` |
+| 通讯核心塔 | 基座、塔身、范围增幅、高效通讯模块暂时隐藏；物品、方块、模型、战利品仍注册以兼容旧存档；GuideME 页也已隐藏 | `communicationTowerModulesStayWithheld`、`unfinishedGuidePagesStayHidden`。恢复时移回 `_removed_sources/` 四份配方、恢复两条 `output.accept`、补回双语指南与 `docs/guides/配方总览.md` |
 | 工作站模块卡外观 | `WorkstationPaletteSource` 委托 eco 公共 source；模型用 `neoecoprototype:l1` sprite，共享 sheet 运行期别名到本地 namespace | `ourWorkstationModuleUnlocksOurOwnRecipes`、`shippedAssetReferencesResolve` 检查模型槽、palette、atlas 闭包。不要恢复本地重烤动画副本 |
 | GuideME 完成度 | 未完成的解离器 / 通讯核心双语页面与入口均移除；FE 页导航图标用无条件注册的 `simplify_item_storage_cell_1m`，不再用 AppliedFlux-only 物品 | `unfinishedGuidePagesStayHidden`、`fluxGuideUsesAnAlwaysRegisteredNavigationIcon`。页面做好后从 `_removed_sources/` 恢复并删对应隐藏断言；FE 图标可换，但必须保证无 AppliedFlux 时也有模型 |
 

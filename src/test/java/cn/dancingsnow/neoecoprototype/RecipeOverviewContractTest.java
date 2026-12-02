@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 final class RecipeOverviewContractTest {
 
     private static final Path RECIPES = Path.of("src/main/resources/data/neoecoprototype/recipe");
-    private static final Path OVERVIEW = Path.of("docs/配方总览.md");
+    private static final Path OVERVIEW = Path.of("docs/guides/配方总览.md");
     private static final Pattern RECIPE_ROW = Pattern.compile("\\| `[^`]+\\.json` \\|");
     private static final Pattern HEADER_COUNT = Pattern.compile("共 \\*\\*(\\d+) 条\\*\\*。");
     private static final Pattern TABLE_TOTAL = Pattern.compile("\\| \\*\\*合计\\*\\* \\|  \\| \\*\\*(\\d+)\\*\\* \\|");

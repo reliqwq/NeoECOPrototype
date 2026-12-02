@@ -13,7 +13,7 @@ import java.util.function.Supplier;
  *
  * <p>It lives in {@code api/} and names {@link SimplifyStorageCellItem} on purpose: this is the layer
  * rule's one documented exception (AGENTS.md §3), because the method is advertised to script authors in
- * {@code docs/kubejs.md} and a factory has to name the concrete item it builds. The CI carve-out is
+ * {@code docs/guides/kubejs.md} and a factory has to name the concrete item it builds. The CI carve-out is
  * scoped to this file and to the items layer only - depending on {@code blockentity/}, {@code block/} or
  * {@code integration/} from here would still fail the build gate.
  */

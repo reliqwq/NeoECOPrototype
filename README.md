@@ -20,7 +20,7 @@ An unofficial addon that brings Neo ECO AE Extension's storage, crafting and com
 
 A separate [1.20.1 + Forge 47.4.20 port](https://github.com/reliqwq/NeoECOPrototype1201) is available; it is a trimmed line with its own releases.
 
-**[Releases](https://github.com/reliqwq/NeoECOPrototype/releases)** · **[KubeJS guide](docs/kubejs.md)** · **[Report an issue](https://github.com/reliqwq/NeoECOPrototype/issues)** · **[Contributing](CONTRIBUTING.md)**
+**[Releases](https://github.com/reliqwq/NeoECOPrototype/releases)** · **[KubeJS guide](docs/guides/kubejs.md)** · **[Report an issue](https://github.com/reliqwq/NeoECOPrototype/issues)** · **[Contributing](CONTRIBUTING.md)**
 
 ## Highlights
 
@@ -74,7 +74,7 @@ additional_storage_cells = ["neoecoae:eco_mega_long_bulk_cell"]
 
 Scripts can register storage matrices and recipes, including eco's integrated working station recipe type. The `neoecoprototype:infinite_storage_matrix` builder creates custom infinite item or fluid matrices. Scripts cannot change multiblock definitions or controller behavior.
 
-See [docs/kubejs.md](docs/kubejs.md) for examples.
+See [docs/guides/kubejs.md](docs/guides/kubejs.md) for examples.
 
 ### Build
 
@@ -88,7 +88,7 @@ gradlew.bat build --offline
 ./gradlew build --offline
 ```
 
-The output is `build/libs/neoecoprototype-<version>.jar`. Dependency-floor reasoning and release procedures live in [docs/ae2-extension-playbook.md](docs/ae2-extension-playbook.md) and [docs/publishing.md](docs/publishing.md).
+The output is `build/libs/neoecoprototype-<version>.jar`. Dependency-floor reasoning and release procedures live in [docs/internals/ae2-extension-playbook.md](docs/internals/ae2-extension-playbook.md) and [docs/publishing.md](docs/publishing.md).
 
 </details>
 

@@ -20,7 +20,7 @@ Neo ECO Prototype 是 Neo ECO AE Extension 与 Applied Energistics 2 的非官�
 
 另提供 [1.20.1 + Forge 47.4.20 精简版](https://github.com/reliqwq/NeoECOPrototype1201)，独立发布与更新。
 
-**[版本发布](https://github.com/reliqwq/NeoECOPrototype/releases)** · **[KubeJS 指南](docs/kubejs.md)** · **[问题反馈](https://github.com/reliqwq/NeoECOPrototype/issues)** · **[参与开发](CONTRIBUTING.md)**
+**[版本发布](https://github.com/reliqwq/NeoECOPrototype/releases)** · **[KubeJS 指南](docs/guides/kubejs.md)** · **[问题反馈](https://github.com/reliqwq/NeoECOPrototype/issues)** · **[参与开发](CONTRIBUTING.md)**
 
 ## 核心内容
 
@@ -74,7 +74,7 @@ additional_storage_cells = ["neoecoae:eco_mega_long_bulk_cell"]
 
 脚本可以注册存储矩阵与配方，包括 eco 的集成工作站配方类型。`neoecoprototype:infinite_storage_matrix` 构建器可创建自定义无限物品或流体矩阵；脚本不能修改多方块定义或控制器行为。
 
-示例见 [docs/kubejs.md](docs/kubejs.md)。
+示例见 [docs/guides/kubejs.md](docs/guides/kubejs.md)。
 
 ### 源码构建
 
@@ -88,7 +88,7 @@ gradlew.bat build --offline
 ./gradlew build --offline
 ```
 
-产物为 `build/libs/neoecoprototype-<version>.jar`。依赖下限的判定依据与发布流程见 [docs/ae2-extension-playbook.md](docs/ae2-extension-playbook.md) 和 [docs/publishing.md](docs/publishing.md)。
+产物为 `build/libs/neoecoprototype-<version>.jar`。依赖下限的判定依据与发布流程见 [docs/internals/ae2-extension-playbook.md](docs/internals/ae2-extension-playbook.md) 和 [docs/publishing.md](docs/publishing.md)。
 
 </details>
 

@@ -821,7 +821,7 @@
 - Neo ECO AE Extension `21.2.1-beta2` 或更高；Applied Energistics 2 `19.2.17` 或更高；LDLib2 `2.2.40` 或更高；Java 21。
 - 可选依赖按族卡：**MEGA Cells `4.11.0`+** 决定小宗存储矩阵整族；**AppliedFlux（应用通量）** 决定 FE 存储矩阵整族以及接口与样板供应器的感应卡受电；**AE2 Omni Cells `1.1.6`+** 决定全能与量子那两只矩阵；Jade 与 JEI 只管百科页与提示框，装了就注册、没装就不注册。
 - 这几条的版本地板照 eco 21.2.1 自己那份声明写，它没给下限的两条（AppliedFlux、两个查看器）我们也不给；化学品单元与化学品矩阵仍需 Mekanism 与 Applied Mekanistics，这一版没动。
-- 依赖门槛为什么正好是这些数字，详见 `docs/ae2-extension-playbook.md`。
+- 依赖门槛为什么正好是这些数字，详见 `docs/internals/ae2-extension-playbook.md`。
 
 ## 3.0.0-beta1 (2026-10-05)
 
@@ -893,7 +893,7 @@
 - Neo ECO AE Extension `21.2.1-beta2` 或更高；Applied Energistics 2 `19.2.17` 或更高；Java 21。
 - MegaCells `4.11.0+` 是小宗存储矩阵整族的门槛；化学品单元与化学品矩阵另需 Mekanism 与 Applied Mekanistics。
 - 这一版标 beta 而不是正式版：上游最新的公开发布仍是 21.2.0，`21.2.1` 还没有公开下载文件。
-- 两条版本下限为什么正好是这两个数字，详见 `docs/ae2-extension-playbook.md`。
+- 两条版本下限为什么正好是这两个数字，详见 `docs/internals/ae2-extension-playbook.md`。
 
 ## 1.2.12 (2026-10-01)
 
@@ -1177,7 +1177,7 @@
 - **L1 处理器装配器**：分子装配室的绿色变体（游戏内方块名为「L1 处理器装配室」），用处理样板
   合成处理器。内置逻辑/计算/工程三条配方，支持从 AE2 压印器自动推导（可配置、可按输出排除）；
   配套绿色样板供应器。KubeJS 可按字段删除/匹配装配器配方，新增走 `event.custom` 原始 JSON，
-  详见 `docs/processor-assembler-recipes.md`。
+  详见 `docs/guides/processor-assembler-recipes.md`。
 - **元件工作台升级卡**：全部可分区存储矩阵登记 AE2 升级卡关联，模糊/反相卡可直接插入；
   卡片提示中的"可用于"清单按分组显示为一行「L1 存储元件」。
 - **小宗流体/化学品矩阵**：新增小宗家族的流体与化学品盘（3 型，扩展卡升至 10 型），
@@ -1333,7 +1333,7 @@
   支持 `.itemType(...)` / `.fluidType(...)`（延迟解析，目标内容不存在时报错可读）、
   `.cellModel('...')`（驱动器内格子渲染模型，需格子芯片规格）与 `.displayName(...)`。
   KubeJS 为可选依赖，不安装时模组行为不变。
-  详见 `docs/kubejs.md`；安装 ProbeJS 可获得脚本自动补全。
+  详见 `docs/guides/kubejs.md`；安装 ProbeJS 可获得脚本自动补全。
 - 绑定流体的自定义矩阵现在会显示在存储主机 GUI 的流体行。
 
 ### 美化 / Changed

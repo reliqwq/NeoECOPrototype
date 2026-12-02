@@ -4,7 +4,7 @@
 
 > **11-12 追记：编译基线已抬到 21.2.16，本页正文仍是 21.2.15 那天的快照。** 按本页自己的规则（`api/` 下无 `$` 的类）今天重数：**121 → 123**，多出来的两只就是 `api/storage/IECOConfigurableCellHost` 与 `api/storage/IECOCellWorkbenchDrive`（eco issue #156 的交付，我们两只 BE 已 implements，见 AGENTS §15「配置（元件工作台）」那行）。**"我们引用 27 个"这一格没有重算**：口径要先定（常量池 vs 原始字节、嵌套类算不算），而本页那两个数（27 / 28）是按 310 个 class 量的，现树是 356 个 ⇒ 引用第二节那些行之前，先按本页第一节的规则重跑一次。
 >
-> **11-27 追记：编译基线已抬到 21.3.0，本页正文仍是 21.2.15 快照，不把旧行号当今天的接口表。** 本轮只核对与 addon 行为有关的新公共入口：`ECOExternalCrafting` / `Adapter`、`ECOParallelCraftingProviders` 的快速规划注册与查询、`ECOFastPathFacade.prepareStatefulCalculator`、`CraftingPatternMenuHost`、无限元件的候选/安装钩子，以及 `ICellHost.getBuiltInCellForDisplay()`。结论与未接原因见 [AGENTS.md §2](../AGENTS.md#2-环境锁定) 与 [eco-floor-history.md](eco-floor-history.md) 的 2026-11-27 段；没有为了"用新 API"而新增 adapter 或覆写。
+> **11-27 追记：编译基线已抬到 21.3.0，本页正文仍是 21.2.15 快照，不把旧行号当今天的接口表。** 本轮只核对与 addon 行为有关的新公共入口：`ECOExternalCrafting` / `Adapter`、`ECOParallelCraftingProviders` 的快速规划注册与查询、`ECOFastPathFacade.prepareStatefulCalculator`、`CraftingPatternMenuHost`、无限元件的候选/安装钩子，以及 `ICellHost.getBuiltInCellForDisplay()`。结论与未接原因见 [AGENTS.md §2](../../AGENTS.md#2-环境锁定) 与 [eco-floor-history.md](../history/eco-floor-history.md) 的 2026-11-27 段；没有为了"用新 API"而新增 adapter 或覆写。
 
 两把尺，口径不同，别混：
 

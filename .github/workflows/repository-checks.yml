@@ -34,7 +34,7 @@ jobs:
           # Layer rule (AGENTS.md §3): api/ must not depend on the runtime layers.
           # One documented exemption: StorageMatrixRegistration is a registration factory, and a factory
           # has to name the concrete item class it builds. It is advertised to script authors in
-          # docs/kubejs.md and ships in released jars, so moving or renaming it would break a published
+          # docs/guides/kubejs.md and ships in released jars, so moving or renaming it would break a published
           # entry point. The exemption is deliberately narrow - that one file, that one layer only:
           # blockentity/, block/ and integration/ stay banned inside api/ including in that file.
           for source in $(git ls-files 'src/main/java/cn/dancingsnow/neoecoprototype/api/*.java'); do

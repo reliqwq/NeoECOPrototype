@@ -67,11 +67,12 @@ bin/
 /PROGRESS_SUMMARY.md
 # Local working documents (keep local, never commit)
 /DEV_LOG_*.md
-/docs/upstream-feedback-compat-mixin-crash.md
-/docs/trinity-failure-analysis.md
+/docs/history/upstream-feedback-compat-mixin-crash.md
+/docs/history/trinity-failure-analysis.md
 # Local inspection dumps and agent scratch state
 /audit-javap-*.txt
 /.workbuddy-ai/
+/.workbuddy/
 *.ai
 /src/main/resources/assets/neoecoprototype/models/block/compute
 # Local working areas: upstream preview extracts, release-betas, analysis clones, texture scratch pads

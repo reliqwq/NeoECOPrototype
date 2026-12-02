@@ -1358,7 +1358,7 @@ public final class NeoECOPrototypeGameTests {
                         .get(ResourceLocation.fromNamespaceAndPath("ae2", "silicon")))};
         helper.assertTrue(assembled.matches(crystal),
                 "the assembler's overload recipe does not match overload crystal + redstone + silicon, which"
-                        + " is what docs/processor-assembler-recipes.md and both guide tables promise");
+                        + " is what docs/guides/processor-assembler-recipes.md and both guide tables promise");
         // The circuit board is the other path and must stay the other path: ae2lt's own press recipe is what
         // puts the board into a pattern, and the derivation unfolds that. If the declared recipe ever starts
         // accepting the board too, the two lines in the doc are one line and the crossover saves nothing.
@@ -1649,7 +1649,7 @@ public final class NeoECOPrototypeGameTests {
     }
 
     /**
-     * The matrix registration factory is advertised to script authors in docs/kubejs.md, and until now it
+     * The matrix registration factory is advertised to script authors in docs/guides/kubejs.md, and until now it
      * had zero callers and zero runs. What is reachable from a gameTest is the pair of guards in front of
      * the registration step, so that is what this pins - including the guard that used to compare the
      * matrix id against the registry's own namespace (minecraft), which rejected every legal input.
@@ -6572,7 +6572,7 @@ public final class NeoECOPrototypeGameTests {
      * a thing a player can discover. The three crafts are the other half, dictated on 2026-11-16 after the
      * question "what should a link cost a survival player" had stayed open for two releases: the module comes
      * out of eco's integrated working station, and each card is shaped around a module it cannot work without.
-     * {@code docs/配方总览.md} reading 180 is the companion guard, so a recipe appearing here without the
+     * {@code docs/guides/配方总览.md} reading 180 is the companion guard, so a recipe appearing here without the
      * overview being updated goes red there.
      *
      * <p>Read through the tab generator the client itself uses, with a known member and a known outsider checked

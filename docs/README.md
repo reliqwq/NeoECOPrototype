@@ -1,0 +1,27 @@
+# Neo ECO Prototype 文档
+
+按读者分三块：给玩家/整合包的指南、给开发者/接坑人的机制说明、以及项目编年史。
+
+## 玩家与整合包
+
+- [KubeJS 扩展指南](guides/kubejs.md) — 自定义矩阵、改配方、工作站合成，附可复制的 [示例脚本](guides/kubejs-example.js)。
+- [全机器配方总览](guides/配方总览.md) — 所有方块与物品的合成路径。
+- [装配室配方](guides/processor-assembler-recipes.md) — 处理器装配室能吃哪些配方。
+
+## 机制与接口
+
+- [AE2 扩展开发经验](internals/ae2-extension-playbook.md) — 版本地板怎么定、发布流程、跟上游的三把尺。
+- [无线网络频道上限](internals/wireless-channel-ceiling.md) — 频道上限写在哪只节点上，三家上游各自怎么绕。
+- [奇点元件速率与上限](internals/singularity-cell-rates.md) — L1 自产元件的产出与饱和口径。
+- [eco 公开接口盘点](internals/eco公开接口盘点.md) — 我们引用了 eco 哪些公开类型、哪些没接。
+- [牛奶灌注彩蛋](internals/milk-infusion-easter-egg.md) — 2i 彩蛋的实现说明。
+
+## 项目编年史（内部）
+
+- [踩坑与线程安全警戒线](history/known-pitfalls-history.md) — 历史陷阱、控制组红法、线程互锁证据。
+- [eco 版本地板推演](history/eco-floor-history.md) — 每一档地板为什么抬、抬级时量到什么。
+- [上游请求台账](history/upstream-asks-history.md) — 提过哪些请求、交付形状、我们接了几行。
+
+## 发布
+
+- [发布与平台设置](publishing.md) — 发布渠道与流程。
