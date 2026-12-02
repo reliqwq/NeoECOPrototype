@@ -457,6 +457,16 @@ public final class SimplifySingularityCellItem extends Item implements IBasicECO
         tooltip.add(Component.translatable("tooltip.neoecoprototype.singularity_elapsed",
                 formatTicks(elapsed))
                 .withStyle(net.minecraft.ChatFormatting.AQUA));
+
+        // Shift reveals the raw world tick count behind the s/m/h/d figure. No state is written: the
+        // bank itself is already persistent, and the exact number is a view of it, not a second setting.
+        // The client-only call is gated by dist so a dedicated server never resolves Screen.
+        if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT
+                && net.minecraft.client.gui.screens.Screen.hasShiftDown()) {
+            tooltip.add(Component.translatable("tooltip.neoecoprototype.singularity_elapsed_ticks",
+                    appeng.core.localization.Tooltips.ofNumber(elapsed))
+                    .withStyle(net.minecraft.ChatFormatting.DARK_AQUA));
+        }
     }
 
     /** MC runs at 20 ticks per second; step up through s/m/h/d so long-running cells stay readable. */
