@@ -20,7 +20,7 @@ An unofficial addon that brings Neo ECO AE Extension's storage, crafting and com
 
 A separate [1.20.1 + Forge 47.4.20 port](https://github.com/reliqwq/NeoECOPrototype1201) is available; it is a trimmed line with its own releases.
 
-**[Releases](https://github.com/reliqwq/NeoECOPrototype/releases)** · **[KubeJS guide](docs/guides/kubejs.md)** · **[Report an issue](https://github.com/reliqwq/NeoECOPrototype/issues)** · **[Contributing](CONTRIBUTING.md)**
+**[Releases](https://github.com/reliqwq/NeoECOPrototype/releases)** · **[Documentation](docs/README.md)** · **[KubeJS guide](docs/guides/kubejs.md)** · **[Report an issue](https://github.com/reliqwq/NeoECOPrototype/issues)** · **[Contributing](CONTRIBUTING.md)**
 
 ## Highlights
 

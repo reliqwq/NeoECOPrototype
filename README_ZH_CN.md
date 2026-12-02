@@ -20,7 +20,7 @@ Neo ECO Prototype 是 Neo ECO AE Extension 与 Applied Energistics 2 的非官�
 
 另提供 [1.20.1 + Forge 47.4.20 精简版](https://github.com/reliqwq/NeoECOPrototype1201)，独立发布与更新。
 
-**[版本发布](https://github.com/reliqwq/NeoECOPrototype/releases)** · **[KubeJS 指南](docs/guides/kubejs.md)** · **[问题反馈](https://github.com/reliqwq/NeoECOPrototype/issues)** · **[参与开发](CONTRIBUTING.md)**
+**[版本发布](https://github.com/reliqwq/NeoECOPrototype/releases)** · **[文档索引](docs/README.md)** · **[KubeJS 指南](docs/guides/kubejs.md)** · **[问题反馈](https://github.com/reliqwq/NeoECOPrototype/issues)** · **[参与开发](CONTRIBUTING.md)**
 
 ## 核心内容
 
