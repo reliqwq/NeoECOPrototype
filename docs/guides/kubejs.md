@@ -104,6 +104,18 @@ event.create('flash_cell_9', 'neoecoprototype:computation_cell')
 
 模型按档位自动选：1 档用 **CE1R**（`energized_computation_cell_4m`）那套——背包图标和驱动器里的 `cell_l4` 都跟它一致；4/6/9 用 eco 已经注册的 `neoecoae:block/compute/cell_l4|l6|l9`。注意 1 档和 4 档的驱动内模型同名不同源：前者是 `neoecoprototype:block/computation_cell/cell_l4`（我们的 CE1R），后者是 `neoecoae:block/compute/cell_l4`（eco 的 L4）。想自己换，`.inventoryModel(id)` 改背包图标，`.cellModel(normal, formed)` 改驱动器里的两张（-formed 是工作中那张）。传别的档位当场报错，不会悄悄落到默认档。
 
+## 冷却液注册
+
+`Coolants` 是 startup 脚本里的全局对象，薄封装 eco 的 `ECOVirtualCraftingCoolantRegistry`：
+
+```js
+Coolants.register('minecraft:water')
+Coolants.unregister('minecraft:water')
+Coolants.contains('minecraft:water')  // true
+```
+
+只收**流体** id——eco 的 `isAllowed(FluidStack)` 拿 `BuiltInRegistries.FLUID` 的键比对，化学品罐里的 infuse 注册不进去。凛冰溶液（`neoecoae:cryotheum_solution`）本来就允许，`contains` 也答 true。要不要把某种流体当冷却液，由上面的白名单决定；「冷却后产出什么、耗多少冷却值」是 eco 自己的 `neoecoae:cooling` 配方 schema，两边互不干涉。
+
 ## 改配方与工作站
 
 改配方先删旧的再注册，避免 id 撞车：

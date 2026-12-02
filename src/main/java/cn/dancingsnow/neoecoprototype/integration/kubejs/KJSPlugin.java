@@ -27,6 +27,15 @@ public class KJSPlugin implements KubeJSPlugin {
     }
 
     @Override
+    public void registerBindings(dev.latvian.mods.kubejs.script.BindingRegistry registry) {
+        // The coolants list is a server-side set of fluid ids and is safe to touch from a startup script.
+        // Bind only there: client / server scripts have no business changing what a machine may hold.
+        if (registry.type() == dev.latvian.mods.kubejs.script.ScriptType.STARTUP) {
+            registry.add("Coolants", CoolantRegistration.class);
+        }
+    }
+
+    @Override
     public void registerBuilderTypes(BuilderTypeRegistry registry) {
         registry.of(
                 Registries.ITEM,

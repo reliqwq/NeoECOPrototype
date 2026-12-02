@@ -109,6 +109,10 @@ StartupEvents.registry('item', event => {
     .displayName('闪存晶阵 L9')
 })
 
+// 冷却液白名单：eco 的主机只认这里注册过的流体（凛冰溶液本来就在里面）。
+// 只收流体 id，Mekanism 那种化学罐里的 infuse 不行；产物配方走 eco 自己的 neoecoae:cooling。
+Coolants.register('minecraft:water')
+
 
 // server_scripts
 ServerEvents.recipes(event => {
