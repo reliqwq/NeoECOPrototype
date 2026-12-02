@@ -33,7 +33,6 @@ public class NeoECOPrototype {
         // in the client run's VM args. The dedicated server flag distinguishes the test server from a client.
         if (Boolean.getBoolean("neoforge.gameTestServer")) {
             cn.dancingsnow.neoecoprototype.gametest.SupplyCellGuardProbe.init(modBus);
-            cn.dancingsnow.neoecoprototype.gametest.LongStorageGuardProbe.init(modBus);
         }
         if (ModList.get().isLoaded("neoecoae") && ModList.get().isLoaded("mekanism")
                 && ModList.get().isLoaded("useless_stretcher")) {

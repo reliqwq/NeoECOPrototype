@@ -12,8 +12,7 @@ KubeJS is optional; these exist only when it is installed.
 
 | What you can do | Where |
 |-----------------|-------|
-| Register custom storage matrices | Startup scripts, two builder types: `neoecoprototype:storage_matrix` and `neoecoprototype:infinite_storage_matrix` - capacity, type limit, material and bound resource are all settable |
-| Register a long-storage reservoir | `neoecoprototype:long_storage_matrix` in startup scripts: deposits are really banked up to `Long.MAX_VALUE` per bound key, withdrawals are capped by what is stored |
+| Register custom storage matrices | Startup scripts, three builder types: `neoecoprototype:storage_matrix`, `neoecoprototype:infinite_storage_matrix` and `neoecoprototype:eco_supply_cell` - capacity, type limit, material and bound resource are all settable |
 | Make a cell that grows its own stock | Same builder, `.grows(perBatch, ticksPerBatch)`: it hands out the bound item/fluid/chemical every `ticksPerBatch` world ticks and takes nothing in |
 | Add, change or remove this addon's recipes | Server scripts; the processor assembler's recipes can be removed by field or added as raw JSON |
 
