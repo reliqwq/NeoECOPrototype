@@ -23,7 +23,7 @@ Thank you for helping improve Neo ECO Prototype.
 
 ## Commit messages
 
-提交信息用「英文 type: 中文 subject」：冒号是英文冒号加一个空格，subject 不超过 50 字、末尾不加句号。type 只取这十个全小写单词：
+提交信息用「英文 type: 中文 subject」：冒号是英文冒号加一个空格，subject 不超过 50 字、末尾不加句号。type 只取这九个全小写单词：
 
 - `feat` 新功能
 - `fix` 修 Bug
