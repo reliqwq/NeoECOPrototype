@@ -6572,7 +6572,7 @@ public final class NeoECOPrototypeGameTests {
      * a thing a player can discover. The three crafts are the other half, dictated on 2026-11-16 after the
      * question "what should a link cost a survival player" had stayed open for two releases: the module comes
      * out of eco's integrated working station, and each card is shaped around a module it cannot work without.
-     * {@code docs/guides/配方总览.md} reading 180 is the companion guard, so a recipe appearing here without the
+     * {@code docs/guides/配方总览.md} reading 186 is the companion guard, so a recipe appearing here without the
      * overview being updated goes red there.
      *
      * <p>Read through the tab generator the client itself uses, with a known member and a known outsider checked

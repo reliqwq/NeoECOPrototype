@@ -21,6 +21,40 @@ Thank you for helping improve Neo ECO Prototype.
 - Do not commit `build/`, `run/`, `.gradle/`, local dependency JARs, or reference source trees.
 - Those local JARs are the build: eco is read from `neoecobeta/` and everything else from `libs/`, both gitignored, and `build.gradle` names each file literally. A fresh clone therefore does not compile until the JARs are placed under exactly those names (today `neoecobeta/neoecoae-21.3.1-beta2.jar`), and CI cannot tell you - `repository-checks.yml` runs `git diff --check` and greps only, never a build. When the upstream baseline changes, the filename in `build.gradle` changes with it.
 
+## Commit messages
+
+提交信息用「英文 type: 中文 subject」：冒号是英文冒号加一个空格，subject 不超过 50 字、末尾不加句号。type 只取这十个全小写单词：
+
+- `feat` 新功能
+- `fix` 修 Bug
+- `refactor` 重构，不增功能也不修 Bug
+- `perf` 性能优化
+- `docs` 文档
+- `style` 格式调整，不改逻辑
+- `test` 测试
+- `build` 构建或依赖变更
+- `chore` 其他不改逻辑的杂活
+
+例如 `feat: 添加奇点矩阵自产逻辑`、`fix: 修复在无网络时仍扣除待机电量的问题`、`build: 升级 eco 基线至 21.3.0`。
+
+造成旧存档不兼容、API 废弃或配置不兼容的改动，type 后加 `!`，正文写清破坏了什么：
+
+```
+feat!: 移除 1.20.1 的旧矩阵注册 API
+```
+
+一句话说不清时，标题下空一行写正文：
+
+```
+feat: 支持 L1 机器原位升格
+
+- 实现 40 tick 内的逐格替换逻辑
+- 替换期间冻结 cluster 重算以保留外观
+- 补充 L4/L6/L9 的档位目标映射
+```
+
+这个格式用于自动生成 CHANGELOG，别写 `update`、纯英文描述或缺 type 的标题。
+
 ## Release checklist
 
 - Bump `version` in `build.gradle` and `neoforge.mods.toml`, and the development-line note in `README.md`.
