@@ -221,241 +221,237 @@ public final class NeoECOPrototypeServerConfig {
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         SUPERCONDUCTIVE_GENERATION_RATE = builder
-                .comment("Passive generation of the energized superconductive interface, in AE/t. Default: 6000 | No upper bound. Negative values are floored to 0 (off).",
+                .comment("Passive generation of the energized superconductive interface, in AE/t. No upper bound; negative values are floored to 0 (off).",
                         "AE2 keeps only the highest-rate passive generator per grid, so raising this does not",
                         "add a second generator - it outbids whatever else is on the network.",
-                        "盈能超导接口的被动发电量（AE/t）。默认 6000 | 无上限。负数按 0 处理（不发电）。",
+                        "盈能超导接口的被动发电量（AE/t）。无上限，负数按 0 处理（不发电）。",
                         "AE2 每个网格只保留速率最高的一台被动发电机；调高只是压过别的，不会多出一台。")
                 // DoubleValue needs a range; Double.MAX_VALUE is effectively no ceiling. The floor is
                 // applied in generationRate(), not here, so a hand-edited negative file is readable.
                 .defineInRange("superconductive_generation_rate", SUPERCONDUCTIVE_GENERATION_RATE_DEFAULT,
                         -Double.MAX_VALUE, Double.MAX_VALUE);
         POWERED_INTERFACE_GENERATION_RATE = builder
-                .comment("Passive generation of the L1 powered interface, in AE/t. Default: 200 | No upper bound. Negative values are floored to 0 (off).",
+                .comment("Passive generation of the L1 powered interface, in AE/t. No upper bound; negative values are floored to 0 (off).",
                         "AE2 keeps only the highest-rate passive generator per grid. This is the weaker",
                         "sibling of the superconductive interface; raising it past that one's rate flips",
                         "which of the two AE2 leaves unsuppressed.",
-                        "L1 供能接口的被动发电量（AE/t）。默认 200 | 无上限。负数按 0 处理（不发电）。",
+                        "L1 供能接口的被动发电量（AE/t）。无上限，负数按 0 处理（不发电）。",
                         "AE2 每个网格只保留速率最高的一台被动发电机；调超过超导接口会颠倒两台的生效顺序。")
                 .defineInRange("powered_interface_generation_rate", POWERED_INTERFACE_GENERATION_RATE_DEFAULT,
                         -Double.MAX_VALUE, Double.MAX_VALUE);
         builder.push("l1_storage");
         L1_ADDITIONAL_STORAGE_CELLS = builder
                 .comment("Additional eco storage-cell IDs an L1 drive may mount regardless of tier.",
-                        "Default: []. L1-native cells need no entry, e.g. [\"neoecoae:eco_mega_long_bulk_cell\"].",
-                        "额外允许 L1 驱动器挂载的 eco 存储单元 ID（无视档位限制）。默认 []。",
+                        "L1-native cells need no entry, e.g. [\"neoecoae:eco_mega_long_bulk_cell\"].",
+                        "额外允许 L1 驱动器挂载的 eco 存储单元 ID（无视档位限制）。",
                         "L1 原生单元无需填写，示例：[\"neoecoae:eco_mega_long_bulk_cell\"]")
                 .defineListAllowEmpty("additional_storage_cells", List::of, value -> value instanceof String id
                         && net.minecraft.resources.ResourceLocation.tryParse(id) != null);
         builder.pop();
         STRUCTURE_CARD_CONSUMES_ITEMS = builder
                 .comment("Whether the structure card consumes 1 paper and 1 blank pattern per click.",
-                        "Default: true. Off, neither is consumed; a written exchange pattern stays a real recipe.",
-                        "结构扩容卡点击时是否消耗 1 张纸与 1 张空白样板。默认 true。",
+                        "Off, neither is consumed; a written exchange pattern stays a real recipe.",
+                        "结构扩容卡点击时是否消耗 1 张纸与 1 张空白样板。",
                         "关掉后两者都不消耗，但已写出的交换样板仍是留在世界里的真实配方。")
                 .define("structure_card_consumes_items", STRUCTURE_CARD_CONSUMES_ITEMS_DEFAULT);
         WIRELESS_LINKS = builder
                 .comment("Master switch for wireless ME links (the two cards, rebuild and wake).",
-                        "Default: false. Off only disables the links; recorded links stay in the save.",
-                        "无线 ME 链路系统总开关（含两张卡、重建与唤醒）。默认 false。",
+                        "Off only disables the links; recorded links stay in the save.",
+                        "无线 ME 链路系统总开关（含两张卡、重建与唤醒）。",
                         "关闭仅停用功能，已记录的链路数据仍保留在存档中。")
                 .define("wireless_links", WIRELESS_LINKS_DEFAULT);
         WIRELESS_MAX_LINKS_PER_DEVICE = builder
-                .comment("Extra ceiling on wireless edges per device. Default: 0 (no extra ceiling) | Range: 0~32.",
-                        "0 leaves the ceiling to AE2 itself: a link is refused only when the square it lands"
-                        + " on is already carrying every channel it can, or when joining two controllerless"
-                        + " networks would take both of them to zero channels.",
-                        "单台设备无线链路数的额外天花板。默认 0（不设账面天花板）| 范围 0~32。",
-                        "取 0 时天花板交回 AE2 自己：只有当落点那格已经把它能承载的频道全部承载、"
-                        + "或合并两张无控制器网会把两边都压成 0 频道时，链路才被拒绝。")
+                .comment("Extra ceiling on wireless edges per device. 0 = leave it to AE2.",
+                        "A link is refused when the landing square has no channels left, or when joining"
+                        + " two controllerless networks would take both to zero channels.",
+                        "单台设备无线链路数的额外天花板。0 = 交回 AE2。",
+                        "落点频道耗尽，或合并两张无控制器网会把两边都压成 0 频道时，链路被拒绝。")
                 .defineInRange("wireless_max_links_per_device", 0, 0, 32);
         WIRELESS_MAX_RANGE_BLOCKS = builder
-                .comment("Max distance between two devices, in blocks between the squares. Default: 50 | Range: 0~100000.",
-                        "0 follows the default (that is what a 1.4.10-era file left behind), and 100000 means no limit.",
-                        "Note: applied on bind; lowering it will not break existing links.",
-                        "Note: a subsystem channel module on either end doubles this once per wireless booster it holds, and four of them lift the limit.",
-                        "建立连接的最大距离（格对格）。默认 50 | 范围 0~100000。",
-                        "填 0 = 跟随默认（1.4.10 那批配置文件里的 0 就是这个意思）；填 100000 = 不限距离。",
-                        "注：仅对新建链路生效，调小不会断开已有链路。",
-                        "注：链路任一侧的子系统频道通讯模块每插一张无线增强卡，本值翻倍；插满 4 张则不限距离。")
+                .comment("Max distance between two devices, in blocks. 0 = default, 100000 = no limit.",
+                        "Applied on bind; lowering it will not break existing links.",
+                        "A subsystem channel module on either end doubles this per wireless booster; four lift the limit.",
+                        "建立连接的最大距离（格）。0 = 默认，100000 = 不限。",
+                        "仅对新建链路生效，调小不会断开已有链路。",
+                        "任一侧的子系统频道通讯模块每插一张无线增强卡本值翻倍；插满 4 张不限距离。")
                 .defineInRange("wireless_max_range_blocks", 50, 0, 100000);
         WIRELESS_ALLOW_CROSS_DIMENSION = builder
-                .comment("Whether links may join devices in different dimensions. Default: false.",
-                        "Note: links already joined across dimensions stay until a player unbinds them.",
-                        "是否允许跨维度建立无线链路。默认 false。",
-                        "注：已跨维度连上的链路不受开关影响，会保留到玩家主动解除。")
+                .comment("Whether links may join devices in different dimensions.",
+                        "Links already joined across dimensions stay until a player unbinds them.",
+                        "是否允许跨维度建立无线链路。",
+                        "已跨维度连上的链路不受开关影响，会保留到玩家主动解除。")
                 .define("wireless_allow_cross_dimension", false);
         WIRELESS_AE_PER_LINK_PER_TICK = builder
-                .comment("AE/t one live link draws from the network at its own end. Default: 50 (8 links = 400 AE/t) | Range: 0~16384. 0 = free.",
-                        "Note: charged live; a network that cannot pay keeps its links but stalls.",
-                        "每条在线链路每刻消耗的网络 AE。默认 50（8 条 = 400 AE/t）| 范围 0~16384。0 = 免费。",
-                        "注：每次扫描实时扣费；付不起的网络链路保留，但会停机。")
+                .comment("AE/t one live link draws from the network at its own end. 0 = free.",
+                        "Charged live; a network that cannot pay keeps its links but stalls.",
+                        "每条在线链路每刻消耗的网络 AE。0 = 免费。",
+                        "每次扫描实时扣费；付不起的网络链路保留，但会停机。")
                 .defineInRange("wireless_ae_per_link_per_tick", 50.0D, 0.0D, 16384.0D);
         builder.push("communication_core");
         COMM_CORE_MAX_HEIGHT = builder
-                .comment("Total tower height a communication core accepts (base + sections). Default: 9 | Range: 2~16.",
+                .comment("Total tower height a communication core accepts (base + sections).",
                         "A column taller than this stays unformed; the build UI clamps to the same ceiling.",
-                        "通讯核心接受的最大塔高（基座 + 塔身）。默认 9 | 范围 2~16。",
+                        "通讯核心接受的最大塔高（基座 + 塔身）。",
                         "超过此高度的塔柱不会成型；建造界面的长度档位同受此限。")
                 .defineInRange("max_height", COMM_CORE_MAX_HEIGHT_DEFAULT, 2, 16);
         COMM_CORE_RADIUS_BASE = builder
-                .comment("Blocks a formed tower reaches without any range module. Default: 16 | Range: 0~100000.",
+                .comment("Blocks a formed tower reaches without any range module.",
                         "The global wireless_max_range_blocks and booster cards can only add to this, never shrink it.",
-                        "成型通讯塔在无范围模块时可达的距离。默认 16 | 范围 0~100000。",
+                        "成型通讯塔在无范围模块时可达的距离。",
                         "全局 wireless_max_range_blocks 与增强卡只能在此基础上加成，不会削减它。")
                 .defineInRange("radius_base", COMM_CORE_RADIUS_BASE_DEFAULT, 0, 100000);
         COMM_CORE_RADIUS_PER_MODULE = builder
-                .comment("Extra radius per range module standing in the column (at most 2). Default: 8 | Range: 0~1000.",
-                        "每根范围增幅模块（至多 2 根）为成型塔增加的距离。默认 8 | 范围 0~1000。")
+                .comment("Extra radius per range module standing in the column (at most 2).",
+                        "每根范围增幅模块（至多 2 根）为成型塔增加的距离。")
                 .defineInRange("radius_per_module", COMM_CORE_RADIUS_PER_MODULE_DEFAULT, 0, 1000);
         COMM_CORE_CAPACITY_BASE = builder
-                .comment("Devices a formed tower carries before the per-section bonus. Default: 8 | Range: 0~256.",
-                        "成型通讯塔在塔身加成前可承载的设备数。默认 8 | 范围 0~256。")
+                .comment("Devices a formed tower carries before the per-section bonus.",
+                        "成型通讯塔在塔身加成前可承载的设备数。")
                 .defineInRange("capacity_base", COMM_CORE_CAPACITY_BASE_DEFAULT, 0, 256);
         COMM_CORE_CAPACITY_PER_SECTION = builder
-                .comment("Extra devices per tower section standing above the base. Default: 4 | Range: 0~64.",
-                        "塔身每多一节为成型塔增加的可承载设备数。默认 4 | 范围 0~64。")
+                .comment("Extra devices per tower section standing above the base.",
+                        "塔身每多一节为成型塔增加的可承载设备数。")
                 .defineInRange("capacity_per_section", COMM_CORE_CAPACITY_PER_SECTION_DEFAULT, 0, 64);
         COMM_CORE_IDLE_PER_BLOCK = builder
-                .comment("AE/t each standing column block draws from its own grid while the tower is formed. Default: 10 | Range: 0~4096. 0 = free.",
+                .comment("AE/t each standing column block draws from its own grid while the tower is formed. 0 = free.",
                         "An unformed tower draws nothing; the per-link wireless fee bills on top of this.",
-                        "成型通讯塔每格塔柱每刻向自身网络抽取的 AE。默认 10 | 范围 0~4096。0 = 免费。",
+                        "成型通讯塔每格塔柱每刻向自身网络抽取的 AE。0 = 免费。",
                         "未成型的塔不抽电；每条链路的无线计费在此基础上另算。")
                 .defineInRange("idle_per_block", COMM_CORE_IDLE_PER_BLOCK_DEFAULT, 0.0D, 4096.0D);
         COMM_CORE_EFFICIENT_MULTIPLIER = builder
-                .comment("Idle multiplier while an efficient module stands in the column (at most 1). Default: 0.6 | Range: 0~1.",
-                        "柱内有高效通讯模块（至多 1 根）时的待机倍率。默认 0.6 | 范围 0~1。")
+                .comment("Idle multiplier while an efficient module stands in the column (at most 1).",
+                        "柱内有高效通讯模块（至多 1 根）时的待机倍率。")
                 .defineInRange("efficient_multiplier", COMM_CORE_EFFICIENT_MULTIPLIER_DEFAULT, 0.0D, 1.0D);
         builder.pop();
         DERIVE_PROCESSOR_RECIPES_FROM_INSCRIBER = builder
-                .comment("Derive processor recipes from AE2 inscriber recipes. Default: true.",
-                        "Note: changes apply after /reload; deleting a data file alone does not disable a recipe, use the blacklist below.",
-                        "是否接受从 AE2 压印器推导的处理器配方。默认 true。",
-                        "注：改动后执行 /reload 生效；仅删数据文件无法禁用配方，请用下方的黑名单。")
+                .comment("Derive processor recipes from AE2 inscriber recipes.",
+                        "Changes apply after /reload; deleting a data file alone does not disable a recipe, use the blacklist below.",
+                        "是否接受从 AE2 压印器推导的处理器配方。",
+                        "改动后执行 /reload 生效；仅删数据文件无法禁用配方，请用下方的黑名单。")
                 .define("derive_processor_recipes_from_inscriber", true);
         builder.push("l1_computation");
         L1_CPU_THREADS = builder
-                .comment("Crafting threads per L1 threading core. Default: 2 | Range: 1~1024.",
-                        "Note: a placed core must be replaced to pick up the new value.",
-                        "每只 L1 线程核心提供的合成线程数。默认 2 | 范围 1~1024。",
-                        "注：已放置的核心需拆除重放才会应用新值。")
+                .comment("Crafting threads per L1 threading core.",
+                        "A placed core must be replaced to pick up the new value.",
+                        "每只 L1 线程核心提供的合成线程数。",
+                        "已放置的核心需拆除重放才会应用新值。")
                 .defineInRange("cpu_threads", 2, 1, 1_024);
         L1_CPU_ACCELERATORS = builder
-                .comment("Co-processors per L1 parallel core (the panel shows it as 并行). Default: 24 | Range: 1~65536.",
-                        "Note: summed across the cluster, with no design cap.",
-                        "每只 L1 并行核心提供的协处理器数（面板显示的并行）。默认 24 | 范围 1~65536。",
-                        "注：集群按累加算，没有设计上限。")
+                .comment("Co-processors per L1 parallel core (the panel shows it as 并行).",
+                        "Summed across the cluster, with no design cap.",
+                        "每只 L1 并行核心提供的协处理器数（面板显示的并行）。",
+                        "集群按累加算，没有设计上限。")
                 .defineInRange("cpu_accelerators", 24, 1, 65_536);
         L1_CPU_TOTAL_BYTES = builder
-                .comment("Crafting storage bytes per L1 computation cell. Default: 1572864 | Range: 1~1099511627776.",
-                        "Note: raising it leaves stored cells valid.",
-                        "每只 L1 计算单元提供的合成存储字节数。默认 1572864 | 范围 1~1099511627776。",
-                        "注：调大不影响已经存了东西的单元。")
+                .comment("Crafting storage bytes per L1 computation cell.",
+                        "Raising it leaves stored cells valid.",
+                        "每只 L1 计算单元提供的合成存储字节数。",
+                        "调大不影响已经存了东西的单元。")
                 .defineInRange("cpu_total_bytes", 1_572_864L, 1L, 1L << 40);
         ENERGIZED_CELL_TOTAL_BYTES = builder
-                .comment("Crafting storage bytes per energized computation cell (CE1R). Default: 12582912 | Range: same as above.",
-                        "Note: raising it leaves stored cells valid.",
-                        "每只盈能计算单元（CE1R）提供的合成存储字节数。默认 12582912 | 范围同上。",
-                        "注：调大不影响已经存了东西的单元。")
+                .comment("Crafting storage bytes per energized computation cell (CE1R). Same range as the L1 cell.",
+                        "Raising it leaves stored cells valid.",
+                        "每只盈能计算单元（CE1R）提供的合成存储字节数。范围同上。",
+                        "调大不影响已经存了东西的单元。")
                 .defineInRange("energized_cell_total_bytes", 12L << 20, 1L, 1L << 40);
         builder.pop();
         DISABLED_PROCESSOR_RECIPES = builder
-                .comment("Processor outputs the assembler must refuse, e.g. [\"ae2:logic_processor\"]. Default: [].",
-                        "Note: applies to the JSON recipes and the inscriber derivation alike.",
-                        "必须禁用的处理器配方输出 ID，例如 [\"ae2:logic_processor\"]。默认 []。",
-                        "注：对 JSON 配方与压印器推导都生效。")
+                .comment("Processor outputs the assembler must refuse, e.g. [\"ae2:logic_processor\"].",
+                        "Applies to the JSON recipes and the inscriber derivation alike.",
+                        "必须禁用的处理器配方输出 ID，例如 [\"ae2:logic_processor\"]。",
+                        "对 JSON 配方与压印器推导都生效。")
                 .defineListAllowEmpty("disabled_processor_recipes",
                         List.of(), value -> value instanceof String id
                         && net.minecraft.resources.ResourceLocation.tryParse(id) != null);
         PROCESSOR_ASSEMBLER_MAX_RUNS_PER_CYCLE = builder
-                .comment("Most recipe runs one assembly cycle may process. Default: 64 | Range: 1~192.",
-                        "Note: 64 is one full stack of a one-per-craft processor, the most a cycle ejects outright; a bigger pattern's surplus goes to the network. 192 is the ceiling the recipes themselves set: the nine-slot grid holds 576 items and a three-ingredient processor costs three per run.",
-                        "一个装配周期最多处理几份配方。默认 64 | 范围 1~192。",
-                        "注：64 就是一次弹出的一整组（每份产 1 个的处理器），更大的样板多出来的部分进网络；192 是配方本身决定的上限——九格工作台摆 576 个物品，三原料处理器每份 3 个。超过本值的样板整张拒收，原料留在网络里。")
+                .comment("Most recipe runs one assembly cycle may process.",
+                        "64 is one full stack of a one-per-craft processor; a bigger pattern's surplus goes to the network. 192 is the recipes' own ceiling: nine slots hold 576 items and a three-ingredient processor costs three per run.",
+                        "一个装配周期最多处理几份配方。",
+                        "64 = 一次弹出的一整组；更大的样板多出的部分进网络。192 是配方上限：九格摆 576 个物品，三原料每份 3 个。超过本值的样板整张拒收，原料留在网络里。")
                 .defineInRange("processor_assembler_max_runs_per_cycle",
                         PROCESSOR_ASSEMBLER_MAX_RUNS_PER_CYCLE_DEFAULT, 1,
                         PROCESSOR_ASSEMBLER_MAX_RUNS_PER_CYCLE_LIMIT);
         builder.push("cryotheum_ore");
         CRYOTHEUM_ORE_DIMENSIONS = builder
-                .comment("Dimensions the cryotheum ores generate in, by full ID. Default: [] (all off).",
-                        "Note: each entry switches one ore on; changing the host stone needs a datapack.",
-                        "极寒晶矿生成的维度完整 ID，加一条只开那一种。默认 []（全部关闭）。",
-                        "注：更换主岩需要数据包，此配置无法做到。")
+                .comment("Dimensions the cryotheum ores generate in, by full ID. Empty = all off.",
+                        "Each entry switches one ore on; changing the host stone needs a datapack.",
+                        "极寒晶矿生成的维度完整 ID，加一条只开那一种。空 = 全部关闭。",
+                        "更换主岩需要数据包，此配置无法做到。")
                 .defineListAllowEmpty("dimensions",
                         () -> CRYOTHEUM_ORE_DIMENSIONS_DEFAULT,
                         value -> value instanceof String id
                         && net.minecraft.resources.ResourceLocation.tryParse(id) != null);
         CRYOTHEUM_ORE_FREEZE_TICKS = builder
-                .comment("Freeze ticks per broken cryotheum ore. Default: 60 | Range: 0~600. 0 = off.",
-                        "Note: vanilla starts taking freeze damage at 140 ticks, so below that it only fills the meter.",
-                        "每挖掉一块极寒晶矿获得的冰冻刻数。默认 60 | 范围 0~600。0 = 关闭。",
-                        "注：原版需 140 刻才开始扣血，低于此值仅涨霜冻条。")
+                .comment("Freeze ticks per broken cryotheum ore. 0 = off.",
+                        "Vanilla starts taking freeze damage at 140 ticks, so below that it only fills the meter.",
+                        "每挖掉一块极寒晶矿获得的冰冻刻数。0 = 关闭。",
+                        "原版需 140 刻才开始扣血，低于此值仅涨霜冻条。")
                 .defineInRange("freeze_ticks", 60, 0, 600);
         builder.pop();
         builder.push("cryotheum_meteorite");
         CRYOTHEUM_METEORITE_ENABLED = builder
-                .comment("Whether the floating End comet generates. Default: false.",
-                        "Note: read while chunks generate, so placed comets stay.",
-                        "末地漂浮陨石是否生成。默认 false。",
-                        "注：在区块生成时决定，关闭不影响已生成的陨石。")
+                .comment("Whether the floating End comet generates.",
+                        "Read while chunks generate, so placed comets stay.",
+                        "末地漂浮陨石是否生成。",
+                        "在区块生成时决定，关闭不影响已生成的陨石。")
                 .define("enabled", CRYOTHEUM_METEORITE_ENABLED_DEFAULT);
         builder.pop();
         builder.push("singularity_cell");
         SINGULARITY_CELL_TICKS_PER_BATCH = builder
-                .comment("Ticks per batch. Default: 600 | Range: 60~16777216.",
-                        "奇点单元产出间隔（刻）。默认 600 | 范围 60~16777216。")
+                .comment("Ticks per batch.",
+                        "奇点单元产出间隔（刻）。")
                 .defineInRange("ticks_per_batch", 600L, SINGULARITY_CELL_TICKS_PER_BATCH_MIN, 1L << 24);
         SINGULARITY_CELL_AMOUNT_PER_BATCH = builder
-                .comment("Singularities per batch. Default: 120 | Range: 1~Long.MAX.",
-                        "每批产出的奇点数量。默认 120 | 范围 1~Long.MAX。")
+                .comment("Singularities per batch.",
+                        "每批产出的奇点数量。")
                 .defineInRange("amount_per_batch", 120L, 1L, SINGULARITY_CELL_AMOUNT_PER_BATCH_MAX);
         builder.pop();
         builder.push("sky_stone_dust_cell");
         SKY_STONE_DUST_CELL_TICKS_PER_BATCH = builder
-                .comment("Ticks per batch for the meteorite-dust cell. Default: 600 | Range: 60~16777216.",
-                        "Note: independent from the singularity cell.",
-                        "陨石粉单元产出间隔（刻）。默认 600 | 范围 60~16777216。",
-                        "注：与奇点单元配置相互独立。")
+                .comment("Ticks per batch for the meteorite-dust cell.",
+                        "Independent from the singularity cell.",
+                        "陨石粉单元产出间隔（刻）。",
+                        "与奇点单元配置相互独立。")
                 .defineInRange("ticks_per_batch", 600L, SINGULARITY_CELL_TICKS_PER_BATCH_MIN, 1L << 24);
         SKY_STONE_DUST_CELL_AMOUNT_PER_BATCH = builder
-                .comment("Dust per batch. Default: 120 | Range: 1~Long.MAX.",
-                        "每批产出的陨石粉数量。默认 120 | 范围 1~Long.MAX。")
+                .comment("Dust per batch.",
+                        "每批产出的陨石粉数量。")
                 .defineInRange("amount_per_batch", 120L, 1L, SINGULARITY_CELL_AMOUNT_PER_BATCH_MAX);
         builder.pop();
         builder.push("source_cell");
         SOURCE_CELL_TICKS_PER_BATCH = builder
-                .comment("Ticks per batch for the source cell. Default: 600 | Range: 60~16777216.",
-                        "Note: independent from the singularity and meteorite-dust cells.",
-                        "魔源单元产出间隔（刻）。默认 600 | 范围 60~16777216。",
-                        "注：与奇点单元、陨石粉单元的配置相互独立。")
+                .comment("Ticks per batch for the source cell.",
+                        "Independent from the singularity and meteorite-dust cells.",
+                        "魔源单元产出间隔（刻）。",
+                        "与奇点单元、陨石粉单元的配置相互独立。")
                 .defineInRange("ticks_per_batch", 600L, SINGULARITY_CELL_TICKS_PER_BATCH_MIN, 1L << 24);
         SOURCE_CELL_AMOUNT_PER_BATCH = builder
-                .comment("Source per batch. Default: 120 | Range: 1~Long.MAX.",
-                        "每批产出的魔源数量。默认 120 | 范围 1~Long.MAX。")
+                .comment("Source per batch.",
+                        "每批产出的魔源数量。")
                 .defineInRange("amount_per_batch", 120L, 1L, SINGULARITY_CELL_AMOUNT_PER_BATCH_MAX);
         builder.pop();
         builder.push("machine_mind");
         MIND_IDLE_POWER_SAVING = builder
-                .comment("Fraction of idle draw the machine mind saves. Default: 0.1 | Range: 0~0.25. 0 = off.",
-                        "Note: it only ever saves power, never costs more.",
-                        "“机魂”能够节省的待机功耗比例。默认 0.1 | 范围 0~0.25。0 = 关闭。",
-                        "注：只会省电，不会费电。")
+                .comment("Fraction of idle draw the machine mind saves. 0 = off.",
+                        "It only ever saves power, never costs more.",
+                        "“机魂”能够节省的待机功耗比例。0 = 关闭。",
+                        "只会省电，不会费电。")
                 .defineInRange("idle_power_saving", 0.10D, 0.0D, 0.25D);
         builder.pop();
         builder.push("fumo_dolls");
         FUMO_CHARGE_AE_PER_TICK = builder
-                .comment("AE/t the worn plushie charges items in the inventory and armour slots. Default: 100 | Range: 0~1000000. 0 = off.",
-                        "Note: the power is void-made, never drawn from the grid.",
-                        "穿戴中的玩偶每刻为背包物品充能的 AE 速度。默认 100 | 范围 0~1000000。0 = 关闭。",
-                        "注：电量凭空产生，不从电网抽取。")
+                .comment("AE/t the worn plushie charges items in the inventory and armour slots. 0 = off.",
+                        "The power is void-made, never drawn from the grid.",
+                        "穿戴中的玩偶每刻为背包物品充能的 AE 速度。0 = 关闭。",
+                        "电量凭空产生，不从电网抽取。")
                 .defineInRange("charge_ae_per_tick", FUMO_CHARGE_AE_PER_TICK_DEFAULT, 0.0D, 1_000_000.0D);
         builder.pop();
         builder.push("migration_drive");
         MIGRATION_DRIVE_REFUND_BLOCKS = builder
-                .comment("Whether a drive packs replaced blocks into one backup drive. Default: false.",
-                        "Note: a mounted cell and stored patterns are never affected by this switch.",
-                        "升格迁移驱动是否将换下的旧方块装进“备份驱动”返还。默认 false。",
-                        "注：机器内部的存储矩阵与样板无论开关均会保留。")
+                .comment("Whether a drive packs replaced blocks into one backup drive.",
+                        "A mounted cell and stored patterns are never affected by this switch.",
+                        "升格迁移驱动是否将换下的旧方块装进“备份驱动”返还。",
+                        "机器内部的存储矩阵与样板无论开关均会保留。")
                 .define("refund_replaced_blocks", MIGRATION_DRIVE_REFUND_BLOCKS_DEFAULT);
         builder.pop();
         SPEC = builder.build();
