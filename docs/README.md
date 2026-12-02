@@ -15,6 +15,7 @@
 - [奇点元件速率与上限](internals/singularity-cell-rates.md) — L1 自产元件的产出与饱和口径。
 - [eco 公开接口盘点](internals/eco公开接口盘点.md) — 我们引用了 eco 哪些公开类型、哪些没接。
 - [给上游要 API 的请求格式](internals/upstream-api-request-format.md) — 正文五段怎么写、长证据留哪。
+- [无限存储的三种架构](internals/infinity-storage-architecture.md) — eco 无限域、listing 通知链、寂静盘的跨类型账本。
 - [牛奶灌注彩蛋](internals/milk-infusion-easter-egg.md) — 2i 彩蛋的实现说明。
 
 ## 项目编年史（内部）
