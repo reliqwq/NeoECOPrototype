@@ -7079,7 +7079,7 @@ public final class NeoECOPrototypeGameTests {
         var strongGen = (IPassiveEnergyGenerator) strong;
         waitUntil(helper, 20,
                 () -> weakGen.isSuppressed() && !strongGen.isSuppressed(),
-                () -> "AE2 never left the 200 AE/t interface suppressed while the 4000 AE/t one ran: "
+                () -> "AE2 never left the 200 AE/t interface suppressed while the high-rate one ran: "
                         + "weakSuppressed=" + weakGen.isSuppressed()
                         + " strongSuppressed=" + strongGen.isSuppressed()
                         + ", so this probe has no suppressed generator to price",
@@ -8776,7 +8776,7 @@ public final class NeoECOPrototypeGameTests {
     /**
      * The report this guards: a network that charges fine starts losing generation once the crafting
      * host is built into it. AE2 pays a grid from exactly one passive generator, so this fixture stands
-     * the 4000 AE/t superconductive interface and an energy cell on the host's own network first, then
+     * the 6000 AE/t superconductive interface and an energy cell on the host's own network first, then
      * forms F1 from the build plan and reads AE2's own numbers: the interface must still be the
      * unsuppressed generator at its full rate, and the cell must keep taking most of what it generates.
      * The machine's idle draw is logged rather than bounded - that number, not generation, is what a
@@ -8902,7 +8902,7 @@ public final class NeoECOPrototypeGameTests {
      * The same report as {@link #formingTheCraftingHostLeavesTheNetsGeneratorAlone}, for the computation
      * host. C1 is eco's own {@code ECOComputationSystemBlockEntity} carrying our tier, and the addon's
      * mood/idle discount exists only on the crafting host, so this measures what a player actually sees
-     * rather than re-arguing the code: the 4000 AE/t generator must still be the grid's unsuppressed
+     * rather than re-arguing the code: the 6000 AE/t generator must still be the grid's unsuppressed
      * source at its full rate, and the cell must keep taking most of what it makes. The formed
      * machine's own idle draw is logged, because that number - not generation - is what moves when a
      * host joins: AE2 never lowers a generator's rate for idle draw, it extracts idle separately.
@@ -26406,7 +26406,7 @@ public final class NeoECOPrototypeGameTests {
      * {@code unpaid=} field turn on, and without it "links cost AE" would be a claim about a drain nobody
      * checks.
      * <p>The fixture therefore uses AE2's own interface, not ours, for a reason measured on 2026-10-30: our
-     * superconductive interface implements {@code IPassiveEnergyGenerator} ({@code GENERATION_RATE = 4000}),
+     * superconductive interface implements {@code IPassiveEnergyGenerator} ({@code GENERATION_RATE = 6000}),
      * so a network built only out of ours can pay any bill this feature writes, and a first version of this
      * guard failed on exactly that - a "network with no power" took the full 50 AE and reported nothing
      * unpaid. Same reason the other test's cell could read empty while the pass still collected: the devices

@@ -13,7 +13,7 @@ import cn.dancingsnow.neoecoprototype.integration.ae2.OversizeInterfaceLogic;
 import cn.dancingsnow.neoecoprototype.registration.ModRegistration;
 import net.minecraft.resources.ResourceLocation;
 
-/** Cable-mounted energized superconductive interface: 8192 stock amount per marker and 4000 AE/t. */
+/** Cable-mounted energized superconductive interface: 8192 stock amount per marker and 6000 AE/t. */
 public class SuperconductiveInterfacePart extends InterfacePart implements IPassiveEnergyGenerator {
     private static final ResourceLocation BASE_MODEL = NeoECOPrototype.id("part/superconductive_interface");
     private static final PartModel MODELS_OFF = new PartModel(BASE_MODEL,

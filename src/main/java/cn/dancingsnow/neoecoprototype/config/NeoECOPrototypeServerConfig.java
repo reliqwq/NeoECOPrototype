@@ -101,11 +101,11 @@ public final class NeoECOPrototypeServerConfig {
      * 0 switches the charge off without switching the feature off.
      * <p>Both ends of the range are set from numbers read off our own code, not from taste. Our smallest L1
      * component idles at 2.0 AE/t ({@code SimplifyPowerProfile}, {@code 16.0 x 1/8}); one energized
-     * superconductive interface generates 4,000 AE/t
+     * superconductive interface generates 6,000 AE/t
      * ({@code SimplifySuperconductiveInterfaceBlockEntity.GENERATION_RATE}). At 50 AE/t a full six-port channel
-     * module costs 300 AE/t - 150 idle L1 components, 7.5% of one generator: a link has to be paid for on
+     * module costs 300 AE/t - 150 idle L1 components, 5% of one generator: a link has to be paid for on
      * purpose, and a hub of them is a machine of its own. The ceiling, 16,384 AE/t, sits deliberately above
-     * what two of those generators produce (8,000), so a pack can use this one number to say "creative or
+     * what two of those generators produce (12,000), so a pack can use this one number to say "creative or
      * sacrificial".
      * <p>Read live, once per sweep, and the sweep asks {@code IEnergyService.extractAEPower} rather than
      * registering an idle draw: {@code IGridNode} has no setter for idle power (only the impl class

@@ -11,10 +11,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Energized superconductive interface: 8192 stock amount per marker and 4000 AE/t of network power. */
+/** Energized superconductive interface: 8192 stock amount per marker and 6000 AE/t of network power. */
 public class SimplifySuperconductiveInterfaceBlockEntity extends InterfaceBlockEntity
         implements IPassiveEnergyGenerator {
-    public static final double GENERATION_RATE = 4000.0D;
+    public static final double GENERATION_RATE = 6000.0D;
     /** Marker slots per side, drawn as two rows of nine with a spare row between the sides. */
     public static final int MARKER_SLOTS = 18;
 
