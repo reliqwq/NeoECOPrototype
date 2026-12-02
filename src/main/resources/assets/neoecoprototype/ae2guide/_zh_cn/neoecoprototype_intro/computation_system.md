@@ -78,7 +78,7 @@ item_ids:
 | `cpu_threads` | 2 | 一台普通 L1 子系统的合成线程数 |
 | `cpu_accelerators` | 24 | 每块普通并行核心提供的并行数 |
 | `cpu_total_bytes` | 1,572,864 | 该档标称的合成存储字节数（1 MiB 的 1.5 倍） |
-| `energized_cell_total_bytes` | 5,242,880 | 每只 ECO - CE1R 闪存晶阵的字节数（4 MiB 加 30%） |
+| `energized_cell_total_bytes` | 12,582,912 | 每只 ECO - CE1R 闪存晶阵的字节数（12 MiB） |
 
 - `cpu_threads`：一台主机带不动那么多装配机器时
 - `cpu_accelerators`：想让同样的核心数开更多路合成时

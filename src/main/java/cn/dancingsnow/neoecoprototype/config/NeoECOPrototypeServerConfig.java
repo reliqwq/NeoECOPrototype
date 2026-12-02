@@ -325,11 +325,11 @@ public final class NeoECOPrototypeServerConfig {
                         "注：调大不影响已经存了东西的单元。")
                 .defineInRange("cpu_total_bytes", 1_572_864L, 1L, 1L << 40);
         ENERGIZED_CELL_TOTAL_BYTES = builder
-                .comment("Crafting storage bytes per energized computation cell (CE1R). Default: 5242880 | Range: same as above.",
+                .comment("Crafting storage bytes per energized computation cell (CE1R). Default: 12582912 | Range: same as above.",
                         "Note: raising it leaves stored cells valid.",
-                        "每只盈能计算单元（CE1R）提供的合成存储字节数。默认 5242880 | 范围同上。",
+                        "每只盈能计算单元（CE1R）提供的合成存储字节数。默认 12582912 | 范围同上。",
                         "注：调大不影响已经存了东西的单元。")
-                .defineInRange("energized_cell_total_bytes", 5_242_880L, 1L, 1L << 40);
+                .defineInRange("energized_cell_total_bytes", 12L << 20, 1L, 1L << 40);
         builder.pop();
         DISABLED_PROCESSOR_RECIPES = builder
                 .comment("Processor outputs the assembler must refuse, e.g. [\"ae2:logic_processor\"]. Default: [].",

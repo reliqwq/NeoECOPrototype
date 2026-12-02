@@ -23,12 +23,12 @@ public enum SimplifyTier implements IECOTier {
     L1(0, 1L << 20, 100_000L, 1L << 20, 1, 1, 16, 1),
     /**
      * The tier behind the energized computation cell: same tier index, so an L1 frame accepts it
-     * wherever it accepts a plain L1 cell. Its storage bytes are the 4 MiB it shipped with plus 30%,
+     * wherever it accepts a plain L1 cell. Its storage bytes are 12 MiB by default,
      * and a server may retune them; its thread and co-processor numbers are never read, because no
      * member of this tier is a threading or parallel core -- those numbers only matter to cells
      * through {@link #getCPUTotalBytes()}.
      */
-    L1_REINFORCED(0, 1L << 20, 100_000L, 5_242_880L, 1, 1, 128, 4),
+    L1_REINFORCED(0, 1L << 20, 100_000L, 12L << 20, 1, 1, 128, 4),
     /**
      * The energized threading core: sixteen real threads, because eco allocates one
      * {@code ECOCraftingCPU} per thread in the core's constructor, so this is the only way to raise

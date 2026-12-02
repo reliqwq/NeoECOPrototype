@@ -62,6 +62,15 @@ class ServerConfigBeforeLoadedTest {
                 "a long key must answer its own default while unloaded");
     }
 
+    @Test
+    void theEnergizedCellShipsAtTwelveMiB() {
+        assertEquals(12L << 20, NeoECOPrototypeServerConfig.ENERGIZED_CELL_TOTAL_BYTES.getDefault(),
+                "CE1R ships at 12 MiB, not the previous 5 MiB plus 30%");
+        assertEquals(12L << 20, NeoECOPrototypeServerConfig.current(
+                        NeoECOPrototypeServerConfig.ENERGIZED_CELL_TOTAL_BYTES),
+                "an unloaded SERVER config has to answer the shipped 12 MiB default");
+    }
+
     /**
      * The migration-drive refund switch ships in the state the design asks for: the blocks a swap replaces
      * are not handed back (the disk is the whole price). It is read through {@code current(...)} so a client

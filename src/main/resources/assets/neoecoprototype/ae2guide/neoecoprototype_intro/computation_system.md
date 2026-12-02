@@ -86,6 +86,6 @@ The `l1_computation` section of `neoecoprototype-server.toml` applies to the L1 
 | `cpu_threads` | 2 | crafting threads of one plain L1 subsystem | when one host cannot feed all the assemblers |
 | `cpu_accelerators` | 24 | parallelism per plain parallel core | when the same core count should open more crafts |
 | `cpu_total_bytes` | 1,572,864 | the tier's nominal crafting storage (1.5 × 1 MiB) | when a batch runs out of crafting storage |
-| `energized_cell_total_bytes` | 5,242,880 | bytes per ECO - CE1R Flash Crystal Array, 4 MiB plus 30% | the same, on the energized tier |
+| `energized_cell_total_bytes` | 12,582,912 | bytes per ECO - CE1R Flash Crystal Array, 12 MiB | the same, on the energized tier |
 
 Re-enter the world after editing. Threads are allocated when the cluster is built, so a structure that is already formed has to be taken down and re-formed to pick up new values.
