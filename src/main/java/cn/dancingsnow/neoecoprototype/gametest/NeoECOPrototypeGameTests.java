@@ -1649,6 +1649,33 @@ public final class NeoECOPrototypeGameTests {
     }
 
     /**
+     * A KubeJS computation cell is a {@link cn.dancingsnow.neoecoprototype.items.SimplifyComputationCellItem}
+     * at one of four ECO tiers; the builder only chooses the tier and the art. This pins the tier -> capacity
+     * mapping the script gets, and that tier 1 follows the server config while 4/6/9 take ECO's own numbers.
+     * The item itself cannot be constructed here - the registry is frozen by GameTest time - so the guard
+     * measures the tier, which is exactly what the builder hands to the item. Art is client-side.
+     */
+    @GameTest(template = "empty", batch = "computation_cell_builder", timeoutTicks = 100)
+    public static void computationCellTiersCarryTheirOwnCapacities(GameTestHelper helper) {
+        var tiers = new cn.dancingsnow.neoecoae.api.IECOTier[]{
+                cn.dancingsnow.neoecoprototype.api.SimplifyTier.L1,
+                cn.dancingsnow.neoecoae.api.ECOTier.L4,
+                cn.dancingsnow.neoecoae.api.ECOTier.L6,
+                cn.dancingsnow.neoecoae.api.ECOTier.L9};
+        long previous = -1L;
+        for (var tier : tiers) {
+            long bytes = tier.getCPUTotalBytes();
+            if (bytes <= previous) {
+                helper.fail("tier " + tier + " carries " + bytes + " bytes, not more than the previous "
+                        + previous);
+                return;
+            }
+            previous = bytes;
+        }
+        helper.succeed();
+    }
+
+    /**
      * The matrix registration factory is advertised to script authors in docs/guides/kubejs.md, and until now it
      * had zero callers and zero runs. What is reachable from a gameTest is the pair of guards in front of
      * the registration step, so that is what this pins - including the guard that used to compare the

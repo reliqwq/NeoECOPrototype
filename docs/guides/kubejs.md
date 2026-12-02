@@ -92,6 +92,18 @@ StartupEvents.registry('item', event => {
 
 这张表是 eco 引擎的数字（21.2.16 读数），换版本会跟着变。eco 自己没注册 builder 类型，脚本在它那边只能写配方，这个入口由本模组提供。Java 侧加有限矩阵用 `StorageMatrixDefinition` 和 `StorageMatrixRegistration`；builder 方法都带 `@Info` 注释，装了 ProbeJS 会在 VSCode 里直接补全。
 
+## 闪存晶阵
+
+`neoecoprototype:computation_cell` 造 eco 计算主机用的存储晶阵，`.tier(...)` 传 **1 / 4 / 6 / 9**，容量直接取该档位的 `getCPUTotalBytes()`——1 档走服务端配置（`l1_computation.cpu_total_bytes`），4/6/9 取 eco 自己的档位数字。
+
+```js
+event.create('flash_cell_9', 'neoecoprototype:computation_cell')
+  .tier(9)
+  .displayName('闪存晶阵 L9')
+```
+
+模型按档位自动选：1 档用 **CE1R**（`energized_computation_cell_4m`）那套——背包图标和驱动器里的 `cell_l4` 都跟它一致；4/6/9 用 eco 已经注册的 `neoecoae:block/compute/cell_l4|l6|l9`。注意 1 档和 4 档的驱动内模型同名不同源：前者是 `neoecoprototype:block/computation_cell/cell_l4`（我们的 CE1R），后者是 `neoecoae:block/compute/cell_l4`（eco 的 L4）。想自己换，`.inventoryModel(id)` 改背包图标，`.cellModel(normal, formed)` 改驱动器里的两张（-formed 是工作中那张）。传别的档位当场报错，不会悄悄落到默认档。
+
 ## 改配方与工作站
 
 改配方先删旧的再注册，避免 id 撞车：

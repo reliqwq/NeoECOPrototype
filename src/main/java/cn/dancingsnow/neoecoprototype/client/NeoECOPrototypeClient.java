@@ -370,6 +370,7 @@ public final class NeoECOPrototypeClient {
         DRIVE_CELL_MODELS.forEach(name -> event.register(ModelResourceLocation.standalone(cellModel(name))));
         InfiniteMatrixClientModels.registerAdditionalModels(event);
         InfiniteMatrixClientModels.registerScriptedAdditionalModels(event);
+        cn.dancingsnow.neoecoprototype.integration.kubejs.ComputationCellModels.registerAdditional(event);
     }
 
     @SubscribeEvent

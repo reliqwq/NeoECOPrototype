@@ -12,7 +12,7 @@ KubeJS is optional; these exist only when it is installed.
 
 | What you can do | Where |
 |-----------------|-------|
-| Register custom storage matrices | Startup scripts, three builder types: `neoecoprototype:storage_matrix`, `neoecoprototype:infinite_storage_matrix` and `neoecoprototype:eco_supply_cell` - capacity, type limit, material and bound resource are all settable |
+| Register custom storage matrices | Startup scripts, four builder types: `neoecoprototype:storage_matrix`, `neoecoprototype:infinite_storage_matrix`, `neoecoprototype:eco_supply_cell` and `neoecoprototype:computation_cell` - capacity, type limit, material and bound resource are all settable |
 | Make a cell that grows its own stock | Same builder, `.grows(perBatch, ticksPerBatch)`: it hands out the bound item/fluid/chemical every `ticksPerBatch` world ticks and takes nothing in |
 | Add, change or remove this addon's recipes | Server scripts; the processor assembler's recipes can be removed by field or added as raw JSON |
 

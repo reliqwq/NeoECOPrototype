@@ -37,6 +37,7 @@ public class KJSPlugin implements KubeJSPlugin {
                     // builder no longer pulls Mekanism or Omni Cells into a pack that lacks them.
                     r.add("storage_matrix", StorageMatrixBuilder.class, StorageMatrixBuilder::new);
                     r.add("eco_supply_cell", EcoSupplyCellBuilder.class, EcoSupplyCellBuilder::new);
+                    r.add("computation_cell", ComputationCellBuilder.class, ComputationCellBuilder::new);
                 }
         );
     }

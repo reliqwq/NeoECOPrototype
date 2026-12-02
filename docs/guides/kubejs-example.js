@@ -99,6 +99,14 @@ StartupEvents.registry('item', event => {
 
   // 魔源、能量这类键用 suppliesKey，键对象从对应模组的 API 拿：
   // .suppliesKey(() => someModKey)
+
+  // 闪存晶阵：1/4/6/9 四档，容量跟档位走。1 用 CE1R 的模型，4/6/9 用 eco 对应档位的模型
+  event.create('flash_cell_1', 'neoecoprototype:computation_cell')
+    .tier(1)
+    .displayName('闪存晶阵 L1')
+  event.create('flash_cell_9', 'neoecoprototype:computation_cell')
+    .tier(9)
+    .displayName('闪存晶阵 L9')
 })
 
 
@@ -160,7 +168,9 @@ ServerEvents.commandRegistry(event => {
     'kubejs:pigmee_400_matrix',
     'kubejs:universal_matrix_1k',
     'kubejs:quantum_matrix_1k',
-    'kubejs:custom_look_matrix_1k'
+    'kubejs:custom_look_matrix_1k',
+    'kubejs:flash_cell_1',
+    'kubejs:flash_cell_9'
   ]
 
   event.register(event.commands.literal('neoeco_matrix_example')
