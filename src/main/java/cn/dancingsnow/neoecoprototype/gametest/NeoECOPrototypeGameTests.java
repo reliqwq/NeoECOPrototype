@@ -9270,18 +9270,10 @@ public final class NeoECOPrototypeGameTests {
                         + " an allowance: " + nodeSummary(level, hubPos) + " / "
                         + nodeSummary(level, onePos) + " / " + nodeSummary(level, twoPos),
                 () -> {
-                    // Half one is the shipped state: off means the card must not even touch the ledger, and
-                    // it answers PASS so the device under the cursor behaves like any other item in hand.
+                    // Half one forces the switch off: even with links shipping enabled, a pack that turns
+                    // them off must see the card leave the ledger alone and answer PASS like any other item.
                     var flag = cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig.WIRELESS_LINKS;
-                    if (cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig.WIRELESS_LINKS_DEFAULT) {
-                        helper.fail("the wireless feature ships enabled, but this release promises it is off");
-                        return;
-                    }
-                    if (flag.get()) {
-                        helper.fail("the server config reads on at test start, so the off-half below is not the"
-                                + " default it claims to be");
-                        return;
-                    }
+                    flag.set(false);
                     int start = linksOf(WirelessLinks.status(level, ModRegistration.WIRELESS_LINKS, hubPos));
                     var player = helper.makeMockPlayer(GameType.CREATIVE);
                     player.setShiftKeyDown(true);
@@ -9333,7 +9325,7 @@ public final class NeoECOPrototypeGameTests {
                         }
                         helper.succeed();
                     } finally {
-                        flag.set(false);
+                        flag.set(cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig.WIRELESS_LINKS_DEFAULT);
                     }
                 });
     }

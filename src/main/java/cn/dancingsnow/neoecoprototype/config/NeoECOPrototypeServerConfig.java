@@ -53,16 +53,15 @@ public final class NeoECOPrototypeServerConfig {
      */
     public static final List<String> CRYOTHEUM_ORE_DIMENSIONS_DEFAULT = List.of();
     /**
-     * The wireless link card ships switched off. It works, and every part of it has now been read in a client:
-     * two devices join with no cable, channels and power cross the edge, the rebuild pass re-establishes a link
-     * after its chunk wakes (four rebuilt lines - two from the wake burst, two from the 100-tick sweep - plus the
-     * warning that says so when the burst window was too short), and AE2's own Network Tool lists the joined
-     * machines afterwards (read 2026-10-30: "3 channels", two groups of three).
+     * Master switch for wireless ME links, on out of the box so a fresh world can actually try them. Every
+     * path was read in a client: two devices join with no cable, channels and power cross the edge, the rebuild
+     * pass re-establishes a link after its chunk wakes, and AE2's own Network Tool lists the joined machines
+     * (read 2026-10-30: "3 channels", two groups of three).
      *
-     * <p>What keeps it off is balance, not behaviour: a link crosses zero cable yet carries {@code 8 x the
-     * network's channel multiplier} per face, so four of them off one hub are a dense trunk AE2 itself charges
-     * cable for. The three gates below are the answer we have so far - edges per device, distance, dimensions -
-     * and they are tunable rather than fixed, which is why a pack can turn this on and set its own price.
+     * <p>A link crosses zero cable yet carries {@code 8 x the network's channel multiplier} per face, so four off
+     * one hub are a dense trunk AE2 would charge cable for. The gates below are the answer: edges per device,
+     * distance, dimensions, and an AE/t fee. All are tunable, and switching this off disables the cards while
+     * leaving recorded links in the save, so a pack that wants cable-only can still say so in one line.
      * <p>Measured against the 19.2.17 jar, AE2 already bills a controllerless network for what a join creates:
      * {@code PathingService} sets the grid's channel drain to {@code channelsByBlocks / 128.0} AE per tick, and
      * on that branch {@code channelsByBlocks = grid.size() x calculateAdHocChannels()}, both of which a merge
@@ -70,7 +69,7 @@ public final class NeoECOPrototypeServerConfig {
      * is the ordinary case on a controller network: with nothing routed over the edge, {@code channelsInUse} is
      * 0 and the edge is free. {@code wireless_ae_per_link_per_tick} is the price for the link itself.
      */
-    public static final boolean WIRELESS_LINKS_DEFAULT = false;
+    public static final boolean WIRELESS_LINKS_DEFAULT = true;
     public static final ModConfigSpec.BooleanValue WIRELESS_LINKS;
     /**
      * An <em>extra</em> ceiling on how many wireless edges one device may carry. 0 - the default - adds no
