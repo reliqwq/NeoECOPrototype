@@ -72,9 +72,9 @@ additional_storage_cells = ["neoecoae:eco_mega_long_bulk_cell"]
 
 ### KubeJS
 
-Scripts can register storage matrices and recipes, including eco's integrated working station recipe type. The `neoecoprototype:infinite_storage_matrix` builder creates custom infinite item or fluid matrices. Scripts cannot change multiblock definitions or controller behavior.
+Scripts can register items and recipes, including eco's integrated working station recipe type. There are four item builders: `storage_matrix` (finite/infinite storage matrices), `infinite_storage_matrix` (one bound key), `eco_supply_cell` (eco-engine supply cells) and `computation_cell` (tier 1/4/6/9 flash arrays), plus an assembler recipe schema. Startup scripts also get a global `Coolants` object — `Coolants.register('fluid_id')` adds a fluid to the workstation coolant whitelist. Scripts cannot change multiblock definitions or controller behavior.
 
-See [docs/guides/kubejs.md](docs/guides/kubejs.md) for examples.
+Full parameters and copyable examples live in [docs/guides/kubejs.md](docs/guides/kubejs.md) and [kubejs-example.js](docs/guides/kubejs-example.js).
 
 ### Build
 

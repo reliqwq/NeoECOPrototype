@@ -72,9 +72,9 @@ additional_storage_cells = ["neoecoae:eco_mega_long_bulk_cell"]
 
 ### KubeJS
 
-脚本可以注册存储矩阵与配方，包括 eco 的集成工作站配方类型。`neoecoprototype:infinite_storage_matrix` 构建器可创建自定义无限物品或流体矩阵；脚本不能修改多方块定义或控制器行为。
+脚本可以注册物品和配方，包括 eco 的集成工作站配方类型。物品 builder 有四种：`storage_matrix`（有限/无限存储矩阵）、`infinite_storage_matrix`（绑定单个键的无限矩阵）、`eco_supply_cell`（eco 引擎的供给矩阵）、`computation_cell`（1/4/6/9 档闪存晶阵）；另有装配室配方 schema。启动脚本里还有全局 `Coolants`，用 `Coolants.register('流体 id')` 把流体加进主机的冷却液白名单。脚本不能修改多方块定义或控制器行为。
 
-示例见 [docs/guides/kubejs.md](docs/guides/kubejs.md)。
+完整参数与可复制示例见 [docs/guides/kubejs.md](docs/guides/kubejs.md) 和 [kubejs-example.js](docs/guides/kubejs-example.js)。
 
 ### 源码构建
 
