@@ -77,7 +77,7 @@ public class SimplifyStorageHostBlockEntity
         cn.dancingsnow.neoecoae.api.storage.IECOConfigurableCellHost {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SimplifyStorageHostBlockEntity.class);
-    private static final int DEFAULT_BUILD_LENGTH = 1;
+    private static final int DEFAULT_BUILD_LENGTH = 11;
 
     private final FieldManagedStorage syncStorage = new FieldManagedStorage(this);
 
