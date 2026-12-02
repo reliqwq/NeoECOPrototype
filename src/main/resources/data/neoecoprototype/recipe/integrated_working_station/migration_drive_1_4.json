@@ -17,6 +17,14 @@
     {
       "count": 11,
       "item": "neoecoae:eco_cell_component_16m"
+    },
+    {
+      "count": 1,
+      "item": "neoecoprototype:energized_computation_cell_4m"
+    },
+    {
+      "count": 1,
+      "item": "neoecoae:eco_computation_cell_l4"
     }
   ],
   "itemOutput": {

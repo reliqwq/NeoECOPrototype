@@ -10,6 +10,8 @@
     "ExtendedAEPatternUpgradeMixin",
     "EnergyServiceRequesterReAddMixin",
     "InterfaceLogicAccess",
+    "MigrationCasingStateMixin",
+    "MigrationDriveStateMixin",
     "MigrationHostStateMixin",
     "MigrationHostTickMixin"
   ],

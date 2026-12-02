@@ -538,18 +538,27 @@ public class SimplifyStructureExpansionCardItem extends Item {
      */
     private static Map<BlockPos, List<ItemStack>> rescueContents(List<WorldPlannedBlock> moved, Level level,
                                                                  BlockPos host) {
+        return rescueContents(moved, level, host, true);
+    }
+
+    private static Map<BlockPos, List<ItemStack>> rescueContents(List<WorldPlannedBlock> moved, Level level,
+                                                                 BlockPos host, boolean remove) {
         Map<BlockPos, List<ItemStack>> contents = new LinkedHashMap<>();
         for (WorldPlannedBlock position : moved) {
-            List<ItemStack> taken = carriedContent(level, position.worldPos());
+            List<ItemStack> taken = carriedContent(level, position.worldPos(), remove);
             if (!taken.isEmpty()) {
                 contents.put(position.worldPos(), taken);
             }
         }
-        List<ItemStack> atHost = carriedContent(level, host);
+        List<ItemStack> atHost = carriedContent(level, host, remove);
         if (!atHost.isEmpty()) {
             contents.put(host, atHost);
         }
         return contents;
+    }
+
+    static void removeContents(Level level, BlockPos where) {
+        carriedContent(level, where, true);
     }
 
     /** Back into the position it came from where the new block will take it, and into the bag if it will not. */
@@ -578,7 +587,7 @@ public class SimplifyStructureExpansionCardItem extends Item {
                              ServerPlayer player, net.minecraft.world.InteractionHand hand,
                              MultiBlockDefinition target, Owed owed) {
         BlockEntity previous = level.getBlockEntity(pos);
-        Map<BlockPos, List<ItemStack>> contents = rescueContents(swap.moved(), level, pos);
+        Map<BlockPos, List<ItemStack>> contents = rescueContents(swap.moved(), level, pos, false);
         owed.bagAll(swapRewards(previous, player));
         List<ItemStack> refunds = new ArrayList<>();
         if (refundsReplacedBlocks()) {
@@ -1164,6 +1173,10 @@ public class SimplifyStructureExpansionCardItem extends Item {
      * door to put something in.</p>
      */
     private static List<ItemStack> carriedContent(Level level, BlockPos where) {
+        return carriedContent(level, where, true);
+    }
+
+    private static List<ItemStack> carriedContent(Level level, BlockPos where, boolean remove) {
         List<ItemStack> taken = new ArrayList<>();
         if (!(level.getBlockEntity(where) instanceof BlockEntity blockEntity)) {
             return taken;
@@ -1173,6 +1186,10 @@ public class SimplifyStructureExpansionCardItem extends Item {
             // bring a whole tooltip down, so both shapes are treated as "nothing mounted".
             ItemStack cell = host.getCellStack();
             if (cell == null || cell.isEmpty()) {
+                return taken;
+            }
+            if (!remove) {
+                taken.add(cell.copy());
                 return taken;
             }
             // Clearing is null-only here: our drive's own setCellStack javadoc says an empty stack is
@@ -1198,7 +1215,9 @@ public class SimplifyStructureExpansionCardItem extends Item {
                     continue;
                 }
                 taken.add(stored.copy());
-                slots.setItemDirect(slot, ItemStack.EMPTY);
+                if (remove) {
+                    slots.setItemDirect(slot, ItemStack.EMPTY);
+                }
             }
             return taken;
         }
@@ -1207,11 +1226,27 @@ public class SimplifyStructureExpansionCardItem extends Item {
 
     /** Puts one rescued stack back where it lived, or onto the click's list if that block will not take it. */
     private static void returnContent(Level level, BlockPos where, ItemStack stack, Owed owed) {
+        if (!tryReturnContent(level, where, stack)) {
+            owed.bag(stack);
+        }
+    }
+
+    static List<ItemStack> restoreContents(Level level, BlockPos where, List<ItemStack> stacks) {
+        List<ItemStack> remaining = new ArrayList<>();
+        for (ItemStack stack : stacks) {
+            if (!tryReturnContent(level, where, stack)) {
+                remaining.add(stack);
+            }
+        }
+        return remaining;
+    }
+
+    private static boolean tryReturnContent(Level level, BlockPos where, ItemStack stack) {
         if (level.getBlockEntity(where) instanceof ICellHost host) {
             var free = host.getCellStack();
             if ((free == null || free.isEmpty()) && host.isItemValid(stack)) {
                 host.setCellStack(stack);
-                return;
+                return true;
             }
         }
         if (level.getBlockEntity(where) instanceof ECOCraftingPatternBusBlockEntity bus) {
@@ -1222,11 +1257,11 @@ public class SimplifyStructureExpansionCardItem extends Item {
             for (int slot = 0; slot < slots.size(); slot++) {
                 if (slots.getStackInSlot(slot).isEmpty()) {
                     bus.setPatternDirect(slot, stack);
-                    return;
+                    return true;
                 }
             }
         }
-        owed.bag(stack);
+        return false;
     }
 
     private MultiBlockPlacementPlan preview(MultiBlockBuildController.Host host, Level level, BlockPos pos,

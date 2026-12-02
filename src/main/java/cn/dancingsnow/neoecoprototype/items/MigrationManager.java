@@ -2,8 +2,13 @@ package cn.dancingsnow.neoecoprototype.items;
 
 import appeng.api.orientation.IOrientationStrategy;
 import appeng.api.orientation.RelativeSide;
+import com.lowdragmc.lowdraglib2.syncdata.storage.FieldManagedStorage;
+import cn.dancingsnow.neoecoae.api.IECOTier;
+import cn.dancingsnow.neoecoae.blocks.ECOMachineCasing;
 import cn.dancingsnow.neoecoae.blocks.NEBlock;
 import cn.dancingsnow.neoecoae.blocks.entity.NEBlockEntity;
+import cn.dancingsnow.neoecoae.blocks.entity.computation.ECOComputationDriveBlockEntity;
+import cn.dancingsnow.neoecoae.blocks.entity.computation.ECOComputationTransmitterBlockEntity;
 import cn.dancingsnow.neoecoae.multiblock.placement.MultiBlockBuildController;
 import cn.dancingsnow.neoecoae.multiblock.placement.WorldPlannedBlock;
 import net.minecraft.core.BlockPos;
@@ -74,11 +79,19 @@ public final class MigrationManager {
             displayed.add(block.worldPos().immutable());
         }
         MigrationData created = data == null ? data(level, true) : data;
-        created.tasks.add(new MigrationTask(anchor, anchorState, ordered, displayed, contents, refunds,
-                owed, player.getUUID(), particleColour, upgradedKey, targetLabel));
+        MigrationTask createdTask = new MigrationTask(anchor, anchorState, ordered, displayed, contents, refunds,
+                owed, player.getUUID(), particleColour, upgradedKey, targetLabel);
+        created.tasks.add(createdTask);
         created.setDirty();
+        if (level.getBlockEntity(anchor) instanceof NEBlockEntity<?, ?> entity
+                && entity.getCluster() != null) {
+            entity.getCluster().destroy();
+        }
         if (level.getBlockEntity(anchor) instanceof MultiBlockBuildController.Host host) {
             host.setBuildInProgress(true);
+        }
+        for (BlockPos pos : displayed) {
+            createdTask.showComputationConnection(level, pos);
         }
     }
 
@@ -96,9 +109,32 @@ public final class MigrationManager {
         return state.hasProperty(NEBlock.FORMED) ? state.setValue(NEBlock.FORMED, true) : state;
     }
 
+    private static BlockState migrationState(BlockState current, BlockState target) {
+        BlockState displayed = migrationState(target);
+        if (current.hasProperty(ECOMachineCasing.INVISIBLE)
+                && displayed.hasProperty(ECOMachineCasing.INVISIBLE)) {
+            displayed = displayed.setValue(ECOMachineCasing.INVISIBLE,
+                    current.getValue(ECOMachineCasing.INVISIBLE));
+        }
+        if (current.hasProperty(ECOMachineCasing.CLASSIC_VISIBLE)
+                && displayed.hasProperty(ECOMachineCasing.CLASSIC_VISIBLE)) {
+            displayed = displayed.setValue(ECOMachineCasing.CLASSIC_VISIBLE,
+                    current.getValue(ECOMachineCasing.CLASSIC_VISIBLE));
+        }
+        return displayed;
+    }
+
     static Component completionMessage(String upgradedKey, int tierColour) {
-        return Component.translatable(upgradedKey).withStyle(Style.EMPTY.withColor(
-                tierColour == 0 ? 0x79D9FF : tierColour));
+        int colour = tierColour;
+        if (tierColour == 0xFF80AEFF) {
+            colour = 0xFF3B7CFF;
+        } else if (tierColour == 0xFFE57E39) {
+            colour = 0xFFD65A12;
+        } else if (tierColour == 0xFFB379E0) {
+            colour = 0xFF8E42D4;
+        }
+        return Component.translatable(upgradedKey).withStyle(
+                Style.EMPTY.withColor(colour).withBold(true));
     }
 
     static Vec3 frontParticlePosition(BlockPos anchor, BlockPos replaced, Direction front,
@@ -296,8 +332,14 @@ public final class MigrationManager {
             forceChunks(level);
             lockHost(level);
             BlockState displayedAnchor = migrationState(anchorState);
+            boolean anchorReplaced = false;
             if (age == 0 && !level.getBlockState(anchor).equals(displayedAnchor)) {
-                level.setBlock(anchor, displayedAnchor, Block.UPDATE_ALL);
+                BlockState previous = level.getBlockState(anchor);
+                anchorReplaced = previous.getBlock() != displayedAnchor.getBlock();
+                if (anchorReplaced) {
+                    SimplifyStructureExpansionCardItem.removeContents(level, anchor);
+                }
+                level.setBlock(anchor, displayedAnchor, Block.UPDATE_CLIENTS);
                 particles(level, anchor, 28);
                 lockHost(level);
             }
@@ -309,15 +351,30 @@ public final class MigrationManager {
                         level.setBlock(pos, complete, 2);
                     }
                 }
+                if (anchorReplaced) {
+                    restoreContents(level, anchor);
+                }
+                for (BlockPos pos : displayed) {
+                    showComputationConnection(level, pos);
+                }
             }
             age++;
             while (next < steps.size() && dueTick(next) <= age) {
                 Step step = steps.get(next);
-                BlockState displayed = migrationState(step.state);
-                if (!level.getBlockState(step.pos).equals(displayed)) {
-                    level.setBlock(step.pos, displayed, Block.UPDATE_ALL);
+                BlockState previous = level.getBlockState(step.pos);
+                BlockState displayed = migrationState(previous, step.state);
+                boolean replaced = previous.getBlock() != displayed.getBlock();
+                if (!previous.equals(displayed)) {
+                    if (replaced) {
+                        SimplifyStructureExpansionCardItem.removeContents(level, step.pos);
+                    }
+                    level.setBlock(step.pos, displayed, Block.UPDATE_CLIENTS);
                     particles(level, step.pos, 5);
                 }
+                if (replaced) {
+                    restoreContents(level, step.pos);
+                }
+                showComputationConnection(level, step.pos);
                 next++;
             }
             if (age >= DURATION_TICKS && next == steps.size()) {
@@ -344,6 +401,53 @@ public final class MigrationManager {
                     level.setBlock(anchor, displayed, 2);
                 }
             }
+        }
+
+        private void restoreContents(ServerLevel level, BlockPos pos) {
+            List<ItemStack> stacks = contents.remove(pos);
+            if (stacks == null) {
+                return;
+            }
+            List<ItemStack> remaining = SimplifyStructureExpansionCardItem.restoreContents(level, pos, stacks);
+            if (!remaining.isEmpty()) {
+                contents.put(pos, remaining);
+            }
+        }
+
+        private void showComputationConnection(ServerLevel level, BlockPos pos) {
+            if (level.getBlockEntity(pos) instanceof ECOComputationDriveBlockEntity drive) {
+                IECOTier tier = targetTier();
+                if (tier == null) {
+                    return;
+                }
+                drive.setTier(tier);
+                drive.setLowerDrive(!(level.getBlockState(pos.below()).getBlock()
+                        instanceof cn.dancingsnow.neoecoae.blocks.computation.ECOComputationTransmitter
+                        || level.getBlockState(pos.below()).getBlock()
+                        instanceof cn.dancingsnow.neoecoprototype.block.computation.SimplifyComputationTransmitterBlock));
+                drive.setFormed(true);
+                markDriveAppearanceDirty(drive.getSyncStorage());
+                drive.setChanged();
+                drive.markForUpdate();
+            } else if (level.getBlockEntity(pos) instanceof ECOComputationTransmitterBlockEntity transmitter) {
+                transmitter.setFormed(true);
+                transmitter.setChanged();
+                transmitter.markForUpdate();
+            }
+        }
+
+        private @Nullable IECOTier targetTier() {
+            var block = anchorState.getBlock();
+            if (block == cn.dancingsnow.neoecoae.all.NEBlocks.COMPUTATION_SYSTEM_L4.get()) {
+                return cn.dancingsnow.neoecoae.api.ECOTier.L4;
+            }
+            if (block == cn.dancingsnow.neoecoae.all.NEBlocks.COMPUTATION_SYSTEM_L6.get()) {
+                return cn.dancingsnow.neoecoae.api.ECOTier.L6;
+            }
+            if (block == cn.dancingsnow.neoecoae.all.NEBlocks.COMPUTATION_SYSTEM_L9.get()) {
+                return cn.dancingsnow.neoecoae.api.ECOTier.L9;
+            }
+            return null;
         }
 
         private void finish(ServerLevel level, @Nullable ServerPlayer recipient) {
@@ -432,6 +536,20 @@ public final class MigrationManager {
             tag.putInt("next", next);
             tag.putInt("age", age);
             return tag;
+        }
+    }
+
+    static void markDriveAppearanceDirty(FieldManagedStorage storage) {
+        int marked = 0;
+        for (var field : storage.getSyncFields()) {
+            String name = field.getKey().getName();
+            if (name.equals("formedState") || name.equals("tier") || name.equals("isLowerDrive")) {
+                field.markAsDirty();
+                marked++;
+            }
+        }
+        if (marked != 3) {
+            throw new IllegalStateException("Missing computation drive appearance fields: marked " + marked + "/3");
         }
     }
 

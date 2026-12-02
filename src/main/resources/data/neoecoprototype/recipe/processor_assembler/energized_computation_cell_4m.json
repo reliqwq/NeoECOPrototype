@@ -2,13 +2,13 @@
   "type": "neoecoprototype:processor_assembler",
   "ingredients": [
     {
-      "item": "neoecoprototype:simplify_computation_cell_1m"
+      "item": "neoecoae:eco_cell_component_16m"
+    },
+    {
+      "item": "neoecoae:eco_cell_component_16m"
     },
     {
       "item": "neoecoprototype:simplify_computation_cell_1m"
-    },
-    {
-      "item": "neoecoprototype:simplify_storage_component_4m"
     }
   ],
   "result": {

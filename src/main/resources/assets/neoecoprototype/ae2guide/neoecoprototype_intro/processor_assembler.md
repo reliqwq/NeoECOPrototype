@@ -43,7 +43,7 @@ The other seven:
 |--------|-------------|
 | [L1 Powered ME Interface](powered_interface.md) | 2 Crystal Resonance Generators + 1 ME Interface + 1 Superconducting Processor |
 | Energized Reinforced Threading Core | 2 ECO - CM4A Threading Cores + 1 ECO - C1 Computation Substructure Casing |
-| ECO - CE1R Flash Crystal Array | 2 ECO - CE1 Flash Crystal Arrays + 1 ECO - L4 Storage Component |
+| ECO - CE1R Flash Crystal Array | 2 ECO - CE4 Storage Components + 1 ECO - CE1 Flash Crystal Array |
 | Snowball / powder snow | 4 snow blocks → 16 snowballs; 3 snowballs → 1000 mB liquid powder snow; 3 snowballs + 1 bucket → powder snow bucket |
 | reliqwq's Fumo Doll | the L1 storage host + C1 computation host + F1 crafting host |
 | Yang120's Fumo Doll | eco's C4 computation host + 2 CE1R Flash Crystal Arrays |

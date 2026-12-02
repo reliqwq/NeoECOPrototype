@@ -4,6 +4,7 @@ import cn.dancingsnow.neoecoae.api.IECOTier;
 import cn.dancingsnow.neoecoae.blocks.entity.computation.ECOComputationDriveBlockEntity;
 import cn.dancingsnow.neoecoprototype.api.SimplifyTier;
 import cn.dancingsnow.neoecoprototype.block.computation.SimplifyComputationTransmitterBlock;
+import cn.dancingsnow.neoecoprototype.items.MigrationManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -20,6 +21,9 @@ public class SimplifyComputationDriveBlockEntity extends ECOComputationDriveBloc
 
     @Override
     public void updateState(boolean updateExposed) {
+        if (MigrationManager.isMigratingBlock(level, worldPosition)) {
+            return;
+        }
         super.updateState(updateExposed);
         if (level != null) {
             // Deliberately not upstream's shape: eco only ever writes true, from the one branch of

@@ -2967,7 +2967,11 @@ public final class NeoECOPrototypeGameTests {
                         "ae2:engineering_processor"),
                 new Expectation(List.of("neoecoae:energized_superconductive_ingot", "ae2:silicon",
                                 "neoecoae:crystal_matrix"),
-                        "neoecoae:superconducting_processor"));
+                        "neoecoae:superconducting_processor"),
+                new Expectation(List.of("neoecoae:eco_cell_component_16m",
+                                "neoecoae:eco_cell_component_16m",
+                                "neoecoprototype:simplify_computation_cell_1m"),
+                        "neoecoprototype:energized_computation_cell_4m"));
 
         for (Expectation expectation : expectations) {
             List<ItemStack> stacks = expectation.ingredients().stream().map(NeoECOPrototypeGameTests::stackOf)
@@ -3001,11 +3005,10 @@ public final class NeoECOPrototypeGameTests {
         // demanded one candidate per slot AND a slot count equal to the ingredient count, so any pattern
         // that merged or reordered the repeats was dropped before the recipes were even looked up.
         var cell = new GenericStack(AEItemKey.of(stackOf("neoecoprototype:simplify_computation_cell_1m")), 1);
-        var component = new GenericStack(
-                AEItemKey.of(stackOf("neoecoprototype:simplify_storage_component_4m")), 1);
+        var component16m = new GenericStack(AEItemKey.of(stackOf("neoecoae:eco_cell_component_16m")), 1);
         var output = stackOf("neoecoprototype:energized_computation_cell_4m");
         var repeated = new HandmadePattern(AEItemKey.of(output),
-                List.of(new HandmadeInput(1, cell), new HandmadeInput(1, cell), new HandmadeInput(1, component)),
+                List.of(new HandmadeInput(1, component16m), new HandmadeInput(1, component16m), new HandmadeInput(1, cell)),
                 List.of(new GenericStack(AEItemKey.of(output), 1)));
         if (cn.dancingsnow.neoecoprototype.recipe.ProcessorAssemblerRecipes.resolve(helper.getLevel(), repeated, true) == null) {
             helper.fail("a pattern with two slots carrying the same item was refused for a recipe that needs"
@@ -3018,7 +3021,7 @@ public final class NeoECOPrototypeGameTests {
         // output stays 1. This is the pattern a player actually reports, and it is told apart from a batched
         // pattern by that output amount -- the two share the multiplier field.
         var merged = new HandmadePattern(AEItemKey.of(output),
-                List.of(new HandmadeInput(2, cell), new HandmadeInput(1, component)),
+                List.of(new HandmadeInput(2, component16m), new HandmadeInput(1, cell)),
                 List.of(new GenericStack(AEItemKey.of(output), 1)));
         if (cn.dancingsnow.neoecoprototype.recipe.ProcessorAssemblerRecipes.resolve(helper.getLevel(), merged, true) == null) {
             helper.fail("a pattern carrying the repeated ingredient as one slot with multiplier 2 was refused"
@@ -3030,7 +3033,7 @@ public final class NeoECOPrototypeGameTests {
         // a per-slot repeat count. Matching must ignore it -- folding it in rejects every batched pattern,
         // which is exactly the regression a doubled processor pattern hit.
         var batched = new HandmadePattern(AEItemKey.of(output),
-                List.of(new HandmadeInput(64, cell), new HandmadeInput(64, cell), new HandmadeInput(64, component)),
+                List.of(new HandmadeInput(64, component16m), new HandmadeInput(64, component16m), new HandmadeInput(64, cell)),
                 List.of(new GenericStack(AEItemKey.of(output), 64)));
         var batchedMatch = cn.dancingsnow.neoecoprototype.recipe.ProcessorAssemblerRecipes.resolve(
                 helper.getLevel(), batched, true);
@@ -3043,15 +3046,15 @@ public final class NeoECOPrototypeGameTests {
         // Short by one ingredient: still has to be refused, or the machine would craft from less than the
         // recipe asks for.
         var shortOfOne = new HandmadePattern(AEItemKey.of(output),
-                List.of(new HandmadeInput(1, cell), new HandmadeInput(1, component)),
+                List.of(new HandmadeInput(1, component16m), new HandmadeInput(1, cell)),
                 List.of(new GenericStack(AEItemKey.of(output), 1)));
         if (cn.dancingsnow.neoecoprototype.recipe.ProcessorAssemblerRecipes.resolve(helper.getLevel(), shortOfOne, true) != null) {
-            helper.fail("a pattern asking for a single computation cell was accepted by a recipe that needs two");
+            helper.fail("a pattern asking for a single 16M component was accepted by a recipe that needs two");
             return;
         }
 
-        // The multiplier is applied where items are actually taken: this 64x pattern asks for 128 cells and
-        // 64 components. Cells stack to eight, so holding 128 of them legally takes sixteen slots and the
+        // The multiplier is applied where items are actually taken: this 64x pattern asks for 128 16M components and
+        // 64 CE1s. Cells stack to eight, so holding 128 of them legally takes sixteen slots and the
         // assembler only has nine. It used to be done by stuffing sixty-four into one slot -- an item stack
         // bigger than the item allows, which the game's own codec rejects when the machine is loaded again.
         // The honest answer for this shape is a refusal that consumes nothing.
@@ -3069,7 +3072,7 @@ public final class NeoECOPrototypeGameTests {
         // push carrying anything beyond or below it is refused without taking a single item.
         if (!cn.dancingsnow.neoecoprototype.blockentity.crafting.SimplifyAssemblerJob
                 .consumeJobInputs(batched, supplied, helper.getLevel())) {
-            helper.fail("a 64x pattern's exact demand (128 cells + 64 components) was not consumable as"
+            helper.fail("a 64x pattern's exact demand (128 16M components + 64 CE1s) was not consumable as"
                     + " one job");
             return;
         }
@@ -6423,6 +6426,92 @@ public final class NeoECOPrototypeGameTests {
                 }
             }
         }
+        record AnimationBands(String path, int[] source, int[] target) {}
+        var animations = java.util.List.of(
+                new AnimationBands("migration_drive_1_4", palette(71, 183, 114, 97, 211, 137, 172, 242, 111),
+                        palette(79, 132, 239, 128, 174, 255, 128, 225, 255)),
+                new AnimationBands("migration_drive_4_6", palette(79, 132, 239, 128, 174, 255, 128, 225, 255),
+                        palette(217, 91, 37, 229, 126, 57, 242, 167, 61)),
+                new AnimationBands("migration_drive_6_9", palette(217, 91, 37, 229, 126, 57, 242, 167, 61),
+                        palette(145, 93, 205, 179, 121, 224, 226, 145, 227)));
+        for (var animation : animations) {
+            var texture = ResourceLocation.fromNamespaceAndPath(NeoECOPrototype.MOD_ID,
+                    "textures/item/" + animation.path() + ".png");
+            try (var stream = NeoECOPrototype.class.getResourceAsStream(
+                    "/assets/" + texture.getNamespace() + "/" + texture.getPath())) {
+                var image = stream == null ? null : javax.imageio.ImageIO.read(stream);
+                if (image == null || image.getWidth() != 16 || image.getHeight() != 176) {
+                    helper.fail(animation.path() + " must ship its 16x176 eleven-frame sprite sheet");
+                    return;
+                }
+                int[] firstFrame = image.getRGB(0, 0, 16, 16, null, 0, 16);
+                int sourcePixels = 0;
+                int targetPixels = 0;
+                for (int pixel : firstFrame) {
+                    if (contains(animation.source(), pixel)) sourcePixels++;
+                    if (contains(animation.target(), pixel)) targetPixels++;
+                }
+                if (sourcePixels == 0 || targetPixels == 0) {
+                    helper.fail(animation.path() + " is missing a source or target tier band: source="
+                            + sourcePixels + ", target=" + targetPixels);
+                    return;
+                }
+                boolean sourceChanged = false;
+                for (int frame = 1; frame < 11; frame++) {
+                    int[] pixels = image.getRGB(0, frame * 16, 16, 16, null, 0, 16);
+                    for (int pixel = 0; pixel < pixels.length; pixel++) {
+                        if (contains(animation.source(), pixels[pixel])
+                                && pixels[pixel] != firstFrame[pixel]) {
+                            sourceChanged = true;
+                        }
+                        if (contains(animation.target(), pixels[pixel])
+                                && pixels[pixel] != firstFrame[pixel]) {
+                            helper.fail(animation.path() + " animates the target tier band; only the"
+                                    + " source band may cycle");
+                            return;
+                        }
+                    }
+                }
+                if (!sourceChanged) {
+                    helper.fail(animation.path() + " never changes its source tier band");
+                    return;
+                }
+            } catch (java.io.IOException failure) {
+                helper.fail("could not read the animated drive sprite sheet: " + failure);
+                return;
+            }
+            String metadata = readShippedResource(ResourceLocation.fromNamespaceAndPath(NeoECOPrototype.MOD_ID,
+                    "textures/item/" + animation.path() + ".png.mcmeta"));
+            if (metadata == null) {
+                helper.fail(animation.path() + " sprite sheet has no animation metadata");
+                return;
+            }
+            var animationJson = com.google.gson.JsonParser.parseString(metadata).getAsJsonObject()
+                    .getAsJsonObject("animation");
+            if (animationJson == null || animationJson.get("frametime").getAsInt() != 4
+                    || animationJson.get("interpolate").getAsBoolean()) {
+                helper.fail(animation.path() + " animation must advance one frame every four ticks without interpolation");
+                return;
+            }
+        }
+        var creativeTexture = ResourceLocation.fromNamespaceAndPath(NeoECOPrototype.MOD_ID,
+                "textures/item/migration_drive_creative.png");
+        try (var stream = NeoECOPrototype.class.getResourceAsStream(
+                "/assets/" + creativeTexture.getNamespace() + "/" + creativeTexture.getPath())) {
+            var image = stream == null ? null : javax.imageio.ImageIO.read(stream);
+            if (image == null || image.getWidth() != 16 || image.getHeight() != 16) {
+                helper.fail("the creative drive must keep the supplied static 16x16 icon");
+                return;
+            }
+        } catch (java.io.IOException failure) {
+            helper.fail("could not read the creative drive icon: " + failure);
+            return;
+        }
+        if (readShippedResource(ResourceLocation.fromNamespaceAndPath(NeoECOPrototype.MOD_ID,
+                "textures/item/migration_drive_creative.png.mcmeta")) != null) {
+            helper.fail("the creative drive must not carry tier-cycle animation metadata");
+            return;
+        }
         // The name colours are a fact this guard can actually read: four rungs, four distinct colours, and
         // the spent shell stays plain so it cannot be mistaken for a usable disk.
         var rungPaths = List.of("migration_drive_1_4", "migration_drive_4_6", "migration_drive_6_9",
@@ -6458,6 +6547,21 @@ public final class NeoECOPrototypeGameTests {
                 + " texture and name in both languages; rung name colours {}", MIGRATION_DRIVES.size(),
                 seenColors.values().stream().map(c -> Integer.toHexString(c)).toList());
         helper.succeed();
+    }
+
+    private static int[] palette(int... channels) {
+        int[] colors = new int[channels.length / 3];
+        for (int i = 0; i < colors.length; i++) {
+            colors[i] = new java.awt.Color(channels[i * 3], channels[i * 3 + 1], channels[i * 3 + 2]).getRGB();
+        }
+        return colors;
+    }
+
+    private static boolean contains(int[] values, int wanted) {
+        for (int value : values) {
+            if (value == wanted) return true;
+        }
+        return false;
     }
 
     /**
@@ -18440,6 +18544,101 @@ public final class NeoECOPrototypeGameTests {
                 });
     }
 
+    @GameTest(template = "l1_room", batch = "migration_drive_casing", timeoutTicks = 600,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void migrationKeepsHiddenCasingsHiddenUntilTheFinalRebuild(GameTestHelper helper) {
+        buildRoomToMaxLength(helper, CARD_HOST,
+                ModRegistration.SIMPLIFY_STORAGE_CONTROLLER_BLOCK.get(),
+                ModRegistration.SIMPLIFY_STORAGE_INTERFACE_BLOCK.get(),
+                host -> {
+                    var level = helper.getLevel();
+                    var anchor = helper.absolutePos(CARD_HOST);
+                    var hidden = new java.util.ArrayList<BlockPos>();
+                    for (var entry : machineSnapshot(helper).entrySet()) {
+                        if (entry.getValue().hasProperty(cn.dancingsnow.neoecoae.blocks.ECOMachineCasing.INVISIBLE)
+                                && entry.getValue().getValue(cn.dancingsnow.neoecoae.blocks.ECOMachineCasing.INVISIBLE)) {
+                            hidden.add(entry.getKey());
+                        }
+                    }
+                    if (hidden.isEmpty()) {
+                        helper.fail("the formed fixture has no hidden casing, so this guard cannot see a visibility reset");
+                        return;
+                    }
+                    var player = cardPlayer(helper);
+                    player.setShiftKeyDown(true);
+                    player.getInventory().clearContent();
+                    NeoECOPrototypeServerConfig.MIGRATION_DRIVE_REFUND_BLOCKS.set(false);
+                    var disk = ModRegistration.MIGRATION_DRIVE_1_4.get();
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(disk));
+                    useCard(helper, player, disk);
+                    for (int tick = 0; tick < 45; tick++) {
+                        for (BlockPos pos : hidden) {
+                            var state = level.getBlockState(pos);
+                            if (!state.hasProperty(cn.dancingsnow.neoecoae.blocks.ECOMachineCasing.INVISIBLE)
+                                    || !state.getValue(cn.dancingsnow.neoecoae.blocks.ECOMachineCasing.INVISIBLE)) {
+                                helper.fail("casing at " + pos + " became visible at migration tick " + tick);
+                                return;
+                            }
+                        }
+                        if (!cn.dancingsnow.neoecoprototype.items.MigrationManager.isMigrating(level, anchor)) {
+                            helper.succeed();
+                            return;
+                        }
+                        if (!migrationTick(helper, anchor, player, null)) {
+                            return;
+                        }
+                    }
+                    helper.fail("the migration did not finish while casing visibility stayed hidden");
+                });
+    }
+
+    @GameTest(template = "l1_room", batch = "migration_drive_neighbors", timeoutTicks = 600,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void migrationNeighborUpdatesNeverRecalculateTheMovingHost(GameTestHelper helper) {
+        buildRoomToMaxLength(helper, CARD_HOST,
+                ModRegistration.SIMPLIFY_STORAGE_CONTROLLER_BLOCK.get(),
+                ModRegistration.SIMPLIFY_STORAGE_INTERFACE_BLOCK.get(),
+                host -> {
+                    var level = helper.getLevel();
+                    var anchor = helper.absolutePos(CARD_HOST);
+                    var player = cardPlayer(helper);
+                    player.setShiftKeyDown(true);
+                    player.getInventory().clearContent();
+                    NeoECOPrototypeServerConfig.MIGRATION_DRIVE_REFUND_BLOCKS.set(false);
+                    var disk = ModRegistration.MIGRATION_DRIVE_1_4.get();
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(disk));
+                    useCard(helper, player, disk);
+                    if (!migrationTick(helper, anchor, null, null)
+                            || !(level.getBlockEntity(anchor)
+                            instanceof cn.dancingsnow.neoecoae.blocks.entity.storage.ECOStorageSystemBlockEntity
+                                    movingHost)) {
+                        helper.fail("the migration did not reach its L4 host");
+                        return;
+                    }
+                    Object originalCalculator;
+                    try {
+                        originalCalculator = MigrationNeighborProbe.install(movingHost);
+                    } catch (ReflectiveOperationException failure) {
+                        helper.fail("could not install the neighbor-recalculation probe: " + failure);
+                        return;
+                    }
+                    try {
+                        movingHost.updateMultiBlock(anchor.above());
+                        if (MigrationNeighborProbe.recalculations() != 0) {
+                            helper.fail("a neighbor update recalculated the migrating host");
+                            return;
+                        }
+                    } finally {
+                        try {
+                            MigrationNeighborProbe.restore(movingHost, originalCalculator);
+                        } catch (ReflectiveOperationException failure) {
+                            helper.fail("could not restore the host calculator: " + failure);
+                        }
+                    }
+                    helper.succeed();
+                });
+    }
+
     /**
      * The same promise on the machine that carries work rather than storage: a maxed L1 crafting room with
      * one encoded pattern sitting in a bus, then one click with the disk. The bus is eco's own class on both
@@ -18689,6 +18888,64 @@ public final class NeoECOPrototypeGameTests {
                 });
     }
 
+    @GameTest(template = "l1_room", batch = "migration_storage_visibility", timeoutTicks = 600,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void migrationKeepsMountedStorageCellsVisibleThroughoutReplacement(GameTestHelper helper) {
+        buildRoomToMaxLength(helper, CARD_HOST,
+                ModRegistration.SIMPLIFY_STORAGE_CONTROLLER_BLOCK.get(),
+                ModRegistration.SIMPLIFY_STORAGE_INTERFACE_BLOCK.get(),
+                host -> {
+                    var level = helper.getLevel();
+                    var anchor = helper.absolutePos(CARD_HOST);
+                    if (!(host instanceof cn.dancingsnow.neoecoprototype.blockentity.storage
+                            .SimplifyStorageHostBlockEntity storageHost)
+                            || storageHost.getCluster() == null
+                            || storageHost.getCluster().getDrives().size() < 2) {
+                        helper.fail("the storage fixture has no two drives to keep visible");
+                        return;
+                    }
+                    var drives = storageHost.getCluster().getDrives();
+                    var first = drives.get(0);
+                    var last = drives.get(drives.size() - 1);
+                    var cell = new ItemStack(ModRegistration.SIMPLIFY_ITEM_CELL_1M.get());
+                    first.setCellStack(cell.copy());
+                    last.setCellStack(cell.copy());
+                    var watched = List.of(first.getBlockPos(), last.getBlockPos());
+                    var player = cardPlayer(helper);
+                    player.setShiftKeyDown(true);
+                    player.getInventory().clearContent();
+                    int before = everywhere(helper, player, cell.getItem());
+                    NeoECOPrototypeServerConfig.MIGRATION_DRIVE_REFUND_BLOCKS.set(false);
+                    var disk = ModRegistration.MIGRATION_DRIVE_1_4.get();
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(disk));
+                    useCard(helper, player, disk);
+                    for (int tick = 0; tick < 45; tick++) {
+                        for (BlockPos pos : watched) {
+                            if (!(level.getBlockEntity(pos) instanceof cn.dancingsnow.neoecoae.util.ICellHost drive)
+                                    || drive.getCellStack() == null
+                                    || !ItemStack.isSameItemSameComponents(drive.getCellStack(), cell)) {
+                                helper.fail("the mounted matrix disappeared from " + pos + " at tick " + tick);
+                                return;
+                            }
+                        }
+                        if (!cn.dancingsnow.neoecoprototype.items.MigrationManager.isMigrating(level, anchor)) {
+                            int after = everywhere(helper, player, cell.getItem());
+                            if (after != before) {
+                                helper.fail("the visible migration duplicated or lost a matrix: " + before
+                                        + " before, " + after + " after");
+                                return;
+                            }
+                            helper.succeed();
+                            return;
+                        }
+                        if (!migrationTick(helper, anchor, player, null)) {
+                            return;
+                        }
+                    }
+                    helper.fail("the migration did not finish with both matrices still mounted");
+                });
+    }
+
     /**
      * The computation family is the one machine whose L1 placement shape comes from something we register
      * (the {@code ECOMultiblockDefinitions} provider in {@code NeoECOPrototype#commonSetup}, which answers
@@ -18755,6 +19012,90 @@ public final class NeoECOPrototypeGameTests {
                     }
                     finish.run();
                     helper.succeed();
+                });
+    }
+
+    @GameTest(template = "l1_room", batch = "migration_computation_visibility", timeoutTicks = 600,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void migrationKeepsComputationCellsAndCableDisplayUntilRebuild(GameTestHelper helper) {
+        buildRoomToMaxLength(helper, CARD_HOST,
+                ModRegistration.SIMPLIFY_COMPUTATION_SYSTEM_BLOCK.get(),
+                ModRegistration.SIMPLIFY_COMPUTATION_INTERFACE_BLOCK.get(),
+                host -> {
+                    var level = helper.getLevel();
+                    var anchor = helper.absolutePos(CARD_HOST);
+                    if (!(host instanceof cn.dancingsnow.neoecoae.blocks.entity.computation
+                            .ECOComputationSystemBlockEntity controller)
+                            || controller.getCluster() == null) {
+                        helper.fail("the computation fixture did not form a cluster");
+                        return;
+                    }
+                    var watched = new java.util.ArrayList<BlockPos>();
+                    controller.getCluster().getUpperDrives().forEach(drive -> watched.add(drive.getBlockPos()));
+                    controller.getCluster().getLowerDrives().forEach(drive -> watched.add(drive.getBlockPos()));
+                    if (watched.isEmpty()) {
+                        helper.fail("the computation fixture has no drives to keep visible");
+                        return;
+                    }
+                    var cell = new ItemStack(ModRegistration.SIMPLIFY_COMPUTATION_CELL_1M.get());
+                    for (BlockPos pos : watched) {
+                        if (!(level.getBlockEntity(pos) instanceof cn.dancingsnow.neoecoae.util.ICellHost drive)
+                                || !drive.isItemValid(cell)) {
+                            helper.fail("the computation drive at " + pos + " cannot hold the fixture cell");
+                            return;
+                        }
+                        drive.setCellStack(cell.copy());
+                    }
+                    var player = cardPlayer(helper);
+                    player.setShiftKeyDown(true);
+                    player.getInventory().clearContent();
+                    int before = everywhere(helper, player, cell.getItem());
+                    NeoECOPrototypeServerConfig.MIGRATION_DRIVE_REFUND_BLOCKS.set(false);
+                    var disk = ModRegistration.MIGRATION_DRIVE_1_4.get();
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(disk));
+                    useCard(helper, player, disk);
+                    for (int tick = 0; tick < 45; tick++) {
+                        boolean migrating = cn.dancingsnow.neoecoprototype.items.MigrationManager
+                                .isMigrating(level, anchor);
+                        for (BlockPos pos : watched) {
+                            if (!(level.getBlockEntity(pos) instanceof cn.dancingsnow.neoecoae.blocks.entity.computation
+                                    .ECOComputationDriveBlockEntity drive)) {
+                                helper.fail("the computation drive disappeared from " + pos + " at tick " + tick);
+                                return;
+                            }
+                            if (!(drive instanceof cn.dancingsnow.neoecoae.util.ICellHost cellHost)
+                                    || cellHost.getCellStack() == null
+                                    || !ItemStack.isSameItemSameComponents(cellHost.getCellStack(), cell)) {
+                                helper.fail("the flash array disappeared from " + pos + " at tick " + tick);
+                                return;
+                            }
+                            if (migrating) {
+                                drive.updateState(false);
+                            }
+                            if (!drive.isFormed() || drive.getTier() == null) {
+                                helper.fail("the cable display disappeared from " + pos + " at tick " + tick);
+                                return;
+                            }
+                            if (migrating && drive.getCluster() != null) {
+                                helper.fail("the visible cable at " + pos + " joined a live cluster early");
+                                return;
+                            }
+                        }
+                        if (!migrating) {
+                            int after = everywhere(helper, player, cell.getItem());
+                            if (after != before) {
+                                helper.fail("the computation migration duplicated or lost an array: " + before
+                                        + " before, " + after + " after");
+                                return;
+                            }
+                            helper.succeed();
+                            return;
+                        }
+                        if (!migrationTick(helper, anchor, player, null)) {
+                            return;
+                        }
+                    }
+                    helper.fail("the migration did not finish with every array and cable still visible");
                 });
     }
 
@@ -19133,6 +19474,136 @@ public final class NeoECOPrototypeGameTests {
                     NeoECOPrototypeServerConfig.MIGRATION_DRIVE_REFUND_BLOCKS.set(false);
                     NeoECOPrototype.LOGGER.info("free swap verified: host on L6, formed, inventory empty"
                             + ", energy_cell_l6 standing=" + l6Cells);
+                });
+    }
+
+    @GameTest(template = "l1_room", batch = "migration_upper_cable_visibility", timeoutTicks = 600,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void upperComputationRungsKeepTheirCablePartsVisible(GameTestHelper helper) {
+        buildRoomToMaxLength(helper, CARD_HOST,
+                cn.dancingsnow.neoecoae.all.NEBlocks.COMPUTATION_SYSTEM_L4.get(),
+                cn.dancingsnow.neoecoae.all.NEBlocks.COMPUTATION_INTERFACE.get(),
+                host -> {
+                    var level = helper.getLevel();
+                    var anchor = helper.absolutePos(CARD_HOST);
+                    if (!(host instanceof cn.dancingsnow.neoecoae.blocks.entity.computation
+                            .ECOComputationSystemBlockEntity controller)
+                            || controller.getCluster() == null) {
+                        helper.fail("the L4 computation fixture did not form a cluster");
+                        return;
+                    }
+                    var watched = new java.util.ArrayList<BlockPos>();
+                    controller.getCluster().getUpperDrives().forEach(drive -> watched.add(drive.getBlockPos()));
+                    controller.getCluster().getLowerDrives().forEach(drive -> watched.add(drive.getBlockPos()));
+                    if (watched.isEmpty()) {
+                        helper.fail("the L4 computation fixture has no cable drives to watch");
+                        return;
+                    }
+                    var cell = new ItemStack(ModRegistration.SIMPLIFY_COMPUTATION_CELL_1M.get());
+                    for (BlockPos pos : watched) {
+                        if (!(level.getBlockEntity(pos) instanceof cn.dancingsnow.neoecoae.util.ICellHost drive)
+                                || !drive.isItemValid(cell)) {
+                            helper.fail("the L4 drive at " + pos + " cannot hold the fixture cell");
+                            return;
+                        }
+                        drive.setCellStack(cell.copy());
+                    }
+                    var targetDefinition = cn.dancingsnow.neoecoae.multiblock.placement.MultiBlockPlacementService
+                            .preview(level, anchor, level.getBlockState(anchor),
+                                    cn.dancingsnow.neoecoae.all.NEMultiBlocks
+                                            .getComputationSystemDefinition(cn.dancingsnow.neoecoae.api.ECOTier.L6),
+                                    host.getSelectedBuildLength(), host.isMirrorBuild());
+                    var targetPositions = targetDefinition.getAllBlocks().stream()
+                            .map(cn.dancingsnow.neoecoae.multiblock.placement.WorldPlannedBlock::worldPos)
+                            .collect(java.util.stream.Collectors.toSet());
+                    if (!targetPositions.containsAll(watched)) {
+                        helper.fail("the fixture watches cable positions outside the target shape: "
+                                + watched.stream().filter(pos -> !targetPositions.contains(pos)).toList());
+                        return;
+                    }
+                    var transmitters = targetDefinition.getAllBlocks().stream()
+                            .filter(block -> block.targetState().getBlock()
+                                    instanceof cn.dancingsnow.neoecoae.blocks.computation.ECOComputationTransmitter)
+                            .map(cn.dancingsnow.neoecoae.multiblock.placement.WorldPlannedBlock::worldPos)
+                            .toList();
+                    if (transmitters.isEmpty()) {
+                        helper.fail("the target computation shape has no transmitters to watch");
+                        return;
+                    }
+                    var player = cardPlayer(helper);
+                    player.setShiftKeyDown(true);
+                    player.getInventory().clearContent();
+                    int before = everywhere(helper, player, cell.getItem());
+                    NeoECOPrototypeServerConfig.MIGRATION_DRIVE_REFUND_BLOCKS.set(false);
+                    var disks = List.of(ModRegistration.MIGRATION_DRIVE_4_6.get(),
+                            ModRegistration.MIGRATION_DRIVE_6_9.get());
+                    var targets = List.of(cn.dancingsnow.neoecoae.api.ECOTier.L6,
+                            cn.dancingsnow.neoecoae.api.ECOTier.L9);
+                    var targetBlocks = List.of(cn.dancingsnow.neoecoae.all.NEBlocks.COMPUTATION_SYSTEM_L6.get(),
+                            cn.dancingsnow.neoecoae.all.NEBlocks.COMPUTATION_SYSTEM_L9.get());
+                    for (int rung = 0; rung < disks.size(); rung++) {
+                        var disk = disks.get(rung);
+                        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(disk));
+                        useCard(helper, player, disk);
+                        for (int tick = 0; tick < 45; tick++) {
+                            boolean migrating = cn.dancingsnow.neoecoprototype.items.MigrationManager
+                                    .isMigrating(level, anchor);
+                            if (migrating) {
+                                for (BlockPos pos : transmitters) {
+                                    if (!(level.getBlockEntity(pos) instanceof cn.dancingsnow.neoecoae.blocks.entity.computation
+                                            .ECOComputationTransmitterBlockEntity transmitter)
+                                            || !transmitter.isFormed()
+                                            || !level.getBlockState(pos).getValue(cn.dancingsnow.neoecoae.blocks.NEBlock.FORMED)) {
+                                        helper.fail("the transmitter at " + pos + " lost its formed display state"
+                                                + " during rung " + disk + " at tick " + tick);
+                                        return;
+                                    }
+                                    if (transmitter.getCluster() != null) {
+                                        helper.fail("the visible transmitter at " + pos + " joined a live cluster early");
+                                        return;
+                                    }
+                                }
+                            }
+                            for (BlockPos pos : watched) {
+                                if (!(level.getBlockEntity(pos) instanceof cn.dancingsnow.neoecoae.blocks.entity.computation
+                                        .ECOComputationDriveBlockEntity drive)
+                                        || !drive.isFormed()
+                                        || drive.getTier() == null
+                                        || drive.getTier() != targets.get(rung)) {
+                                    helper.fail("the cable display at " + pos + " disappeared or kept the old tier"
+                                            + " during rung " + disk + " at tick " + tick);
+                                    return;
+                                }
+                                if (migrating && drive.getCluster() != null) {
+                                    helper.fail("the visible cable at " + pos + " joined a live cluster early");
+                                    return;
+                                }
+                            }
+                            if (!migrating) {
+                                if (level.getBlockState(anchor).getBlock() != targetBlocks.get(rung)
+                                        || !(level.getBlockEntity(anchor) instanceof MultiBlockBuildController.Host fresh)
+                                        || !fresh.isFormed()) {
+                                    helper.fail("rung " + disk + " finished without its target host formed");
+                                    return;
+                                }
+                                break;
+                            }
+                            if (!migrationTick(helper, anchor, player, null)) {
+                                return;
+                            }
+                        }
+                        if (cn.dancingsnow.neoecoprototype.items.MigrationManager.isMigrating(level, anchor)) {
+                            helper.fail("rung " + disk + " did not finish within 40 ticks");
+                            return;
+                        }
+                    }
+                    int after = everywhere(helper, player, cell.getItem());
+                    if (after != before) {
+                        helper.fail("the upper-rung cable migrations duplicated or lost an array: " + before
+                                + " before, " + after + " after");
+                        return;
+                    }
+                    helper.succeed();
                 });
     }
 
@@ -21227,31 +21698,33 @@ public final class NeoECOPrototypeGameTests {
         java.util.function.Function<String, Item> ecoItem = name ->
                 BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("neoecoae", name));
         record Rung(String file, Item drive, Item prerequisite, int energy, String computation,
-                    String crafting, String component) {
+                    String crafting, String component, java.util.List<Item> crystals) {
         }
         var rungs = java.util.List.of(
                 new Rung("migration_drive_1_4", ModRegistration.MIGRATION_DRIVE_1_4.get(),
                         ModRegistration.MIGRATION_DRIVE_EMPTY.get(), 16000,
                         "computation_parallel_core_l4", "crafting_parallel_core_l4",
-                        "eco_cell_component_16m"),
+                        "eco_cell_component_16m", java.util.List.of(
+                                ModRegistration.ENERGIZED_COMPUTATION_CELL_4M.get(),
+                                ecoItem.apply("eco_computation_cell_l4"))),
                 new Rung("migration_drive_4_6", ModRegistration.MIGRATION_DRIVE_4_6.get(),
                         ModRegistration.MIGRATION_DRIVE_1_4.get(), 160000,
                         "computation_parallel_core_l6", "crafting_parallel_core_l6",
-                        "eco_cell_component_64m"),
+                        "eco_cell_component_64m", java.util.List.of(ecoItem.apply("eco_computation_cell_l6"))),
                 new Rung("migration_drive_6_9", ModRegistration.MIGRATION_DRIVE_6_9.get(),
                         ModRegistration.MIGRATION_DRIVE_4_6.get(), 640000,
                         "computation_parallel_core_l9", "crafting_parallel_core_l9",
-                        "eco_cell_component_256m"));
+                        "eco_cell_component_256m", java.util.List.of(ecoItem.apply("eco_computation_cell_l9"))));
         for (var rung : rungs) {
             var core = ecoItem.apply(rung.computation());
             var craftCore = ecoItem.apply(rung.crafting());
             var component = ecoItem.apply(rung.component());
             if (rung.prerequisite() == Items.AIR || core == Items.AIR || craftCore == Items.AIR
-                    || component == Items.AIR) {
+                    || component == Items.AIR || rung.crystals().stream().anyMatch(item -> item == Items.AIR)) {
                 helper.fail("one of the ingredients the " + rung.file() + " recipe names is not in the"
                         + " item registry: prerequisite=" + rung.prerequisite() + ", " + rung.computation()
                         + "=" + core + ", " + rung.crafting() + "=" + craftCore + ", "
-                        + rung.component() + "=" + component);
+                        + rung.component() + "=" + component + ", crystals=" + rung.crystals());
                 return;
             }
             var id = NeoECOPrototype.id("integrated_working_station/" + rung.file());
@@ -21272,6 +21745,9 @@ public final class NeoECOPrototypeGameTests {
             expected.put(BuiltInRegistries.ITEM.getKey(core).toString(), 8);
             expected.put(BuiltInRegistries.ITEM.getKey(craftCore).toString(), 8);
             expected.put(BuiltInRegistries.ITEM.getKey(component).toString(), 11);
+            for (var crystal : rung.crystals()) {
+                expected.merge(BuiltInRegistries.ITEM.getKey(crystal).toString(), 1, Integer::sum);
+            }
             var bill = new java.util.TreeMap<String, Integer>();
             for (var sized : recipe.inputItems()) {
                 var choices = sized.ingredient().getItems();
@@ -21287,28 +21763,37 @@ public final class NeoECOPrototypeGameTests {
                         + " AE -> " + new ItemStack(rung.drive()));
                 return;
             }
+            var crystalStacks = rung.crystals().stream().map(ItemStack::new).toList();
+            var fullItems = new java.util.ArrayList<>(java.util.List.of(new ItemStack(rung.prerequisite()),
+                    new ItemStack(core, 8), new ItemStack(craftCore, 8), new ItemStack(component, 11)));
+            fullItems.addAll(crystalStacks);
+            var shortItems = new java.util.ArrayList<>(java.util.List.of(new ItemStack(rung.prerequisite()),
+                    new ItemStack(core, 7), new ItemStack(craftCore, 8), new ItemStack(component, 11)));
+            shortItems.addAll(crystalStacks);
+            var noPrerequisiteItems = new java.util.ArrayList<>(java.util.List.of(new ItemStack(core, 8),
+                    new ItemStack(craftCore, 8), new ItemStack(component, 11)));
+            noPrerequisiteItems.addAll(crystalStacks);
             var full = new cn.dancingsnow.neoecoae.recipe.IntegratedWorkingStationRecipe.Input(
-                    java.util.List.of(new ItemStack(rung.prerequisite()), new ItemStack(core, 8),
-                            new ItemStack(craftCore, 8), new ItemStack(component, 11)),
-                    net.neoforged.neoforge.fluids.FluidStack.EMPTY);
+                    fullItems, net.neoforged.neoforge.fluids.FluidStack.EMPTY);
             var oneCoreShort = new cn.dancingsnow.neoecoae.recipe.IntegratedWorkingStationRecipe.Input(
-                    java.util.List.of(new ItemStack(rung.prerequisite()), new ItemStack(core, 7),
-                            new ItemStack(craftCore, 8), new ItemStack(component, 11)),
-                    net.neoforged.neoforge.fluids.FluidStack.EMPTY);
+                    shortItems, net.neoforged.neoforge.fluids.FluidStack.EMPTY);
             var missingPrerequisite = new cn.dancingsnow.neoecoae.recipe.IntegratedWorkingStationRecipe.Input(
-                    java.util.List.of(new ItemStack(core, 8), new ItemStack(craftCore, 8),
-                            new ItemStack(component, 11)),
-                    net.neoforged.neoforge.fluids.FluidStack.EMPTY);
+                    noPrerequisiteItems, net.neoforged.neoforge.fluids.FluidStack.EMPTY);
+            var missingCrystal = new cn.dancingsnow.neoecoae.recipe.IntegratedWorkingStationRecipe.Input(
+                    fullItems.subList(0, fullItems.size() - 1), net.neoforged.neoforge.fluids.FluidStack.EMPTY);
             boolean exact = recipe.matches(full, level);
             boolean shortBill = recipe.matches(oneCoreShort, level);
             boolean missingPrerequisiteAccepted = recipe.matches(missingPrerequisite, level);
+            boolean missingCrystalAccepted = recipe.matches(missingCrystal, level);
             NeoECOPrototype.LOGGER.info("drive recipe {}: {} AE, bill = {}, exact accepted = {}, one core"
-                    + " short accepted = {}, missing prerequisite accepted = {}", id, recipe.energy(), bill,
-                    exact, shortBill, missingPrerequisiteAccepted);
-            if (!exact || shortBill || missingPrerequisiteAccepted) {
+                    + " short accepted = {}, missing prerequisite accepted = {}, missing crystal accepted = {}",
+                    id, recipe.energy(), bill, exact, shortBill, missingPrerequisiteAccepted,
+                    missingCrystalAccepted);
+            if (!exact || shortBill || missingPrerequisiteAccepted || missingCrystalAccepted) {
                 helper.fail("the workstation does not read the " + rung.file() + " bill as " + bill
                         + ": exact = " + exact + ", one core short = " + shortBill
-                        + ", missing prerequisite accepted = " + missingPrerequisiteAccepted);
+                        + ", missing prerequisite accepted = " + missingPrerequisiteAccepted
+                        + ", missing crystal accepted = " + missingCrystalAccepted);
                 return;
             }
         }

@@ -43,7 +43,7 @@ item_ids:
 |------|------|
 | [L1 供能接口](powered_interface.md) | 2 水晶谐振发电机 + 1 ME接口 + 1 ECO - SA 超导处理器 |
 | 盈能强化线程核心 | 2 ECO - CM4A 线程核心 + 1 ECO - C1 计算子结构外壳 |
-| ECO - CE1R 闪存晶阵 | 2 ECO - CE1 闪存晶阵 + 1 ECO - L4 存储组件 |
+| ECO - CE1R 闪存晶阵 | 2 ECO - CE4 存储组件 + 1 ECO - CE1 闪存晶阵 |
 | 雪球 / 细雪桶 | 4 雪块 → 4 雪球；3 雪球 + 1 桶 → 细雪桶 |
 | reliqwq 的 Fumo 玩偶 | L1 存储主机 + C1 计算主机 + F1 合成主机 |
 | Yang120 的 Fumo 玩偶 | eco 的 L4 存储主机 + C4 计算主机 + F4 合成主机 |
