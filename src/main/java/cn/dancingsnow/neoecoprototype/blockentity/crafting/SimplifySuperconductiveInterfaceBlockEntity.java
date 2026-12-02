@@ -5,16 +5,25 @@ import appeng.blockentity.misc.InterfaceBlockEntity;
 import appeng.helpers.InterfaceLogic;
 import appeng.menu.MenuOpener;
 import appeng.menu.locator.MenuHostLocator;
+import cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig;
 import cn.dancingsnow.neoecoprototype.integration.ae2.OversizeInterfaceLogic;
 import cn.dancingsnow.neoecoprototype.registration.ModRegistration;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Energized superconductive interface: 8192 stock amount per marker and 6000 AE/t of network power. */
+/** Energized superconductive interface: 8192 stock amount per marker, passive rate from server config. */
 public class SimplifySuperconductiveInterfaceBlockEntity extends InterfaceBlockEntity
         implements IPassiveEnergyGenerator {
-    public static final double GENERATION_RATE = 6000.0D;
+    /** Shipped default only; the live rate comes from the server config on every getRate() call. */
+    public static final double GENERATION_RATE = NeoECOPrototypeServerConfig.SUPERCONDUCTIVE_GENERATION_RATE_DEFAULT;
+
+    public static double generationRate() {
+        // No upper bound in the spec - a pack can price this however it likes. The floor matters:
+        // a negative rate would make AE2 subtract power from the grid instead of generating it.
+        return Math.max(0.0D,
+                NeoECOPrototypeServerConfig.current(NeoECOPrototypeServerConfig.SUPERCONDUCTIVE_GENERATION_RATE));
+    }
     /** Marker slots per side, drawn as two rows of nine with a spare row between the sides. */
     public static final int MARKER_SLOTS = 18;
 
@@ -45,10 +54,11 @@ public class SimplifySuperconductiveInterfaceBlockEntity extends InterfaceBlockE
     }
 
     /** Suppressed or not, this is what the interface would produce: AE2 compares these rates to re-pick
-     *  its generator, so answering 0 while suppressed would strand the network on the weaker one. */
+     *  its generator, so answering 0 while suppressed would strand the network on the weaker one. Read
+     *  through the config every time (AGENTS §7) - a pack can retune the rate without a restart. */
     @Override
     public double getRate() {
-        return GENERATION_RATE;
+        return generationRate();
     }
 
     @Override

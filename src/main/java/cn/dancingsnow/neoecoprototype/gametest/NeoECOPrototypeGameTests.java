@@ -7036,7 +7036,7 @@ public final class NeoECOPrototypeGameTests {
         waitUntil(helper, 10,
                 () -> providesPassiveGenerator(interfaceHost),
                 () -> "the superconductive interface node must offer its "
-                        + SimplifySuperconductiveInterfaceBlockEntity.GENERATION_RATE
+                        + SimplifySuperconductiveInterfaceBlockEntity.generationRate()
                         + " AE/t passive generator service",
                 helper::succeed);
     }
@@ -7045,7 +7045,7 @@ public final class NeoECOPrototypeGameTests {
         var node = host.getGridNode();
         var generator = node == null ? null : node.getService(IPassiveEnergyGenerator.class);
         return generator != null
-                && generator.getRate() == SimplifySuperconductiveInterfaceBlockEntity.GENERATION_RATE;
+                && generator.getRate() == SimplifySuperconductiveInterfaceBlockEntity.generationRate();
     }
 
     /**
@@ -7084,18 +7084,18 @@ public final class NeoECOPrototypeGameTests {
                         + " strongSuppressed=" + strongGen.isSuppressed()
                         + ", so this probe has no suppressed generator to price",
                 () -> {
-                    if (weakGen.getRate() != SimplifyPoweredMEInterfaceBlockEntity.GENERATION_RATE) {
+                    if (weakGen.getRate() != SimplifyPoweredMEInterfaceBlockEntity.generationRate()) {
                         helper.fail("the suppressed interface priced itself at " + weakGen.getRate()
-                                + " AE/t instead of " + SimplifyPoweredMEInterfaceBlockEntity.GENERATION_RATE
+                                + " AE/t instead of " + SimplifyPoweredMEInterfaceBlockEntity.generationRate()
                                 + ": AE2 compares these numbers to re-pick, so a 0 here means this generator "
                                 + "can never take the slot back and the network keeps producing less than "
                                 + "it owns");
                         return;
                     }
-                    if (strongGen.getRate() != SimplifySuperconductiveInterfaceBlockEntity.GENERATION_RATE) {
+                    if (strongGen.getRate() != SimplifySuperconductiveInterfaceBlockEntity.generationRate()) {
                         helper.fail("the running interface priced itself at " + strongGen.getRate()
                                 + " AE/t, expected "
-                                + SimplifySuperconductiveInterfaceBlockEntity.GENERATION_RATE);
+                                + SimplifySuperconductiveInterfaceBlockEntity.generationRate());
                         return;
                     }
                     helper.succeed();
@@ -11982,6 +11982,67 @@ public final class NeoECOPrototypeGameTests {
      * energized cell to its own config entry and to L1's tier index, which is what lets an L1 frame
      * mount it at all.
      */
+    /**
+     * The superconductive interface's rate is a server config value, not a cached field: a pack that retunes
+     * it mid-session must see the new number on the next getRate(), which is exactly what AE2 reads when it
+     * re-picks the grid's passive generator. Restore the shipped default before leaving so the other
+     * generation guards keep measuring the same network.
+     */
+    @GameTest(template = "empty", templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void superconductiveRateComesFromConfig(GameTestHelper helper) {
+        var rate = NeoECOPrototypeServerConfig.SUPERCONDUCTIVE_GENERATION_RATE;
+        var weakRate = NeoECOPrototypeServerConfig.POWERED_INTERFACE_GENERATION_RATE;
+        double shippedWeak = weakRate.getDefault();
+        double shipped = rate.getDefault();
+        try {
+            rate.set(7200.0D);
+            double live = SimplifySuperconductiveInterfaceBlockEntity.generationRate();
+            if (live != 7200.0D) {
+                helper.fail("the interface still reports " + live + " AE/t after the config was set to 7200");
+                return;
+            }
+            rate.set(0.0D);
+            live = SimplifySuperconductiveInterfaceBlockEntity.generationRate();
+            if (live != 0.0D) {
+                helper.fail("a zero config still produced " + live + " AE/t - the rate is cached");
+                return;
+            }
+            rate.set(-100.0D);
+            live = SimplifySuperconductiveInterfaceBlockEntity.generationRate();
+            if (live != 0.0D) {
+                helper.fail("a negative config made the interface draw " + live + " AE/t instead of 0");
+                return;
+            }
+            double huge = 1073741824.0D; // 2^30, well above any previous ceiling
+            rate.set(huge);
+            live = SimplifySuperconductiveInterfaceBlockEntity.generationRate();
+            if (live != huge) {
+                helper.fail("a large config was clamped to " + live + " - generation has no upper bound");
+                return;
+            }
+
+            // The lower-tier interface reads its own key, not its sibling's.
+            weakRate.set(-5.0D);
+            if (SimplifyPoweredMEInterfaceBlockEntity.generationRate() != 0.0D) {
+                helper.fail("a negative powered-interface config did not floor to 0");
+                return;
+            }
+            weakRate.set(300.0D);
+            if (SimplifyPoweredMEInterfaceBlockEntity.generationRate() != 300.0D) {
+                helper.fail("the powered interface followed the superconductive key instead of its own");
+                return;
+            }
+            if (SimplifySuperconductiveInterfaceBlockEntity.generationRate() != huge) {
+                helper.fail("changing the powered interface rate disturbed the superconductive one");
+                return;
+            }
+        } finally {
+            rate.set(shipped);
+            weakRate.set(shippedWeak);
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "empty", templateNamespace = NeoECOPrototype.MOD_ID)
     public static void l1ComputationNumbersComeFromConfig(GameTestHelper helper) {
         var plain = SimplifyTier.L1;

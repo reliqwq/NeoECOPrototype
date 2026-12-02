@@ -5,15 +5,23 @@ import appeng.blockentity.misc.InterfaceBlockEntity;
 import appeng.helpers.InterfaceLogic;
 import appeng.menu.MenuOpener;
 import appeng.menu.locator.MenuHostLocator;
+import cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig;
 import cn.dancingsnow.neoecoprototype.registration.ModRegistration;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** AE2 interface logic plus a passive 200 AE/t network power source. */
+/** AE2 interface logic plus a passive network power source, priced from server config. */
 public class SimplifyPoweredMEInterfaceBlockEntity extends InterfaceBlockEntity
         implements IPassiveEnergyGenerator {
-    public static final double GENERATION_RATE = 200.0D;
+    /** Shipped default only; the live rate comes from the server config on every getRate() call. */
+    public static final double GENERATION_RATE = NeoECOPrototypeServerConfig.POWERED_INTERFACE_GENERATION_RATE_DEFAULT;
+
+    public static double generationRate() {
+        // No upper bound in the spec; a negative value would make AE2 draw power, so floor it at zero.
+        return Math.max(0.0D,
+                NeoECOPrototypeServerConfig.current(NeoECOPrototypeServerConfig.POWERED_INTERFACE_GENERATION_RATE));
+    }
     /**
      * Marker slots per side (config and storage), which {@code l1_powered_me_interface.png} draws as two
      * rows of nine per side with a spare row between the sides for the second group of amount buttons.
@@ -49,7 +57,7 @@ public class SimplifyPoweredMEInterfaceBlockEntity extends InterfaceBlockEntity
      *  its generator, so answering 0 while suppressed would strand the network on the weaker one. */
     @Override
     public double getRate() {
-        return GENERATION_RATE;
+        return generationRate();
     }
 
     @Override

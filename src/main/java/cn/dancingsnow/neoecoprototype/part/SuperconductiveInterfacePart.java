@@ -53,7 +53,7 @@ public class SuperconductiveInterfacePart extends InterfacePart implements IPass
      *  its generator, so answering 0 while suppressed would strand the network on the weaker one. */
     @Override
     public double getRate() {
-        return SimplifySuperconductiveInterfaceBlockEntity.GENERATION_RATE;
+        return SimplifySuperconductiveInterfaceBlockEntity.generationRate();
     }
 
     @Override

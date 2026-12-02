@@ -48,7 +48,7 @@ public class PoweredInterfacePart extends InterfacePart implements IPassiveEnerg
      *  its generator, so answering 0 while suppressed would strand the network on the weaker one. */
     @Override
     public double getRate() {
-        return SimplifyPoweredMEInterfaceBlockEntity.GENERATION_RATE;
+        return SimplifyPoweredMEInterfaceBlockEntity.generationRate();
     }
 
     @Override

@@ -58,7 +58,7 @@ Neo ECO AE Extension（下称 eco）的 **L1 超前期扩展**：给 eco 的 L4 
 3. 构造子级：`tools/audit_eco_ctors.py` 只比构造子描述符；record 加分量正是成员级看不见的 `NoSuchMethodError`。
 4. 照目标 jar 重编、跑 JUnit / GameTest、开客户端把 GUI 与渲染路径看一遍。
 
-2026-11-27 对 21.3.0 的静态读数：**416 class / 522 条 eco 引用 / 类级 0 缺；69 条构造子 / 0 缺**。2026-11-30 验收快照：JUnit **213/213**，GameTest **350/350**；客户端 **11/11 Mixin 类**命中、0 apply failed，迁移画面与目标档位完成提示已实机验收。2026-12-02 单类型长盘全撤后重跑：GameTest **355/355**（比 11-30 多出的五条来自期间的其它守卫）。L1/EC9 装配室、GuideME 已实机验收，固定渲染器机器画面仍须单独眼验。
+2026-11-27 对 21.3.0 的静态读数：**416 class / 522 条 eco 引用 / 类级 0 缺；69 条构造子 / 0 缺**。2026-11-30 验收快照：JUnit **213/213**，GameTest **350/350**；客户端 **11/11 Mixin 类**命中、0 apply failed，迁移画面与目标档位完成提示已实机验收。2026-12-02 单类型长盘全撤、发电量配置化后重跑：GameTest **356/356**（比 11-30 多出的六条来自期间的其它守卫）。L1/EC9 装配室、GuideME 已实机验收，固定渲染器机器画面仍须单独眼验。
 
 **jar 身份只认逐条目 `name + CRC + length`**（`unzip -v` 三列排序后 diff）；md5 会因 zip 时间戳假报不同。换基线时 `build.gradle` 的文件名一起改。旧 beta2 / cbd282778 对比与 1.4.11 崩溃来源见 [eco-floor-history.md](docs/history/eco-floor-history.md)。
 

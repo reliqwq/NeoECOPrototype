@@ -102,7 +102,7 @@ public final class NeoECOPrototypeServerConfig {
      * <p>Both ends of the range are set from numbers read off our own code, not from taste. Our smallest L1
      * component idles at 2.0 AE/t ({@code SimplifyPowerProfile}, {@code 16.0 x 1/8}); one energized
      * superconductive interface generates 6,000 AE/t
-     * ({@code SimplifySuperconductiveInterfaceBlockEntity.GENERATION_RATE}). At 50 AE/t a full six-port channel
+     * ({@link #SUPERCONDUCTIVE_GENERATION_RATE}). At 50 AE/t a full six-port channel
      * module costs 300 AE/t - 150 idle L1 components, 5% of one generator: a link has to be paid for on
      * purpose, and a hub of them is a machine of its own. The ceiling, 16,384 AE/t, sits deliberately above
      * what two of those generators produce (12,000), so a pack can use this one number to say "creative or
@@ -193,6 +193,15 @@ public final class NeoECOPrototypeServerConfig {
     public static final boolean MIGRATION_DRIVE_REFUND_BLOCKS_DEFAULT = false;
     public static final ModConfigSpec.BooleanValue MIGRATION_DRIVE_REFUND_BLOCKS;
 
+    /** Shipped passive generation of the energized superconductive interface, in AE/t. */
+    public static final double SUPERCONDUCTIVE_GENERATION_RATE_DEFAULT = 6000.0D;
+    /** Live passive rate; AE2 compares getRate() values to pick the one generator a grid keeps. */
+    public static final ModConfigSpec.DoubleValue SUPERCONDUCTIVE_GENERATION_RATE;
+    /** Shipped passive generation of the L1 powered interface, in AE/t. */
+    public static final double POWERED_INTERFACE_GENERATION_RATE_DEFAULT = 200.0D;
+    /** Live passive rate of the lower-tier interface, read the same way as the superconductive one. */
+    public static final ModConfigSpec.DoubleValue POWERED_INTERFACE_GENERATION_RATE;
+
     /**
      * Reads a key the way a client that has no server-side copy of this addon must.
      *
@@ -211,6 +220,25 @@ public final class NeoECOPrototypeServerConfig {
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+        SUPERCONDUCTIVE_GENERATION_RATE = builder
+                .comment("Passive generation of the energized superconductive interface, in AE/t. Default: 6000 | No upper bound. Negative values are floored to 0 (off).",
+                        "AE2 keeps only the highest-rate passive generator per grid, so raising this does not",
+                        "add a second generator - it outbids whatever else is on the network.",
+                        "盈能超导接口的被动发电量（AE/t）。默认 6000 | 无上限。负数按 0 处理（不发电）。",
+                        "AE2 每个网格只保留速率最高的一台被动发电机；调高只是压过别的，不会多出一台。")
+                // DoubleValue needs a range; Double.MAX_VALUE is effectively no ceiling. The floor is
+                // applied in generationRate(), not here, so a hand-edited negative file is readable.
+                .defineInRange("superconductive_generation_rate", SUPERCONDUCTIVE_GENERATION_RATE_DEFAULT,
+                        -Double.MAX_VALUE, Double.MAX_VALUE);
+        POWERED_INTERFACE_GENERATION_RATE = builder
+                .comment("Passive generation of the L1 powered interface, in AE/t. Default: 200 | No upper bound. Negative values are floored to 0 (off).",
+                        "AE2 keeps only the highest-rate passive generator per grid. This is the weaker",
+                        "sibling of the superconductive interface; raising it past that one's rate flips",
+                        "which of the two AE2 leaves unsuppressed.",
+                        "L1 供能接口的被动发电量（AE/t）。默认 200 | 无上限。负数按 0 处理（不发电）。",
+                        "AE2 每个网格只保留速率最高的一台被动发电机；调超过超导接口会颠倒两台的生效顺序。")
+                .defineInRange("powered_interface_generation_rate", POWERED_INTERFACE_GENERATION_RATE_DEFAULT,
+                        -Double.MAX_VALUE, Double.MAX_VALUE);
         builder.push("l1_storage");
         L1_ADDITIONAL_STORAGE_CELLS = builder
                 .comment("Additional eco storage-cell IDs an L1 drive may mount regardless of tier.",
