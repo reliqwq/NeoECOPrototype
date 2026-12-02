@@ -425,13 +425,44 @@ public final class SimplifySingularityCellItem extends Item implements IBasicECO
                                  List<Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
         // The context can be handed over as null by a caller outside the game's own tooltip path.
         long now = SingularityCellHandler.clockFor(context == null ? null : context.level());
-        long stock = now < 0L ? -1L : stockOf(stack, now);
+        var bank = stack.get(bankComponent());
+
+        // Rate is written into the item itself, so it is true before the cell has ever been mounted.
+        // The stock/total/elapsed figures need a bank, which only a drive mounting the cell stamps.
+        Growth own = growth();
+        long batch = own == null ? NeoECOPrototypeServerConfig.singularityCellAmountPerBatch() : own.perBatch();
+        long interval = own == null ? NeoECOPrototypeServerConfig.singularityCellTicksPerBatch() : own.ticksPerBatch();
+        tooltip.add(Component.translatable("tooltip.neoecoprototype.singularity_rate",
+                appeng.core.localization.Tooltips.ofNumber(batch), interval)
+                .withStyle(net.minecraft.ChatFormatting.GRAY));
+
+        if (bank == null || now < 0L) {
+            tooltip.add(Component.translatable("tooltip.neoecoprototype.singularity_not_started")
+                    .withStyle(net.minecraft.ChatFormatting.GRAY));
+            return;
+        }
+
+        long stock = stockOf(stack, now);
         if (stock < 0L) {
             return;
         }
         tooltip.add(Component.translatable("tooltip.neoecoprototype.singularity_stock",
                 appeng.core.localization.Tooltips.ofNumber(stock), stockSubject())
                 .withStyle(net.minecraft.ChatFormatting.AQUA));
+
+        long elapsed = Math.max(0L, now - bank.startGameTime());
+        tooltip.add(Component.translatable("tooltip.neoecoprototype.singularity_total",
+                appeng.core.localization.Tooltips.ofNumber(batchesProduced(elapsed, interval, batch)),
+                stockSubject()).withStyle(net.minecraft.ChatFormatting.AQUA));
+        tooltip.add(Component.translatable("tooltip.neoecoprototype.singularity_elapsed",
+                appeng.core.localization.Tooltips.ofNumber(elapsed))
+                .withStyle(net.minecraft.ChatFormatting.AQUA));
+    }
+
+    /** Produced since stamping, before withdrawals; the bank can saturate but never wrap. */
+    private static long batchesProduced(long elapsed, long interval, long batch) {
+        long batches = Math.max(0L, elapsed / interval);
+        return batches > Long.MAX_VALUE / batch ? Long.MAX_VALUE : batches * batch;
     }
 
     /**
