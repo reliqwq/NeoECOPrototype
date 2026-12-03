@@ -3144,8 +3144,8 @@ public final class NeoECOPrototypeGameTests {
                 new Expectation(List.of("neoecoae:energized_superconductive_ingot", "ae2:silicon",
                                 "neoecoae:crystal_matrix"),
                         "neoecoae:superconducting_processor"),
-                new Expectation(List.of("neoecoae:eco_cell_component_16m",
-                                "neoecoae:eco_cell_component_16m",
+                new Expectation(List.of("neoecoprototype:simplify_storage_component_4m",
+                                "neoecoprototype:simplify_storage_component_4m",
                                 "neoecoprototype:simplify_computation_cell_1m"),
                         "neoecoprototype:energized_computation_cell_4m"));
 
@@ -3181,10 +3181,11 @@ public final class NeoECOPrototypeGameTests {
         // demanded one candidate per slot AND a slot count equal to the ingredient count, so any pattern
         // that merged or reordered the repeats was dropped before the recipes were even looked up.
         var cell = new GenericStack(AEItemKey.of(stackOf("neoecoprototype:simplify_computation_cell_1m")), 1);
-        var component16m = new GenericStack(AEItemKey.of(stackOf("neoecoae:eco_cell_component_16m")), 1);
+        var component4m = new GenericStack(
+                AEItemKey.of(stackOf("neoecoprototype:simplify_storage_component_4m")), 1);
         var output = stackOf("neoecoprototype:energized_computation_cell_4m");
         var repeated = new HandmadePattern(AEItemKey.of(output),
-                List.of(new HandmadeInput(1, component16m), new HandmadeInput(1, component16m), new HandmadeInput(1, cell)),
+                List.of(new HandmadeInput(1, component4m), new HandmadeInput(1, component4m), new HandmadeInput(1, cell)),
                 List.of(new GenericStack(AEItemKey.of(output), 1)));
         if (cn.dancingsnow.neoecoprototype.recipe.ProcessorAssemblerRecipes.resolve(helper.getLevel(), repeated, true) == null) {
             helper.fail("a pattern with two slots carrying the same item was refused for a recipe that needs"
@@ -3197,7 +3198,7 @@ public final class NeoECOPrototypeGameTests {
         // output stays 1. This is the pattern a player actually reports, and it is told apart from a batched
         // pattern by that output amount -- the two share the multiplier field.
         var merged = new HandmadePattern(AEItemKey.of(output),
-                List.of(new HandmadeInput(2, component16m), new HandmadeInput(1, cell)),
+                List.of(new HandmadeInput(2, component4m), new HandmadeInput(1, cell)),
                 List.of(new GenericStack(AEItemKey.of(output), 1)));
         if (cn.dancingsnow.neoecoprototype.recipe.ProcessorAssemblerRecipes.resolve(helper.getLevel(), merged, true) == null) {
             helper.fail("a pattern carrying the repeated ingredient as one slot with multiplier 2 was refused"
@@ -3209,7 +3210,7 @@ public final class NeoECOPrototypeGameTests {
         // a per-slot repeat count. Matching must ignore it -- folding it in rejects every batched pattern,
         // which is exactly the regression a doubled processor pattern hit.
         var batched = new HandmadePattern(AEItemKey.of(output),
-                List.of(new HandmadeInput(64, component16m), new HandmadeInput(64, component16m), new HandmadeInput(64, cell)),
+                List.of(new HandmadeInput(64, component4m), new HandmadeInput(64, component4m), new HandmadeInput(64, cell)),
                 List.of(new GenericStack(AEItemKey.of(output), 64)));
         var batchedMatch = cn.dancingsnow.neoecoprototype.recipe.ProcessorAssemblerRecipes.resolve(
                 helper.getLevel(), batched, true);
@@ -3222,7 +3223,7 @@ public final class NeoECOPrototypeGameTests {
         // Short by one ingredient: still has to be refused, or the machine would craft from less than the
         // recipe asks for.
         var shortOfOne = new HandmadePattern(AEItemKey.of(output),
-                List.of(new HandmadeInput(1, component16m), new HandmadeInput(1, cell)),
+                List.of(new HandmadeInput(1, component4m), new HandmadeInput(1, cell)),
                 List.of(new GenericStack(AEItemKey.of(output), 1)));
         if (cn.dancingsnow.neoecoprototype.recipe.ProcessorAssemblerRecipes.resolve(helper.getLevel(), shortOfOne, true) != null) {
             helper.fail("a pattern asking for a single 16M component was accepted by a recipe that needs two");
