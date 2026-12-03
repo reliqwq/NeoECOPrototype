@@ -1818,9 +1818,10 @@ public final class NeoECOPrototypeGameTests {
                 helper.fail("chance 0 must summon a lightning bolt; none reached the player's position");
                 return;
             }
-            // The bolt is real (damage 0, still ignites blocks). Leaving it ticking in the shared
-            // GameTest level fires block updates into other batches and starves the AE2 node
-            // creation the wireless ledger guard waits on, so remove it right here.
+            // The bolt is real (damage 0, still ignites blocks). Discard it so this guard leaves no
+            // live entity ticking in the shared GameTest level for later batches. This is hygiene, not
+            // the cure for the old facial-ledger timeout - that was the 60-poll budget running past
+            // the test's own 400-tick limit.
             for (var bolt : struck) {
                 bolt.discard();
             }
@@ -9770,13 +9771,11 @@ public final class NeoECOPrototypeGameTests {
         helper.setBlock(second, ModRegistration.SUPERCONDUCTIVE_INTERFACE_BLOCK.get());
         var level = (net.minecraft.server.level.ServerLevel) helper.getLevel();
         var at = GlobalPos.of(level.dimension(), helper.absolutePos(first));
-        // 60 rather than the 25 this shipped with, because the poll races AE2's own node creation: the block
-        // entity answers as a device the moment it is placed and the node only appears on its first tick, and
-        // the gameTest server runs batches side by side. This does NOT cure the fixture - see the note in the
-        // task list: it goes red about once in six runs and the failure is never the assertion, it is
-        // "Didn't succeed or fail within 400 ticks", i.e. the test never resolved at all. Widening the budget
-        // costs nothing here because the claim is that the number appears, not that it appears fast.
-        waitUntil(helper, 60,
+        // 30 polls at 10 ticks each = 300 ticks, inside this test's 400-tick budget. The previous 60 polls
+        // needed 600 ticks to exhaust, so a slow run hit the test timeout before the poll could ever report
+        // its own failure - which is why the symptom was always "Didn't succeed or fail within 400 ticks"
+        // and never the assertion. The claim here is that AE2's number appears, not that it appears fast.
+        waitUntil(helper, 30,
                 () -> {
                     String status = WirelessLinks.status(level, ModRegistration.WIRELESS_LINKS, at);
                     return status.contains("edges=[") && status.contains(" 8/");
