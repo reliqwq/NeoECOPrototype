@@ -2278,19 +2278,11 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
                         // is what the crafting loop between four bottles and one bucket needs.
                         output.accept(CRYOTHEUM_ICE_CREAM_BLOCK_ITEM.get());
                         output.accept(CRYOTHEUM_ICE_CREAM_BUCKET.get());
-                        // --- Grette family (meteorite's own crystal) ----------------------------------
-
-                        output.accept(GRETTE_CRYSTAL.get());
-                        output.accept(GRETTE_CRYSTAL_DUST.get());
-                        output.accept(GRETTE_CRYSTAL_BLOCK_ITEM.get());
-                        output.accept(SMALL_GRETTE_BUD_ITEM.get());
-                        output.accept(MEDIUM_GRETTE_BUD_ITEM.get());
-                        output.accept(LARGE_GRETTE_BUD_ITEM.get());
-                        output.accept(GRETTE_CLUSTER_ITEM.get());
-                        output.accept(FLAWLESS_BUDDING_GRETTE_ITEM.get());
-                        output.accept(FLAWED_BUDDING_GRETTE_ITEM.get());
-                        output.accept(CHIPPED_BUDDING_GRETTE_ITEM.get());
-                        output.accept(DAMAGED_BUDDING_GRETTE_ITEM.get());
+                        // The Grette family stays registered but out of the tab: its textures are not
+                        // settled and every new recolor costs another round of visual review. The chain
+                        // still works in-world - budding rock grows through all four damage stages and
+                        // the cluster drops itself - so existing worlds keep everything; only the
+                        // creative shortcut is withheld until the art is final.
                         // --- Withheld families (registrations stay, tab entries do not) --------------
 
                         // The music family is registered but withheld: the Data Energistics half it feeds

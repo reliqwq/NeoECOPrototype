@@ -1818,6 +1818,12 @@ public final class NeoECOPrototypeGameTests {
                 helper.fail("chance 0 must summon a lightning bolt; none reached the player's position");
                 return;
             }
+            // The bolt is real (damage 0, still ignites blocks). Leaving it ticking in the shared
+            // GameTest level fires block updates into other batches and starves the AE2 node
+            // creation the wireless ledger guard waits on, so remove it right here.
+            for (var bolt : struck) {
+                bolt.discard();
+            }
         } finally {
             chance.set(previous);
         }
@@ -6867,12 +6873,12 @@ public final class NeoECOPrototypeGameTests {
     }
 
     /**
-     * The grette family went into the creative tab on 2026-11-09, once its textures stopped moving. All
-     * eleven are asserted together because they are read as one chain: a missing rung leaves the four
-     * conditions of budding rock growing into something the player cannot pick up.
+     * The grette family was pulled from the creative tab on 2026-12-03 while its textures are unsettled.
+     * Registration and the budding chain stay intact - only the shortcut is withheld - so this guard
+     * checks both sides: the tab still works, and none of the eleven rungs appears in it.
      */
     @GameTest(template = "empty", templateNamespace = NeoECOPrototype.MOD_ID, batch = "grette_creative_tab")
-    public static void gretteFamilyIsInCreativeTab(GameTestHelper helper) {
+    public static void gretteFamilyIsWithheldFromCreativeTab(GameTestHelper helper) {
         var tab = ModRegistration.SIMPLIFY_TAB.get();
         tab.buildContents(new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
                 net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS, true, helper.getLevel().registryAccess()));
@@ -6888,15 +6894,15 @@ public final class NeoECOPrototypeGameTests {
             helper.fail("the withheld dissociator family turned up in the tab, so this is not the tab");
             return;
         }
-        var missing = new java.util.ArrayList<String>();
+        var leaked = new java.util.ArrayList<String>();
         for (String path : GRETTE_FAMILY) {
             var item = BuiltInRegistries.ITEM.get(
                     ResourceLocation.fromNamespaceAndPath(NeoECOPrototype.MOD_ID, path));
-            if (!inTab.test(item)) missing.add(path);
+            if (inTab.test(item)) leaked.add(path);
         }
-        if (!missing.isEmpty()) {
-            helper.fail("grette entries missing from the creative tab: " + missing
-                    + " (" + contents.size() + " stacks scanned)");
+        if (!leaked.isEmpty()) {
+            helper.fail("grette entries turned up in the creative tab while their art is unsettled: "
+                    + leaked + " (" + contents.size() + " stacks scanned)");
             return;
         }
         helper.succeed();
