@@ -204,7 +204,7 @@ public final class NeoECOPrototypeServerConfig {
     /** Shipped direct-hurt chance of the charged lattice's discharge, in tenths (9 = 90%, 10 = always). */
     public static final int DISCHARGE_INJURY_CHANCE_DEFAULT = 9;
     /**
-     * Direct-hurt chance in tenths; 0 always summons a bolt, 10 always hurts with no bolt. Both cost two
+     * Direct-hurt chance in tenths; 0 always summons a bolt, 10 always hurts with no bolt. Both cost five
      * points. Only a server key - a client joining a world without this addon has no copy, so the item
      * reads it through {@link #current(ModConfigSpec.ConfigValue)} and clamps the range itself.
      */
@@ -465,11 +465,11 @@ public final class NeoECOPrototypeServerConfig {
         builder.push("charged_crystal_lattice");
         DISCHARGE_INJURY_CHANCE = builder
                 .comment("How a charged lattice's discharge hurts, in tenths: 0 always summons a bolt,",
-                        "10 always hurts directly with no bolt. Both paths cost 2 points; only the",
+                        "10 always hurts directly with no bolt. Both paths cost 5 points; only the",
                         "delivery changes. On the bolt path half are ordinary, half carry ae2lt's",
                         "natural weather lightning tag (ae2lt.natural_weather_lightning).",
                         "潜行右键充能绿晶晶格的放电方式，以十分之一计。",
-                        "0 为必召唤闪电，10 为必直接扣血且不召唤闪电；两条路径都扣 2 点。",
+                        "0 为必召唤闪电，10 为必直接扣血且不召唤闪电；两条路径都扣 5 点。",
                         "召唤闪电时普通与自然天气闪电各半（自然闪电带 ae2lt 标签）。")
                 .defineInRange("discharge_injury_chance", DISCHARGE_INJURY_CHANCE_DEFAULT, 0, 10);
         builder.pop();

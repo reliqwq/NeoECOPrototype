@@ -17,7 +17,7 @@ import java.util.List;
 
 /**
  * The charged half of the green crystal matrix. Charging happens only on AE2's charger - this item's own
- * gesture is the discharge: sneak-right-click consumes the lattice with a glass-break sound and costs two
+ * gesture is the discharge: sneak-right-click consumes the lattice with a glass-break sound and costs five
  * points of health either way. What the server config decides is how that happens: the "injured" branch
  * hurts directly with no bolt at all, while the other branch calls down a bolt and hurts through it. Half
  * of those bolts carry ae2lt's natural-weather tag so Lightning Tech's collectors can see them.
@@ -25,7 +25,7 @@ import java.util.List;
 public final class ChargedGreenCrystalMatrixItem extends Item {
 
     /** Fixed in both branches; the config only chooses which way the damage is delivered. */
-    private static final float DISCHARGE_DAMAGE = 2.0F;
+    private static final float DISCHARGE_DAMAGE = 5.0F;
     /** ae2lt's own key (NaturalLightningTransformationHandler), read as a plain NBT boolean. */
     private static final String NATURAL_WEATHER_TAG = "ae2lt.natural_weather_lightning";
 
