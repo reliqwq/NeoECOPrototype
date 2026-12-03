@@ -1763,9 +1763,16 @@ public final class NeoECOPrototypeGameTests {
         // The energized crystal block is shaped ABA/BCB/ABA with dust at the corners, crystals on the
         // edges and the charged lattice at the centre. The lattice is a catalyst: craftRemainder on the
         // item itself returns a plain lattice, the same mechanism a milk bucket uses.
-        var blockRecipeId = NeoECOPrototype.id("crafting/energized_crystal_block");
-        if (recipes.byKey(blockRecipeId).isEmpty()) {
-            helper.fail("energized crystal block recipe is missing: " + blockRecipeId);
+        var blockRecipeId = NeoECOPrototype.id("crafting/energized_crystal");
+        var blockRecipe = recipes.byKey(blockRecipeId);
+        if (blockRecipe.isEmpty()) {
+            helper.fail("energized crystal recipe is missing: " + blockRecipeId);
+            return;
+        }
+        var made = blockRecipe.get().value().getResultItem(helper.getLevel().registryAccess());
+        if (made.getCount() != 4 || made.getItem() != net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .get(ResourceLocation.fromNamespaceAndPath("neoecoae", "energized_crystal"))) {
+            helper.fail("the lattice recipe must yield four energized crystals, got " + made);
             return;
         }
         var chargedItem = ModRegistration.CHARGED_GREEN_CRYSTAL_MATRIX.get();
