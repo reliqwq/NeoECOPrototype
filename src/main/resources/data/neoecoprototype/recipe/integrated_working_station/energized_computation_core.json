@@ -3,8 +3,12 @@
   "energy": 66600,
   "inputItems": [
     {
-      "count": 3,
+      "count": 1,
       "item": "neoecoae:computation_system_l4"
+    },
+    {
+      "count": 1,
+      "item": "neoecoprototype:superconductive_interface"
     },
     {
       "count": 8,

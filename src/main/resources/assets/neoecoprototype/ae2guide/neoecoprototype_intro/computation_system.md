@@ -34,7 +34,7 @@ The **L1 Computation System** is the L1 version of eco's <ItemLink id="neoecoae:
 | Computation host | `cpu_threads` crafting threads (default **2**) |
 | Parallel core | **24** parallelism each |
 | Threading core | **2** crafting threads each |
-| Energized computation core | **+1,024** parallelism each, and **only in the one slot directly behind the controller** (a casing sits there otherwise) |
+| Energized computation core | **+512** parallelism each, and **only in the one slot directly behind the controller** (a casing sits there otherwise) |
 | Energized threading core | **+16** crafting threads each, and **only in the slot nearest the controller** |
 
 ## Parts

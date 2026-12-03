@@ -40,11 +40,11 @@ public enum SimplifyTier implements IECOTier {
      * The shell-mounted parallel member: it replaces a casing block, so only
      * {@link #getCPUAccelerators()} matters -- eco sums it over the parallel cores it finds in the
      * bounding box, and {@code getPooledParallelism()} is what {@code ECOCraftingCPU} and AE2's
-     * crafting service actually read, so the 1024 is work rather than a displayed number. Tier index
+     * crafting service actually read, so the 512 is work rather than a displayed number. Tier index
      * stays 0 so an L1 host accepts it; threads, cell bytes and storage stay at L1's because this
      * member is never a threading core or a drive.
      */
-    L1_PARALLEL_SWITCH(0, 1L << 20, 100_000L, 1L << 20, 1, 1, 1024, 1);
+    L1_PARALLEL_SWITCH(0, 1L << 20, 100_000L, 1L << 20, 1, 1, 512, 1);
 
     private final int tier;
     private final long storageTotalBytes;
