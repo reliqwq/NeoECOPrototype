@@ -9772,11 +9772,12 @@ public final class NeoECOPrototypeGameTests {
         helper.setBlock(second, ModRegistration.SUPERCONDUCTIVE_INTERFACE_BLOCK.get());
         var level = (net.minecraft.server.level.ServerLevel) helper.getLevel();
         var at = GlobalPos.of(level.dimension(), helper.absolutePos(first));
-        // 30 polls at 10 ticks each = 300 ticks, inside this test's 400-tick budget. The previous 60 polls
-        // needed 600 ticks to exhaust, so a slow run hit the test timeout before the poll could ever report
-        // its own failure - which is why the symptom was always "Didn't succeed or fail within 400 ticks"
-        // and never the assertion. The claim here is that AE2's number appears, not that it appears fast.
-        waitUntil(helper, 30,
+        // 39 polls at 10 ticks each = 390 ticks, the most that fits inside this test's 400-tick budget.
+        // The original 60 polls needed 600 ticks to exhaust, so a slow run hit the framework timeout
+        // before the poll could report its own failure. 30 (300 ticks) fixed that but still left a slow
+        // AE2 node creation reading edges=[] at the last poll, so use the full budget. The claim here is
+        // that AE2's number appears, not that it appears fast.
+        waitUntil(helper, 39,
                 () -> {
                     String status = WirelessLinks.status(level, ModRegistration.WIRELESS_LINKS, at);
                     return status.contains("edges=[") && status.contains(" 8/");

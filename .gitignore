@@ -131,3 +131,6 @@ __pycache__/
 # ImageGen scratch output (the failed 16x16 pixel-art probe)
 /vibe_images/
 .zcode/
+
+# 单日开发日志草稿（交接用，不进仓库；正式沉淀写在 docs/history 的专题文档里）
+/docs/history/dev-log-2026-12-02.md
