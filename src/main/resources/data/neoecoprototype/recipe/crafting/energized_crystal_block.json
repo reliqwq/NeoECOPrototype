@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": {
+      "item": "ae2:certus_quartz_dust"
+    },
+    "B": {
+      "item": "ae2:certus_quartz_crystal"
+    },
+    "C": {
+      "item": "neoecoprototype:charged_green_crystal_matrix"
+    }
+  },
+  "pattern": [
+    "ABA",
+    "BCB",
+    "ABA"
+  ],
+  "result": {
+    "count": 1,
+    "id": "neoecoae:energized_crystal_block"
+  }
+}

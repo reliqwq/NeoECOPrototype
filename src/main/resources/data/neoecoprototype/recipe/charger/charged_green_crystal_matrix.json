@@ -1,0 +1,10 @@
+{
+  "type": "ae2:charger",
+  "ingredient": {
+    "item": "neoecoprototype:simplify_green_crystal_matrix"
+  },
+  "result": {
+    "count": 1,
+    "id": "neoecoprototype:charged_green_crystal_matrix"
+  }
+}

@@ -92,6 +92,7 @@ import cn.dancingsnow.neoecoprototype.blockentity.storage.SimplifyStorageHostBlo
 import cn.dancingsnow.neoecoprototype.blockentity.storage.SimplifyStorageInterfaceBlockEntity;
 import cn.dancingsnow.neoecoprototype.blockentity.storage.SimplifyStorageVentBlockEntity;
 import cn.dancingsnow.neoecoprototype.blockentity.computation.SimplifyComputationDriveBlockEntity;
+import cn.dancingsnow.neoecoprototype.items.ChargedGreenCrystalMatrixItem;
 import cn.dancingsnow.neoecoprototype.items.CryotheumIceCreamItem;
 import cn.dancingsnow.neoecoprototype.items.DrinkableFoodItem;
 import cn.dancingsnow.neoecoprototype.items.PigmeeStorageMatrixHousingItem;
@@ -1111,6 +1112,11 @@ public class ModRegistration {
      public static final Supplier<Item> SIMPLIFY_GREEN_CRYSTAL_MATRIX =
              ITEMS.register("simplify_green_crystal_matrix",
                      () -> new Item(coloredItemName("simplify_green_crystal_matrix", NAME_THEME_GREEN)));
+     public static final Supplier<ChargedGreenCrystalMatrixItem> CHARGED_GREEN_CRYSTAL_MATRIX =
+             ITEMS.register("charged_green_crystal_matrix",
+                     () -> new ChargedGreenCrystalMatrixItem(
+                             coloredItemName("charged_green_crystal_matrix", NAME_THEME_CPU_DOLL)
+                                     .craftRemainder(SIMPLIFY_GREEN_CRYSTAL_MATRIX.get())));
 
      // ============================ Storage cells (L1) ============================
 

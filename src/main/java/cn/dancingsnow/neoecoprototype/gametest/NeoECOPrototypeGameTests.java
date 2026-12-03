@@ -1676,6 +1676,148 @@ public final class NeoECOPrototypeGameTests {
     }
 
     /**
+     * Two changes shipped together on 2026-12-03: the energized core now costs one C4 host plus one
+     * superconductive interface instead of three hosts, and the parallel member gives 512 rather than
+     * 1024. The charged lattice's charger recipe is also new - pin its presence so a typo in the recipe id
+     * cannot leave the item unobtainable while every other test stays green.
+     */
+    @GameTest(template = "empty", batch = "computation_core_recipe", timeoutTicks = 100)
+    public static void energizedCoreRecipeAndChargedLatticeAreRegistered(GameTestHelper helper) {
+        var recipes = helper.getLevel().getRecipeManager();
+        var coreId = NeoECOPrototype.id("integrated_working_station/energized_computation_core");
+        var core = recipes.byKey(coreId);
+        if (core.isEmpty()) {
+            helper.fail("energized computation core recipe is missing: " + coreId);
+            return;
+        }
+        var recipe = core.get().value();
+        if (!(recipe instanceof cn.dancingsnow.neoecoae.recipe.IntegratedWorkingStationRecipe station)) {
+            helper.fail("the core recipe is not an integrated working station recipe: " + core.get().id());
+            return;
+        }
+        var ids = new java.util.HashSet<ResourceLocation>();
+        for (var sized : station.inputItems()) {
+            for (var stack : sized.ingredient().getItems()) {
+                ids.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()));
+            }
+        }
+        if (!ids.contains(ResourceLocation.fromNamespaceAndPath("neoecoae", "computation_system_l4"))
+                || !ids.contains(NeoECOPrototype.id("superconductive_interface"))) {
+            helper.fail("the core recipe lost one of its two hosts: " + ids);
+            return;
+        }
+        if (SimplifyTier.L1_PARALLEL_SWITCH.getCPUAccelerators() != 512) {
+            helper.fail("the parallel member still reports "
+                    + SimplifyTier.L1_PARALLEL_SWITCH.getCPUAccelerators() + " instead of 512");
+            return;
+        }
+        var cardId = NeoECOPrototype.id(
+                "large_integrated_working_station/processor_assembly_workstation_card");
+        var card = recipes.byKey(cardId);
+        if (card.isEmpty() || !(card.get().value()
+                instanceof cn.dancingsnow.neoecoae.recipe.LargeIntegratedWorkingStationRecipe cardStation)) {
+            helper.fail("the workstation upgrade-card recipe is missing or not a large IWS recipe: " + cardId);
+            return;
+        }
+        var cardIds = new java.util.HashSet<ResourceLocation>();
+        for (var sized : cardStation.display().inputItems()) {
+            for (var stack : sized.ingredient().getItems()) {
+                cardIds.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()));
+            }
+        }
+        if (!cardIds.contains(NeoECOPrototype.id("ec9_processor_assembler"))
+                || cardIds.contains(NeoECOPrototype.id("simplify_stonecutting_assembler"))) {
+            helper.fail("the upgrade card must take the EC9 assembler, not the plain L1 one: " + cardIds);
+            return;
+        }
+
+        var chargeId = NeoECOPrototype.id("charger/charged_green_crystal_matrix");
+        if (recipes.byKey(chargeId).isEmpty()) {
+            helper.fail("no AE2 charger recipe can charge the green crystal lattice: " + chargeId);
+            return;
+        }
+
+        // Sneak-right-click discharges: one charged lattice is consumed and nothing is given back.
+        // ServerPlayerGameMode writes the stack returned by use() into the hand, so the guard reads
+        // the returned object rather than poking the mock player's inventory.
+        var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        player.setShiftKeyDown(true);
+        var charged = new ItemStack(ModRegistration.CHARGED_GREEN_CRYSTAL_MATRIX.get());
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, charged);
+        var writtenBack = charged.getItem().use(helper.getLevel(), player,
+                net.minecraft.world.InteractionHand.MAIN_HAND).getObject();
+        if (!writtenBack.isEmpty()) {
+            helper.fail("sneak-right-click should consume the charged lattice and return nothing, got "
+                    + writtenBack);
+            return;
+        }
+        // A stack in hand loses only the one that discharged; the rest stay charged.
+        var two = new ItemStack(ModRegistration.CHARGED_GREEN_CRYSTAL_MATRIX.get(), 2);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, two);
+        var bulk = two.getItem().use(helper.getLevel(), player,
+                net.minecraft.world.InteractionHand.MAIN_HAND).getObject();
+        if (bulk.getCount() != 1 || bulk.getItem() != ModRegistration.CHARGED_GREEN_CRYSTAL_MATRIX.get()) {
+            helper.fail("a two-stack should leave one charged lattice in hand, got " + bulk);
+            return;
+        }
+        // The energized crystal block is shaped ABA/BCB/ABA with dust at the corners, crystals on the
+        // edges and the charged lattice at the centre. The lattice is a catalyst: craftRemainder on the
+        // item itself returns a plain lattice, the same mechanism a milk bucket uses.
+        var blockRecipeId = NeoECOPrototype.id("crafting/energized_crystal_block");
+        if (recipes.byKey(blockRecipeId).isEmpty()) {
+            helper.fail("energized crystal block recipe is missing: " + blockRecipeId);
+            return;
+        }
+        var chargedItem = ModRegistration.CHARGED_GREEN_CRYSTAL_MATRIX.get();
+        if (!chargedItem.hasCraftingRemainingItem()
+                || chargedItem.getCraftingRemainingItem()
+                        != ModRegistration.SIMPLIFY_GREEN_CRYSTAL_MATRIX.get()) {
+            helper.fail("the charged lattice does not return a plain one as its crafting remainder");
+            return;
+        }
+        // The injury slider is in tenths: 0 never takes the direct-hurt branch, 10 always does.
+        var chance = NeoECOPrototypeServerConfig.DISCHARGE_INJURY_CHANCE;
+        var previous = chance.get();
+        var level = helper.getLevel();
+        try {
+            chance.set(0);
+            for (int draw = 0; draw < 16; draw++) {
+                if (cn.dancingsnow.neoecoprototype.items.ChargedGreenCrystalMatrixItem.injuredBranch(level)) {
+                    helper.fail("chance 0 must never take the direct-hurt branch");
+                    return;
+                }
+            }
+            chance.set(10);
+            for (int draw = 0; draw < 16; draw++) {
+                if (!cn.dancingsnow.neoecoprototype.items.ChargedGreenCrystalMatrixItem.injuredBranch(level)) {
+                    helper.fail("chance 10 must always take the direct-hurt branch");
+                    return;
+                }
+            }
+            // With ae2lt absent (its jars are .disabled in run-gametest/mods), force the bolt branch
+            // and fire a real discharge. Writing an NBT tag whose owner is not installed must be inert:
+            // the tag is a plain CompoundTag key, and no com.moakiee class is ever resolved.
+            chance.set(0);
+            var striker = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+            striker.setShiftKeyDown(true);
+            var boltCard = new ItemStack(ModRegistration.CHARGED_GREEN_CRYSTAL_MATRIX.get());
+            striker.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, boltCard);
+            boltCard.getItem().use(level, striker, net.minecraft.world.InteractionHand.MAIN_HAND);
+            var struck = level.getEntitiesOfClass(net.minecraft.world.entity.LightningBolt.class,
+                    net.minecraft.world.phys.AABB.ofSize(
+                            new net.minecraft.world.phys.Vec3(striker.getX(), striker.getY(), striker.getZ()),
+                            4.0, 4.0, 4.0));
+            if (struck.isEmpty()) {
+                helper.fail("chance 0 must summon a lightning bolt; none reached the player's position");
+                return;
+            }
+        } finally {
+            chance.set(previous);
+        }
+        helper.succeed();
+    }
+
+    /**
      * The matrix registration factory is advertised to script authors in docs/guides/kubejs.md, and until now it
      * had zero callers and zero runs. What is reachable from a gameTest is the pair of guards in front of
      * the registration step, so that is what this pins - including the guard that used to compare the
@@ -16313,7 +16455,7 @@ public final class NeoECOPrototypeGameTests {
         }
         var expectedInputs = new java.util.TreeMap<String, Integer>();
         expectedInputs.put("neoecoae:integrated_working_station_module_empty", 1);
-        expectedInputs.put("neoecoprototype:simplify_stonecutting_assembler", 8);
+        expectedInputs.put("neoecoprototype:ec9_processor_assembler", 8);
         expectedInputs.put("neoecoprototype:energized_computation_core", 1);
         expectedInputs.put("neoecoprototype:simplify_green_crystal_matrix", 32);
         var seenInputs = new java.util.TreeMap<String, Integer>();

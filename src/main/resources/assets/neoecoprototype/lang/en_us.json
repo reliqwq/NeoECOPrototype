@@ -99,6 +99,8 @@
   "item.neoecoprototype.simplify_source_storage_cell_4m": "ECO - L1 Source Storage Matrix 4M",
   "item.neoecoprototype.simplify_chemical_storage_cell_4m": "ECO - L1 Chemical Storage Matrix 4M",
   "item.neoecoprototype.simplify_green_crystal_matrix": "Green Crystal Matrix",
+  "tooltip.neoecoprototype.charged_green_crystal_matrix": "Charge on an AE2 Charger. Sneak-right-click to shatter it with lightning.",
+  "item.neoecoprototype.charged_green_crystal_matrix": "Charged Green Crystal Lattice",
   "item.neoecoprototype.beyond_storage_cell": "ECO - Beyond Dimensions Storage Matrix",
   "item.neoecoprototype.simplify_concrete_storage_matrix_housing": "ECO - L1 Concrete Storage Matrix Housing",
   "item.neoecoprototype.simplify_concrete_storage_cell": "ECO - L1 Infinite Concrete Storage Matrix",
