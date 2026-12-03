@@ -2069,119 +2069,165 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
                     .title(Component.translatable("itemGroup.neoecoprototype"))
                     .icon(() -> new ItemStack(SIMPLIFY_STORAGE_CONTROLLER_ITEM.get()))
                     .displayItems((params, output) -> {
+                        // --- Storage: hosts and drives --------------------------------------------
+
                         output.accept(SIMPLIFY_STORAGE_CONTROLLER_ITEM.get());
                         output.accept(SIMPLIFY_DRIVE_ITEM.get());
                         output.accept(EC1_ME_CHEST_ITEM.get());
                         output.accept(ENERGIZED_ME_CHEST_ITEM.get());
+                        // --- Storage: energy cells --------------------------------------------------
+
                         output.accept(SIMPLIFY_ENERGY_CELL_ITEM.get());
                         output.accept(ENERGIZED_ENERGY_CELL_16G_ITEM.get());
                         output.accept(ENERGIZED_ENERGY_CELL_512G_ITEM.get());
-                        // The wireless family is in the tab as of 2026-11-14 and still has no recipe: a
-                        // pack author can place a module and bind links in creative, while what a link should
-                        // cost a survival player stays open. Bringing the survival route back is this line
-                        // plus data/neoecoprototype/recipe/processor_assembler/wireless_link_card.json - that
-                        // recipe block is kept in _removed_sources/.
-                        output.accept(SUBSYSTEM_CHANNEL_MODULE_ITEM.get());
-                        // The whole tower stays registered for existing structures, but is withheld
-                        // from the tab while its modules and recipes are disabled.
-                        output.accept(L1_SIGNAL_BOOSTER_CARD.get());
-                        output.accept(WIRELESS_LINK_CARD.get());
-                        output.accept(WIRELESS_UNLINK_CARD.get());
+                        // --- Storage: casings and parts ---------------------------------------------
+
                         output.accept(SIMPLIFY_STORAGE_CASING_ITEM.get());
-                         output.accept(SIMPLIFY_GREEN_ALUMINUM_CASING_ITEM.get());
+                        output.accept(SIMPLIFY_GREEN_ALUMINUM_CASING_ITEM.get());
                         // The cryotheum ore family stays out of the tab: it generates nowhere by default
                         // and no recipe names one of its ids. The blocks stay registered so existing
                         // worlds keep them.
                         output.accept(SIMPLIFY_STORAGE_INTERFACE_ITEM.get());
                         output.accept(SIMPLIFY_STORAGE_NETWORK_INTERFACE_ITEM.get());
                         output.accept(SIMPLIFY_STORAGE_VENT_ITEM.get());
+                        // --- Storage: item cells ----------------------------------------------------
+
                         output.accept(SIMPLIFY_ITEM_CELL_1K.get());
-                         output.accept(SIMPLIFY_ITEM_CELL_16K.get());
-                         output.accept(SIMPLIFY_ITEM_CELL_64K.get());
-                         if (SIMPLIFY_SMALL_BULK_CELL != null) {
-                             output.accept(SIMPLIFY_SMALL_BULK_CELL.get());
-                             output.accept(SIMPLIFY_SMALL_BULK_CELL_EXPANDED.get());
-                             output.accept(SIMPLIFY_SMALL_BULK_EXPANSION_CARD.get());
-                             output.accept(SIMPLIFY_SMALL_BULK_STORAGE_MATRIX_HOUSING.get());
-                             output.accept(SIMPLIFY_SMALL_BULK_FLUID_STORAGE_MATRIX_HOUSING.get());
-                             output.accept(SIMPLIFY_SMALL_BULK_CHEMICAL_STORAGE_MATRIX_HOUSING.get());
-                             output.accept(SIMPLIFY_SMALL_BULK_FLUID_CELL.get());
-                             output.accept(SIMPLIFY_SMALL_BULK_FLUID_CELL_EXPANDED.get());
-                         }
-                         output.accept(FUMO_DOLL_RELIQWQ_ITEM.get());
-                         output.accept(FUMO_DOLL_YANG120_ITEM.get());
-                         output.accept(FUMO_DOLL_KOOOKI_ITEM.get());
-                         output.accept(FUMO_DOLL_TEDXENON_ITEM.get());
-                         output.accept(FUMO_DOLL_YANG120_CPU_ITEM.get());
-                         output.accept(FUMO_DOLL_YANG120_GIANT_ITEM.get());
-                         if (OPTIONAL_SMALL_BULK_CHEMICAL_CELL != null) {
-                             output.accept(OPTIONAL_SMALL_BULK_CHEMICAL_CELL.get());
-                             output.accept(OPTIONAL_SMALL_BULK_CHEMICAL_CELL_EXPANDED.get());
-                         }
-                         output.accept(SIMPLIFY_STORAGE_COMPONENT_1M.get());
-                         output.accept(SIMPLIFY_STORAGE_COMPONENT_4M.get());
-                         output.accept(SIMPLIFY_ITEM_CELL_1M.get());
-                         output.accept(SIMPLIFY_ITEM_CELL_4M.get());
+                        output.accept(SIMPLIFY_ITEM_CELL_16K.get());
+                        output.accept(SIMPLIFY_ITEM_CELL_64K.get());
+                        output.accept(SIMPLIFY_STORAGE_COMPONENT_1M.get());
+                        output.accept(SIMPLIFY_STORAGE_COMPONENT_4M.get());
+                        output.accept(SIMPLIFY_ITEM_CELL_1M.get());
+                        output.accept(SIMPLIFY_ITEM_CELL_4M.get());
+                        if (SIMPLIFY_SMALL_BULK_CELL != null) {
+                            output.accept(SIMPLIFY_SMALL_BULK_CELL.get());
+                            output.accept(SIMPLIFY_SMALL_BULK_CELL_EXPANDED.get());
+                            output.accept(SIMPLIFY_SMALL_BULK_EXPANSION_CARD.get());
+                            output.accept(SIMPLIFY_SMALL_BULK_STORAGE_MATRIX_HOUSING.get());
+                            output.accept(SIMPLIFY_SMALL_BULK_FLUID_STORAGE_MATRIX_HOUSING.get());
+                            output.accept(SIMPLIFY_SMALL_BULK_CHEMICAL_STORAGE_MATRIX_HOUSING.get());
+                            output.accept(SIMPLIFY_SMALL_BULK_FLUID_CELL.get());
+                            output.accept(SIMPLIFY_SMALL_BULK_FLUID_CELL_EXPANDED.get());
+                        }
+                        if (OPTIONAL_SMALL_BULK_CHEMICAL_CELL != null) {
+                            output.accept(OPTIONAL_SMALL_BULK_CHEMICAL_CELL.get());
+                            output.accept(OPTIONAL_SMALL_BULK_CHEMICAL_CELL_EXPANDED.get());
+                        }
+                        // --- Storage: fluid cells ---------------------------------------------------
+
                         output.accept(SIMPLIFY_FLUID_CELL_1K.get());
-                         output.accept(SIMPLIFY_FLUID_CELL_16K.get());
-                         output.accept(SIMPLIFY_FLUID_CELL_64K.get());
-                         output.accept(SIMPLIFY_FLUID_CELL_1M.get());
-                         output.accept(SIMPLIFY_FLUID_CELL_4M.get());
-                         if (OPTIONAL_CHEMICAL_CELL_1K != null) {
-                             output.accept(OPTIONAL_CHEMICAL_CELL_1K.get());
-                             output.accept(OPTIONAL_CHEMICAL_CELL_16K.get());
-                             output.accept(OPTIONAL_CHEMICAL_CELL_64K.get());
-                              output.accept(OPTIONAL_CHEMICAL_CELL_1M.get());
-                              output.accept(OPTIONAL_CHEMICAL_CELL_4M.get());
-                         }
-                         if (OPTIONAL_FE_CELL_1M != null) {
-                             output.accept(OPTIONAL_FE_CELL_1K.get());
-                             output.accept(OPTIONAL_FE_CELL_1M.get());
-                             output.accept(OPTIONAL_FE_CELL_4M.get());
-                             output.accept(OPTIONAL_FE_CELL_HOUSING.get());
-                         }
-                         if (OPTIONAL_SOURCE_CELL_1K != null) {
-                             output.accept(OPTIONAL_SOURCE_CELL_HOUSING.get());
-                             output.accept(OPTIONAL_SOURCE_CELL_1K.get());
-                             output.accept(OPTIONAL_SOURCE_CELL_16K.get());
-                             output.accept(OPTIONAL_SOURCE_CELL_64K.get());
-                             output.accept(OPTIONAL_SOURCE_CELL_1M.get());
-                             output.accept(OPTIONAL_SOURCE_CELL_4M.get());
-                             output.accept(OPTIONAL_SOURCE_GROWING_CELL.get());
-                         }
-                         if (OPTIONAL_BEYOND_STORAGE_CELL != null) {
-                              output.accept(OPTIONAL_BEYOND_STORAGE_CELL.get());
-                          }
-                          output.accept(SIMPLIFY_CHEMICAL_STORAGE_MATRIX_HOUSING.get());
-                         if (OPTIONAL_UNIVERSAL_CELL_1K != null) {
-                              output.accept(SIMPLIFY_UNIVERSAL_STORAGE_MATRIX_HOUSING.get());
-                              output.accept(OPTIONAL_UNIVERSAL_CELL_1K.get());
-                              output.accept(OPTIONAL_UNIVERSAL_CELL_1M.get());
-                          }
-                          if (OPTIONAL_QUANTUM_CELL_1K != null) {
-                              output.accept(SIMPLIFY_QUANTUM_STORAGE_MATRIX_HOUSING.get());
-                              output.accept(OPTIONAL_QUANTUM_CELL_1K.get());
-                              output.accept(OPTIONAL_QUANTUM_CELL_1M.get());
-                          }
-                          if (OPTIONAL_SPENT_WASTE_CELL_1M != null) {
-                              output.accept(SIMPLIFY_SPENT_NUCLEAR_WASTE_STORAGE_MATRIX_HOUSING.get());
-                              output.accept(OPTIONAL_SPENT_WASTE_CELL_1K.get());
-                              output.accept(OPTIONAL_SPENT_WASTE_CELL_1M.get());
-                          }
-                          if (OPTIONAL_COMPLEX_UNIVERSAL_CELL_1M != null) {
-                              output.accept(SIMPLIFY_COMPLEX_UNIVERSAL_STORAGE_MATRIX_HOUSING.get());
-                              output.accept(OPTIONAL_COMPLEX_UNIVERSAL_CELL_1K.get());
-                              output.accept(OPTIONAL_COMPLEX_UNIVERSAL_CELL_1M.get());
-                          }
-                          output.accept(SIMPLIFY_CONCRETE_STORAGE_MATRIX_HOUSING.get());
-                          output.accept(SIMPLIFY_CONCRETE_STORAGE_CELL.get());
-                          // Creative-only helpers: an endless everything-cell, and the pattern generator.
-                          // Neither has a survival recipe; they exist so testers can build a crafting
-                          // setup without hand-encoding hundreds of patterns.
-                          output.accept(ALL_ITEMS_CREATIVE_CELL.get());
-                          output.accept(PATTERN_GENERATOR.get());
-                          output.accept(SIMPLIFY_SINGULARITY_CELL.get());
-                          output.accept(SIMPLIFY_SKY_STONE_DUST_CELL.get());
+                        output.accept(SIMPLIFY_FLUID_CELL_16K.get());
+                        output.accept(SIMPLIFY_FLUID_CELL_64K.get());
+                        output.accept(SIMPLIFY_FLUID_CELL_1M.get());
+                        output.accept(SIMPLIFY_FLUID_CELL_4M.get());
+                        // --- Storage: chemical / FE / Source cells (optional) -----------------------
+
+                        if (OPTIONAL_CHEMICAL_CELL_1K != null) {
+                            output.accept(OPTIONAL_CHEMICAL_CELL_1K.get());
+                            output.accept(OPTIONAL_CHEMICAL_CELL_16K.get());
+                            output.accept(OPTIONAL_CHEMICAL_CELL_64K.get());
+                            output.accept(OPTIONAL_CHEMICAL_CELL_1M.get());
+                            output.accept(OPTIONAL_CHEMICAL_CELL_4M.get());
+                        }
+                        if (OPTIONAL_FE_CELL_1M != null) {
+                            output.accept(OPTIONAL_FE_CELL_1K.get());
+                            output.accept(OPTIONAL_FE_CELL_1M.get());
+                            output.accept(OPTIONAL_FE_CELL_4M.get());
+                            output.accept(OPTIONAL_FE_CELL_HOUSING.get());
+                        }
+                        if (OPTIONAL_SOURCE_CELL_1K != null) {
+                            output.accept(OPTIONAL_SOURCE_CELL_HOUSING.get());
+                            output.accept(OPTIONAL_SOURCE_CELL_1K.get());
+                            output.accept(OPTIONAL_SOURCE_CELL_16K.get());
+                            output.accept(OPTIONAL_SOURCE_CELL_64K.get());
+                            output.accept(OPTIONAL_SOURCE_CELL_1M.get());
+                            output.accept(OPTIONAL_SOURCE_CELL_4M.get());
+                            output.accept(OPTIONAL_SOURCE_GROWING_CELL.get());
+                        }
+                        if (OPTIONAL_BEYOND_STORAGE_CELL != null) {
+                            output.accept(OPTIONAL_BEYOND_STORAGE_CELL.get());
+                        }
+                        // --- Storage: matrix housings -----------------------------------------------
+
+                        output.accept(SIMPLIFY_CHEMICAL_STORAGE_MATRIX_HOUSING.get());
+                        output.accept(SIMPLIFY_ITEM_STORAGE_MATRIX_HOUSING.get());
+                        output.accept(PIGMEE_STORAGE_MATRIX_HOUSING.get());
+                        output.accept(PIGMEE_STORAGE_CELL.get());
+                        output.accept(SIMPLIFY_FLUID_STORAGE_MATRIX_HOUSING.get());
+                        if (OPTIONAL_UNIVERSAL_CELL_1K != null) {
+                            output.accept(SIMPLIFY_UNIVERSAL_STORAGE_MATRIX_HOUSING.get());
+                            output.accept(OPTIONAL_UNIVERSAL_CELL_1K.get());
+                            output.accept(OPTIONAL_UNIVERSAL_CELL_1M.get());
+                        }
+                        if (OPTIONAL_QUANTUM_CELL_1K != null) {
+                            output.accept(SIMPLIFY_QUANTUM_STORAGE_MATRIX_HOUSING.get());
+                            output.accept(OPTIONAL_QUANTUM_CELL_1K.get());
+                            output.accept(OPTIONAL_QUANTUM_CELL_1M.get());
+                        }
+                        if (OPTIONAL_SPENT_WASTE_CELL_1M != null) {
+                            output.accept(SIMPLIFY_SPENT_NUCLEAR_WASTE_STORAGE_MATRIX_HOUSING.get());
+                            output.accept(OPTIONAL_SPENT_WASTE_CELL_1K.get());
+                            output.accept(OPTIONAL_SPENT_WASTE_CELL_1M.get());
+                        }
+                        if (OPTIONAL_COMPLEX_UNIVERSAL_CELL_1M != null) {
+                            output.accept(SIMPLIFY_COMPLEX_UNIVERSAL_STORAGE_MATRIX_HOUSING.get());
+                            output.accept(OPTIONAL_COMPLEX_UNIVERSAL_CELL_1K.get());
+                            output.accept(OPTIONAL_COMPLEX_UNIVERSAL_CELL_1M.get());
+                        }
+                        output.accept(SIMPLIFY_CONCRETE_STORAGE_MATRIX_HOUSING.get());
+                        output.accept(SIMPLIFY_CONCRETE_STORAGE_CELL.get());
+                        // --- Storage: creative helpers and growing cells ----------------------------
+
+                        // Creative-only helpers: an endless everything-cell, and the pattern generator.
+                        // Neither has a survival recipe; they exist so testers can build a crafting
+                        // setup without hand-encoding hundreds of patterns.
+                        output.accept(ALL_ITEMS_CREATIVE_CELL.get());
+                        output.accept(PATTERN_GENERATOR.get());
+                        output.accept(SIMPLIFY_SINGULARITY_CELL.get());
+                        output.accept(SIMPLIFY_SKY_STONE_DUST_CELL.get());
+                        // --- Computation --------------------------------------------------------------
+
+                        output.accept(SIMPLIFY_COMPUTATION_SYSTEM_ITEM.get());
+                        output.accept(SIMPLIFY_COMPUTATION_DRIVE_ITEM.get());
+                        output.accept(SIMPLIFY_COMPUTATION_THREADING_CORE_ITEM.get());
+                        output.accept(ENERGIZED_COMPUTATION_THREADING_CORE_ITEM.get());
+                        output.accept(SIMPLIFY_COMPUTATION_PARALLEL_CORE_ITEM.get());
+                        output.accept(SIMPLIFY_COMPUTATION_COOLING_CONTROLLER_ITEM.get());
+                        output.accept(SIMPLIFY_COMPUTATION_TRANSMITTER_ITEM.get());
+                        output.accept(SIMPLIFY_COMPUTATION_INTERFACE_ITEM.get());
+                        output.accept(SIMPLIFY_COMPUTATION_NETWORK_INTERFACE_ITEM.get());
+                        output.accept(SIMPLIFY_COMPUTATION_CASING_ITEM.get());
+                        output.accept(SIMPLIFY_COMPUTATION_CELL_1M.get());
+                        output.accept(ENERGIZED_COMPUTATION_CELL_4M.get());
+                        output.accept(ENERGIZED_COMPUTATION_CORE_ITEM.get());
+                        // --- Crafting -----------------------------------------------------------------
+
+                        output.accept(SIMPLIFY_CRAFTING_SYSTEM_ITEM.get());
+                        output.accept(SIMPLIFY_STONECUTTING_ASSEMBLER_ITEM.get());
+                        output.accept(EC9_ASSEMBLER_ITEM.get());
+                        output.accept(SIMPLIFY_PATTERN_PROVIDER_ITEM.get());
+                        output.accept(SIMPLIFY_CRAFTING_PATTERN_BUS_ITEM.get());
+                        output.accept(SIMPLIFY_CRAFTING_WORKER_ITEM.get());
+                        output.accept(SIMPLIFY_CRAFTING_PARALLEL_CORE_ITEM.get());
+                        output.accept(SIMPLIFY_CRAFTING_VENT_ITEM.get());
+                        output.accept(SIMPLIFY_CRAFTING_INTERFACE_ITEM.get());
+                        output.accept(SIMPLIFY_CRAFTING_NETWORK_INTERFACE_ITEM.get());
+                        output.accept(SIMPLIFY_CRAFTING_CASING_ITEM.get());
+                        output.accept(SIMPLIFY_FLUID_INPUT_HATCH_ITEM.get());
+                        output.accept(SIMPLIFY_FLUID_OUTPUT_HATCH_ITEM.get());
+                        // --- Interfaces and parts -----------------------------------------------------
+
+                        output.accept(SIMPLIFY_POWERED_ME_INTERFACE_ITEM.get());
+                        output.accept(POWERED_INTERFACE_PART.get());
+                        output.accept(SUPERCONDUCTIVE_INTERFACE_ITEM.get());
+                        output.accept(SUPERCONDUCTIVE_INTERFACE_PART.get());
+                        output.accept(CABLE_PATTERN_PROVIDER_PART.get());
+                        // --- Crystal lattices ---------------------------------------------------------
+
+                        output.accept(SIMPLIFY_GREEN_CRYSTAL_MATRIX.get());
+                        output.accept(CHARGED_GREEN_CRYSTAL_MATRIX.get());
+                        // --- Upgrade cards and migration drives --------------------------------------
+
                         output.accept(SIMPLIFY_STRUCTURE_EXPANSION_CARD.get());
                         output.accept(AE2_PATTERN_PROVIDER_TO_L1_CARD.get());
                         output.accept(AE2_INTERFACE_TO_L1_POWERED_CARD.get());
@@ -2203,26 +2249,50 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
                         output.accept(MIGRATION_DRIVE_6_9.get());
                         output.accept(MIGRATION_DRIVE_CREATIVE.get());
                         output.accept(MIGRATION_DRIVE_EMPTY.get());
-                         output.accept(SIMPLIFY_GREEN_CRYSTAL_MATRIX.get());
-                         output.accept(SIMPLIFY_ITEM_STORAGE_MATRIX_HOUSING.get());
-                         output.accept(PIGMEE_STORAGE_MATRIX_HOUSING.get());
-                         output.accept(PIGMEE_STORAGE_CELL.get());
-                         output.accept(SIMPLIFY_FLUID_STORAGE_MATRIX_HOUSING.get());
-                        output.accept(SIMPLIFY_COMPUTATION_SYSTEM_ITEM.get());
-                        output.accept(SIMPLIFY_COMPUTATION_DRIVE_ITEM.get());
-                        output.accept(SIMPLIFY_COMPUTATION_THREADING_CORE_ITEM.get());
-                        output.accept(ENERGIZED_COMPUTATION_THREADING_CORE_ITEM.get());
-                        output.accept(SIMPLIFY_COMPUTATION_PARALLEL_CORE_ITEM.get());
-                        output.accept(SIMPLIFY_COMPUTATION_COOLING_CONTROLLER_ITEM.get());
-                        output.accept(SIMPLIFY_COMPUTATION_TRANSMITTER_ITEM.get());
-                        output.accept(SIMPLIFY_COMPUTATION_INTERFACE_ITEM.get());
-                         output.accept(SIMPLIFY_COMPUTATION_NETWORK_INTERFACE_ITEM.get());
-                        output.accept(SIMPLIFY_COMPUTATION_CASING_ITEM.get());
-                        output.accept(SIMPLIFY_COMPUTATION_CELL_1M.get());
-                        output.accept(ENERGIZED_COMPUTATION_CELL_4M.get());
-                         output.accept(SIMPLIFY_CRAFTING_SYSTEM_ITEM.get());
-                         output.accept(SIMPLIFY_STONECUTTING_ASSEMBLER_ITEM.get());
-                        output.accept(EC9_ASSEMBLER_ITEM.get());
+                        // --- Wireless and channel modules -------------------------------------------
+
+                        // The wireless family is in the tab as of 2026-11-14 and still has no recipe: a
+                        // pack author can place a module and bind links in creative, while what a link should
+                        // cost a survival player stays open. Bringing the survival route back is this line
+                        // plus data/neoecoprototype/recipe/processor_assembler/wireless_link_card.json - that
+                        // recipe block is kept in _removed_sources/.
+                        output.accept(SUBSYSTEM_CHANNEL_MODULE_ITEM.get());
+                        // The whole tower stays registered for existing structures, but is withheld
+                        // from the tab while its modules and recipes are disabled.
+                        output.accept(L1_SIGNAL_BOOSTER_CARD.get());
+                        output.accept(WIRELESS_LINK_CARD.get());
+                        output.accept(WIRELESS_UNLINK_CARD.get());
+                        // --- Fumo dolls ---------------------------------------------------------------
+
+                        output.accept(FUMO_DOLL_RELIQWQ_ITEM.get());
+                        output.accept(FUMO_DOLL_YANG120_ITEM.get());
+                        output.accept(FUMO_DOLL_KOOOKI_ITEM.get());
+                        output.accept(FUMO_DOLL_TEDXENON_ITEM.get());
+                        output.accept(FUMO_DOLL_YANG120_CPU_ITEM.get());
+                        output.accept(FUMO_DOLL_YANG120_GIANT_ITEM.get());
+                        // --- Food ----------------------------------------------------------------------
+
+                        output.accept(CRYOTHEUM_ICE_CREAM.get());
+                        // The dessert's two world forms: the block it pours into and the bucket that places
+                        // it. Both are obtainable on their own, since the block drops itself and the bucket
+                        // is what the crafting loop between four bottles and one bucket needs.
+                        output.accept(CRYOTHEUM_ICE_CREAM_BLOCK_ITEM.get());
+                        output.accept(CRYOTHEUM_ICE_CREAM_BUCKET.get());
+                        // --- Grette family (meteorite's own crystal) ----------------------------------
+
+                        output.accept(GRETTE_CRYSTAL.get());
+                        output.accept(GRETTE_CRYSTAL_DUST.get());
+                        output.accept(GRETTE_CRYSTAL_BLOCK_ITEM.get());
+                        output.accept(SMALL_GRETTE_BUD_ITEM.get());
+                        output.accept(MEDIUM_GRETTE_BUD_ITEM.get());
+                        output.accept(LARGE_GRETTE_BUD_ITEM.get());
+                        output.accept(GRETTE_CLUSTER_ITEM.get());
+                        output.accept(FLAWLESS_BUDDING_GRETTE_ITEM.get());
+                        output.accept(FLAWED_BUDDING_GRETTE_ITEM.get());
+                        output.accept(CHIPPED_BUDDING_GRETTE_ITEM.get());
+                        output.accept(DAMAGED_BUDDING_GRETTE_ITEM.get());
+                        // --- Withheld families (registrations stay, tab entries do not) --------------
+
                         // The music family is registered but withheld: the Data Energistics half it feeds
                         // is unfinished, so the recorder, the jukebox and the blank disc have no tab entry
                         // and no survival recipe this release, and each carries the red not-implemented
@@ -2237,46 +2307,10 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
                         // four items out of the tab is the whole hiding - registrations, models, the
                         // dissociation table and the suite all stay, so a world that already has one still
                         // loads and still runs.
-                         output.accept(SIMPLIFY_PATTERN_PROVIDER_ITEM.get());
-                          output.accept(SIMPLIFY_POWERED_ME_INTERFACE_ITEM.get());
-                          output.accept(POWERED_INTERFACE_PART.get());
-                          output.accept(SUPERCONDUCTIVE_INTERFACE_ITEM.get());
-                          output.accept(SUPERCONDUCTIVE_INTERFACE_PART.get());
-                          output.accept(CABLE_PATTERN_PROVIDER_PART.get());
-                          output.accept(ENERGIZED_COMPUTATION_CORE_ITEM.get());
-                         output.accept(SIMPLIFY_CRAFTING_PATTERN_BUS_ITEM.get());
-                         output.accept(SIMPLIFY_CRAFTING_WORKER_ITEM.get());
-                         output.accept(SIMPLIFY_CRAFTING_PARALLEL_CORE_ITEM.get());
-                         output.accept(SIMPLIFY_CRAFTING_VENT_ITEM.get());
-                         output.accept(SIMPLIFY_CRAFTING_INTERFACE_ITEM.get());
-                          output.accept(SIMPLIFY_CRAFTING_NETWORK_INTERFACE_ITEM.get());
-                         output.accept(SIMPLIFY_CRAFTING_CASING_ITEM.get());
-                         output.accept(SIMPLIFY_FLUID_INPUT_HATCH_ITEM.get());
-                         output.accept(SIMPLIFY_FLUID_OUTPUT_HATCH_ITEM.get());
-                         // The Trinity family is registered but withheld for this release: its four recipes are
-                         // out of the jar and it stays out of JEI. Keeping the four items out of the tab is the
-                         // player-facing half - registrations, models, loot tables, the structure definition and
-                         // the trinity_room suite all stay, so a world that already has one still loads and runs.
-                        output.accept(CRYOTHEUM_ICE_CREAM.get());
-                        // The dessert's two world forms: the block it pours into and the bucket that places
-                        // it. Both are obtainable on their own, since the block drops itself and the bucket
-                        // is what the crafting loop between four bottles and one bucket needs.
-                        output.accept(CRYOTHEUM_ICE_CREAM_BLOCK_ITEM.get());
-                        output.accept(CRYOTHEUM_ICE_CREAM_BUCKET.get());
-                        // The grette family became visible on 2026-11-09, once its textures stopped moving.
-                        // All eleven in one run so the chain reads in order: the two products, the block they
-                        // build up, the buds and cluster, then the four conditions of budding rock.
-                        output.accept(GRETTE_CRYSTAL.get());
-                        output.accept(GRETTE_CRYSTAL_DUST.get());
-                        output.accept(GRETTE_CRYSTAL_BLOCK_ITEM.get());
-                        output.accept(SMALL_GRETTE_BUD_ITEM.get());
-                        output.accept(MEDIUM_GRETTE_BUD_ITEM.get());
-                        output.accept(LARGE_GRETTE_BUD_ITEM.get());
-                        output.accept(GRETTE_CLUSTER_ITEM.get());
-                        output.accept(FLAWLESS_BUDDING_GRETTE_ITEM.get());
-                        output.accept(FLAWED_BUDDING_GRETTE_ITEM.get());
-                        output.accept(CHIPPED_BUDDING_GRETTE_ITEM.get());
-                        output.accept(DAMAGED_BUDDING_GRETTE_ITEM.get());
+                        // The Trinity family is registered but withheld for this release: its four recipes are
+                        // out of the jar and it stays out of JEI. Keeping the four items out of the tab is the
+                        // player-facing half - registrations, models, loot tables, the structure definition and
+                        // the trinity_room suite all stay, so a world that already has one still loads and runs.
                     })
                     .build());
 
