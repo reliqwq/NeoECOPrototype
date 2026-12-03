@@ -1395,7 +1395,7 @@ public final class NeoECOPrototypeGameTests {
      * against the constants in {@code ModRegistration}, because an assertion that reads the same literals it
      * is auditing cannot notice them moving, and "same rung as cooked chicken" is the claim the file makes.
      *
-     * <p>Also pinned: drinking it hands the glass bottle back, and it is drunk rather than eaten. The first is
+     * <p>Also pinned: eating it hands the glass bottle back, and it is eaten rather than drunk. The first is
      * the half a player would otherwise call a bug - a container that vanishes on use is a slow leak in a
      * stock, and nobody reads {@code usingConvertsTo} in a data file. The second is arm animation and sound,
      * both of which follow {@code ItemStack#getUseAnimation()}, whose default for a FOOD item is EAT - so it
@@ -1439,19 +1439,20 @@ public final class NeoECOPrototypeGameTests {
                     + "), so the container is consumed with the food");
             return;
         }
-        // Drunk, not eaten - and asserted against two vanilla references rather than against our own class,
+        // Eaten, not drunk - asserted against two vanilla references rather than against our own class,
         // because Item#getUseAnimation answers EAT for anything with a FOOD component unless the item class
-        // overrides it, and LivingEntity picks the drink sound off that same value. If chicken ever stops
-        // being EAT or the honey bottle stops being DRINK, this comparison has lost its meaning and says so.
+        // overrides it, and LivingEntity picks the eat/drink sound off that same value. The ice cream used to
+        // override this to DRINK (honey-bottle style); that is gone, so it now sits on cooked chicken's rung.
+        // The honey bottle stays DRINK as the control that the comparison still has meaning.
         var animation = stack.getUseAnimation();
         var chickenAnimation = new ItemStack(net.minecraft.world.item.Items.COOKED_CHICKEN).getUseAnimation();
         var honeyAnimation = new ItemStack(net.minecraft.world.item.Items.HONEY_BOTTLE).getUseAnimation();
-        if (animation != net.minecraft.world.item.UseAnim.DRINK
+        if (animation != net.minecraft.world.item.UseAnim.EAT
                 || chickenAnimation != net.minecraft.world.item.UseAnim.EAT
                 || honeyAnimation != net.minecraft.world.item.UseAnim.DRINK) {
-            helper.fail("the ice cream is not drunk the way a honey bottle is: iceCream=" + animation
+            helper.fail("the ice cream is not eaten the way cooked chicken is: iceCream=" + animation
                     + " chicken=" + chickenAnimation + " honeyBottle=" + honeyAnimation
-                    + " - expected DRINK / EAT / DRINK");
+                    + " - expected EAT / EAT / DRINK");
             return;
         }
 
@@ -1467,11 +1468,11 @@ public final class NeoECOPrototypeGameTests {
                 new ItemStack(ModRegistration.CRYOTHEUM_ICE_CREAM.get()),
                 (net.minecraft.world.level.Level) helper.getLevel(), eater);
         var granted = eater.getEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE);
-        NeoECOPrototype.LOGGER.info("ice cream drink: fire resistance = {} ticks, amplifier = {}",
+        NeoECOPrototype.LOGGER.info("ice cream eaten: fire resistance = {} ticks, amplifier = {}",
                 granted == null ? "none" : granted.getDuration(),
                 granted == null ? "none" : granted.getAmplifier());
         if (granted == null || granted.getDuration() != 4800 || granted.getAmplifier() != 0) {
-            helper.fail("drinking the ice cream gave "
+            helper.fail("eating the ice cream gave "
                     + (granted == null ? "no fire resistance at all"
                     : granted.getDuration() + " ticks at amplifier " + granted.getAmplifier())
                     + ", expected 4800 ticks (4 minutes) at amplifier 0");
@@ -1485,10 +1486,10 @@ public final class NeoECOPrototypeGameTests {
         // against our constant restated. 80 ticks is four seconds, and it must stay under that line.
         var frozen = eater.getTicksFrozen();
         var required = eater.getTicksRequiredToFreeze();
-        NeoECOPrototype.LOGGER.info("ice cream drink: freeze ticks={} required={} percent={}",
+        NeoECOPrototype.LOGGER.info("ice cream eaten: freeze ticks={} required={} percent={}",
                 frozen, required, String.format(java.util.Locale.ROOT, "%.2f", (double) frozen / required));
         if (frozen != cn.dancingsnow.neoecoprototype.items.CryotheumIceCreamItem.FREEZE_TICKS) {
-            helper.fail("drinking the ice cream left the drinker at " + frozen + " freeze ticks, expected "
+            helper.fail("eating the ice cream left the eater at " + frozen + " freeze ticks, expected "
                     + cn.dancingsnow.neoecoprototype.items.CryotheumIceCreamItem.FREEZE_TICKS
                     + " (4 seconds of powder-snow frost)");
             return;

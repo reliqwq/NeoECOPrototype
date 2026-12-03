@@ -94,7 +94,6 @@ import cn.dancingsnow.neoecoprototype.blockentity.storage.SimplifyStorageVentBlo
 import cn.dancingsnow.neoecoprototype.blockentity.computation.SimplifyComputationDriveBlockEntity;
 import cn.dancingsnow.neoecoprototype.items.ChargedGreenCrystalMatrixItem;
 import cn.dancingsnow.neoecoprototype.items.CryotheumIceCreamItem;
-import cn.dancingsnow.neoecoprototype.items.DrinkableFoodItem;
 import cn.dancingsnow.neoecoprototype.items.PigmeeStorageMatrixHousingItem;
 import cn.dancingsnow.neoecoprototype.items.SimplifyComputationCellItem;
 import cn.dancingsnow.neoecoprototype.items.SimplifyConcreteStorageCellItem;
@@ -502,8 +501,9 @@ public class ModRegistration {
             () -> new Item(new Item.Properties()));
     /**
      * The mod's first food: a glass jar of cryotheum ice cream, thrown together shapelessly from a glass
-     * bottle, sugar, eco's cryotheum powder and a snowball. It is {@link DrinkableFoodItem drunk, not
-     * eaten}, and drinking it hands the bottle back ({@code usingConvertsTo}), so the container is not a
+     * bottle, sugar, eco's cryotheum powder and a snowball. It is eaten, not drunk (it used to override the
+     * use animation to DRINK honey-bottle style, until 2026-12-03), and eating it hands the bottle back
+     * ({@code usingConvertsTo}), so the container is not a
      * slow leak in a player's stock. It sits at cooked chicken's rung on purpose - the guard compares it
      * against vanilla's own number rather than against this line. The icon is
      * {@code item/cryotheum_ice_cream.png}, TedXenon's flat redraw of 2026-11-18; it replaced a layered jar

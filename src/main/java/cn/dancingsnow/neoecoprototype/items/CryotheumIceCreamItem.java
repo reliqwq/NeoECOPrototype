@@ -1,11 +1,12 @@
 package cn.dancingsnow.neoecoprototype.items;
 
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * The dessert, and the only thing it does beyond the FOOD component: it leaves frost on the drinker.
+ * The dessert, and the only thing it does beyond the FOOD component: it leaves frost on the eater.
  *
  * <p>The cold is deliberately not a mob effect. {@code MobEffects} carries 39 entries on 1.21.1 and none of
  * them is a freezing (counted, not recalled), because powder snow's cold lives on the entity instead -
@@ -19,7 +20,7 @@ import net.minecraft.world.level.Level;
  * somebody is not standing in snow, and a second bottle adding onto the first would be a stacking rule
  * nobody asked for.</p>
  */
-public final class CryotheumIceCreamItem extends DrinkableFoodItem {
+public final class CryotheumIceCreamItem extends Item {
     /** Four seconds at 20 ticks per second, against the 140 ticks vanilla needs to start hurting. */
     public static final int FREEZE_TICKS = 80;
 
