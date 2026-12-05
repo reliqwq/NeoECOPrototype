@@ -7614,6 +7614,21 @@ public final class NeoECOPrototypeGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "empty", batch = "provider_conversion_lightning", required = false,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void lightningUpgradePreservesL1ProviderData(GameTestHelper helper) {
+        if (!ModList.get().isLoaded("ae2lt")) {
+            helper.succeed();
+            return;
+        }
+        String problem = AddonProviderConversionTestProbe.checkLightningOverloadedPatternProvider(helper);
+        if (problem != null) {
+            helper.fail(problem);
+            return;
+        }
+        helper.succeed();
+    }
+
     /**
      * The energized core is sold as "exactly one, directly behind the host". The geometry enforces it by
      * allotting a single cell, so nothing has to be counted afterwards. These tests each build the

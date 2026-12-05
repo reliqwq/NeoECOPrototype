@@ -30,6 +30,10 @@ Upgrades.add(AEItems.CRAFTING_CARD.asItem(), myBlockItem, 1, group);
 
 ⚠️ 坑点：第四个参数是分组键。如果不传（或传 null），你的机器会显示在别人机器的 Tooltip 里。只有逻辑真正支持的卡才去注册。
 
+第三方升级卡可能根本不读 AE2 的 `Upgrades` 表。AE2 Lightning Tech 的 `OverloadedPatternProviderUpgradeItem` 写死了一个 4 项 block id 白名单（`ae2:pattern_provider`、`extendedae:ex_pattern_provider`、`advanced_ae:small_adv_pattern_provider`、`advanced_ae:adv_pattern_provider`），再加一个 `instanceof PatternContainer` 判据。我们的 L1 供应器继承 `PatternProviderBlockEntity`，而 `PatternProviderLogicHost extends PatternContainer`，所以类型这关本来就过，只差 id 不在表里——右键下去静默 PASS，玩家会以为升级卡坏了。
+
+解法是 `@Pseudo` Mixin 注入它的 `supportsSource(ResourceLocation)` RETURN，放行 `neoecoprototype:simplify_pattern_provider`。`@Pseudo` 是必须的：闪电科技是可选依赖，没装它的环境里目标类不存在，Mixin 会静默跳过而不是崩启动。升级本身仍由 ae2lt 的 `replaceBlockEntity` 完成：旧 BE `saveWithFullMetadata` → 换块 → 新 BE `loadWithComponents`，样板、优先级、推出方向按 NBT 平移；目标 `OverloadedPatternProviderBlockEntity` 也继承同一个 AE2 父类，所以布局兼容。Mixin 只扩白名单，不碰替换过程。
+
 ## 4. 被动发电竞争
 
 AE2 网络通常只选择一个被动发电源。如果被设置为 suppressed，getRate() 必须返回 0。这是运行时选择，不代表机器坏了。

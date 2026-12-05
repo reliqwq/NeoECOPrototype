@@ -162,6 +162,24 @@ public final class AddonProviderConversionTestProbe {
         return checkPatternProviderUpgrade(helper, ADVANCED_PATTERN_UPGRADE, "Advanced AE");
     }
 
+    /**
+     * ae2lt's card checks a hard-coded block-id whitelist, so our L1 provider used to be invisible to it.
+     * The upgrade must now replace the block with ae2lt's own BE and keep the encoded patterns, priority
+     * and push direction - the same assertions as the other two upgrade cards.
+     */
+    public static String checkLightningOverloadedPatternProvider(GameTestHelper helper) {
+        String problem = checkPatternProviderUpgrade(helper,
+                id("ae2lt", "overloaded_pattern_provider_upgrade"), "AE2 Lightning Tech");
+        if (problem != null) return problem;
+        BlockEntity after = helper.getLevel().getBlockEntity(helper.absolutePos(new BlockPos(2, 2, 2)));
+        if (after == null || !"com.moakiee.ae2lt.blockentity.OverloadedPatternProviderBlockEntity"
+                .equals(after.getClass().getName())) {
+            return "lightning upgrade created the wrong block entity: "
+                    + (after == null ? "null" : after.getClass().getName());
+        }
+        return null;
+    }
+
     private static String checkPatternProviderUpgrade(GameTestHelper helper, ResourceLocation upgradeId,
                                                       String label) {
         var level = helper.getLevel();
