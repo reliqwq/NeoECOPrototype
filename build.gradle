@@ -282,7 +282,12 @@ dependencies {
 // level: NEBlockEntity and ECOComputationDriveBlockEntity descriptors unchanged. Compile, JUnit and 355/355
 // GameTests green against it. The one GameTest that went red was our own stale assertion (chest terminal
 // used to expose the whole grid); it now asserts the terminal reads only its own cell.
-    implementation files("neoecobeta/neoecoae-21.3.1-beta2.jar")
+    implementation files("neoecobeta/neoecoae-21.3.1-beta4.jar")
+    // computatio is jarjar'd inside the eco jar (META-INF/jarjar/), so javac cannot see it there.
+    // beta4 moved ExactAmount out of eco's own facade into this library's api package; our
+    // infinite-cell handlers implement ExactAmountSource and need the type on the compile classpath.
+    compileOnly files("libs/computatio-0.1.4.jar")
+    testImplementation files("libs/computatio-0.1.4.jar")
     // MegaCells 4.11.0 is the supported optional integration version.
     implementation files("libs/megacells-4.11.0.jar")
     // Dev-runtime only: keep them off the compile classpath but on the runtime classpath.
