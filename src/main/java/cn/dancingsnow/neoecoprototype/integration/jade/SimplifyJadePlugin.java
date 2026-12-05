@@ -5,10 +5,15 @@ import cn.dancingsnow.neoecoprototype.block.storage.SimplifyDriveBlock;
 import cn.dancingsnow.neoecoprototype.block.storage.SimplifyStorageControllerBlock;
 import cn.dancingsnow.neoecoprototype.block.computation.SimplifyComputationDriveBlock;
 import cn.dancingsnow.neoecoprototype.block.crafting.SimplifyCraftingSystemBlock;
+import cn.dancingsnow.neoecoprototype.block.crafting.SimplifyPoweredMEInterfaceBlock;
+import cn.dancingsnow.neoecoprototype.block.crafting.SimplifySuperconductiveInterfaceBlock;
 import cn.dancingsnow.neoecoprototype.blockentity.computation.SimplifyComputationDriveBlockEntity;
 import cn.dancingsnow.neoecoprototype.blockentity.crafting.SimplifyCraftingSystemBlockEntity;
+import cn.dancingsnow.neoecoprototype.blockentity.crafting.SimplifyPoweredMEInterfaceBlockEntity;
+import cn.dancingsnow.neoecoprototype.blockentity.crafting.SimplifySuperconductiveInterfaceBlockEntity;
 import cn.dancingsnow.neoecoprototype.blockentity.storage.SimplifyDriveBlockEntity;
 import cn.dancingsnow.neoecoprototype.blockentity.storage.SimplifyStorageHostBlockEntity;
+import cn.dancingsnow.neoecoprototype.integration.jade.provider.InterfaceControllerNetworkProvider;
 import cn.dancingsnow.neoecoprototype.integration.jade.provider.SimplifyComputationDriveProvider;
 import cn.dancingsnow.neoecoprototype.integration.jade.provider.SimplifyCraftingHostProvider;
 import cn.dancingsnow.neoecoprototype.integration.jade.provider.SimplifyDriveProvider;
@@ -39,6 +44,10 @@ public class SimplifyJadePlugin implements IWailaPlugin {
         registration.registerBlockDataProvider(
                 SimplifyCraftingHostProvider.INSTANCE, SimplifyCraftingSystemBlockEntity.class);
         registration.registerBlockDataProvider(WirelessLinkProvider.INSTANCE, net.minecraft.world.level.block.entity.BlockEntity.class);
+        registration.registerBlockDataProvider(InterfaceControllerNetworkProvider.INSTANCE,
+                SimplifyPoweredMEInterfaceBlockEntity.class);
+        registration.registerBlockDataProvider(InterfaceControllerNetworkProvider.INSTANCE,
+                SimplifySuperconductiveInterfaceBlockEntity.class);
     }
 
     @Override
@@ -50,5 +59,9 @@ public class SimplifyJadePlugin implements IWailaPlugin {
         registration.registerBlockComponent(
                 SimplifyCraftingHostProvider.INSTANCE, SimplifyCraftingSystemBlock.class);
         registration.registerBlockComponent(WirelessLinkProvider.INSTANCE, net.minecraft.world.level.block.Block.class);
+        registration.registerBlockComponent(InterfaceControllerNetworkProvider.INSTANCE,
+                SimplifyPoweredMEInterfaceBlock.class);
+        registration.registerBlockComponent(InterfaceControllerNetworkProvider.INSTANCE,
+                SimplifySuperconductiveInterfaceBlock.class);
     }
 }
