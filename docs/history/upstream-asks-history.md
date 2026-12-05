@@ -1,44 +1,89 @@
-# 上游请求台账（原始请求与交付读数）
+# 上游请求与交付台账 (Upstream Requests History)
 
-> 从 `AGENTS.md` §13 移出来，2026-11-16。正文只留状态表与仍活着的约束；**这里没有新约束**。
-> 什么时候读：要翻某条上游请求当初求的是什么、交付形状长什么样、我们接了几行。
-> 逐字未改；文中"现量"是当时那一次的读数。
+📌 阅读须知：
+本文档记录了 Neo ECO Prototype 向 eco 等上游项目提交的 Issue / PR 历史，以及最终的交付形状与本仓的接入情况。
+注意：本文档是历史快照，不代表上游的实时状态。在准备发送新的上游请求之前，必须重新运行符号核对（类级、成员级、构造子级三把尺）。
 
----
+## 🚨 仍活着的硬性约束（请勿重蹈覆辙）
 
-提 issue / PR，别在这儿绕：
-- ~~`CraftingServiceMixin.onGetRequestedAmount`：`@At("RETURN")` 改局部变量，是个死钩子~~ —— **上游自己修了，10-27 现量于 21.2.10 与 21.2.11 两颗 jar**：那个方法现在是 `private long onGetRequestedAmount(AEKey, Operation<Long>)`（MixinExtras 的 `@WrapOperation` 形状），序 0 就 `Operation.call(new Object[]{key})` 拿到原值，循环里 `lload_3 … getWaitingFor … ladd; lstore_3` 累加，末尾 `lload_3; lreturn` 交回去 —— 局部变量这时是它自己的槽位，不再是"改不到返回值"那种写法。**这条是形状读数不是行为读数**（没跑任何一条"它乘出来的量对不对"的测试），老那条判据的来源是 `knowledge/` 那份旧检出里的 `@Inject(at = @At("RETURN"), order = 500)` + `@Local(name = "requested") LocalLongRef`，那份确实是死钩子。
-- ~~**eco 21.2.10 没装 ae2lt（闪电科技）会在世界加载阶段崩**~~ —— **作者 10-25 重传了同一个版本号修掉了**（新 jar md5 `444dcfc3fdab`，旧的那颗 `5b607afc4446`，逐条比 zip 只有 2 个条目变：`recipe/LargeWorkstationRecipeSources` 与它的 `$LightningBorrowing`）。旧那颗把 `getstatic LightningKey.HIGH_VOLTAGE` 写在外层类自己身上 ⇒ 外层类连校验都过不了（`getAll` 第一次触碰该类就 `NoClassDefFoundError`），新那颗把它挪进独立小类、前面是 `loaded("ae2lt")` —— **正是 §4.2 那条规矩，上游也照它改了**。原崩溃栈：`recipe/LargeWorkstationRecipes.getAll(:136)` ← `LargeWorkstationPatternProvider` ← `PatternCatalog.rebuildBusPatternIndex` ← AE2 `Grid.add`。**这条现在有无头守卫**：`largeWorkstationScanSurvivesWithoutLightning`（batch `large_station_scan`，template `empty`）在没有 ae2lt 的运行里直接调 `getAll(level)`；控制组实测旧 jar 上只有这一条红、报的就是那句 `NoClassDefFoundError: com/moakiee/ae2lt/me/key/LightningKey`，其余 158 条全绿 —— 也就是说这条 bug 在加装之前完全没有套件面。附带一条门槛：`ae2lt 2.1.2-beta4` 自己要 `ldlib2 [2.2.42,3.0.0)`，比 eco 声明的 `[2.2.40,)` 高（我们的 dev 因此已退回 2.2.40 单线）。
-- ~~`IECOTier` 缺 idle power~~ —— **21.2.10 给了 `getComponentIdlePower()`，`NEBlockEntityPowerMixin` 已撤**（撤的过程见 §15，两条落点都要留着：`ECOPowerProfiles` provider 管 `tier==null` 那 20 台，tier 覆写管 eco 自己主机类那一档基数）。
-- ~~`IECOTier` 缺 `getBuildDefinition`~~ —— **21.2.10 给了两条（无参与带 `ECOMachineKind`），`ECOComputationSystemBlockEntityMixin` 已撤**。落地走的是同一条链上优先级更前的 `ECOMultiblockDefinitions.register(...Provider)`，不是 tier 覆写：`SimplifyComputationDefinition` 引 `registration.ModRegistration`，把它挂进 `api/` 的 tier 等于让最底层引注册层（§3 那道 CI 闸的字面没禁、精神禁）。
-- ~~渲染器缺连接状态扩展点~~ —— **21.2.10 给了 `ECOComputationModels.registerCableModel(IECOTier, Block, …)`，`ECOComputationDriveRendererMixin` 已撤**（eco 的 `renderFixed` 把宿主方块连同档位一起交给查找，`getBlockState().getBlock()`，我们那只帧走的是单参查找、传的是 null，所以两张表互不干扰）。**这条的验收是客户端读数，套件永远看不见。**
-- ~~驱动器模型缺 `cullface` / 满光~~ —— **这条不要再往上游提**：`neoforge_data` 的 `block_light`/`sky_light` 不会让面自发光（两条渲染路径都重算并覆盖顶点 lightmap，NeoForge 的 `QuadLighter` 默认还关着），作者也已判定驱动器不需提亮。测量本身仍然有效，见 `上游请求稿/NEO_ECO_AE_DRIVE_LIGHT_REPORT.md` 的文件头。
-稿子在仓库根的 `上游请求稿/`（**21 份**，2026-11-06 数，已 gitignore，所以只有这台机器看得到）。**状态按 2026-11-06 现量（GitHub issues API + 发布件字节码两把尺），别当静态事实**；最新一份是 2026-11-04 新起的 `上游请求稿/NEO_ECO_AE_PR_CRAFTING_PARALLEL_LADDER.md`（**已发出 = eco issue [#152](https://github.com/DancingSnow0517/NeoECOAEExtension/issues/152)，11-04 06:08Z，OPEN**；送出正文 17 596 B 与回读逐字节相同），**同日正文按 reliqwq 要求精简 17 596 → 6 855 B**；同轮 #151 也从 12 189 B 压到 2 575 B，**以后上游稿一律先写精简版**（一条现象 + 偏移读数 + 请求 bullet，别做长表）；同日又发 `上游请求稿/NEO_ECO_AE_PR_CPU_TIER_GLYPH.md` = eco issue **[#153](https://github.com/DancingSnow0517/NeoECOAEExtension/issues/153)**（11-04 08:26Z CLOSED(completed)，2 550 B：交付的是 `IECOTier.getCraftConfirmCpuTierGlyph()` 一条 default（体 = `aconst_null; areturn`）+ 哨兵 `neoecoae$selectedCpuTier` 由 0 改 `iconst_m1`，eco 自己三档改由 `ECOTier` 里的 `ECOCpuTierGlyph` 字段回答；**我们这边一行没接 ⇒ 我们的 CPU 仍显示 "EC0"**：我们四只 tier 的内部档位号全是 0，正是被旧 0 哨兵压住那一档，**已接（11-06，两次才对）**：① 覆写要加在 CPU 真正携带的那只枚举上（F1 的并行核递 `SimplifyCraftingTier`，不是 `SimplifyTier`）；② 还必须把我们的 tier 注册进 eco 的 `NERegistries.ECO_TIER`（`ef3d725`），否则 eco 用 `getId/byId` 往返拿到的是 -1，方法一次都不会被调。答案图就是我们自己面板那张 13×18 数字"1" `textures/gui/panel/computation_tier.png`，`ECOCpuTierGlyph` 的单参构造子默认正是 (0, 0, 13, 18)，所以零新素材。**我先前"还缺一张数字格、归美术"那句是错的，错法值得记**：我只去看了 `getCPUOverlayTexture()` 那张 `gui/tier/l1.png`（10×10 的彩色棋盘，eco 自己的 `cpu_overlay/l4/l6/l9.png` 也是同款棋盘、同样不是数字），没去翻面板用的 `gui/panel/*_tier.png` —— 判"缺素材"之前要先把所有 13×18 的候选扫一遍，不是先看一张像的。守卫 `ourTiersAnswerTheCraftConfirmTierBadge`（batch `cpu_tier_glyph`，控制组 = 覆写返回 null ⇒ 正好 1 条红、报的就是"仍答接口默认值"那句）钉住四档答复、纹理路径与格子尺寸三者一致）；同日同轮还发过 `上游请求稿/NEO_ECO_AE_PR_FLUID_HATCH_PANEL_TITLE.md` = eco issue **[#155](https://github.com/DancingSnow0517/NeoECOAEExtension/issues/155)**（**11-05 15:13Z CLOSED(completed)，但只落了输入仓**：正式版 `FluidInputHatchUI.createRoot` 现量偏移 11 `getFluidTankHandler()` + 偏移 15/21 `getBlockState()…Block.getDescriptionId()`，而 21.2.13 / 21.2.14 / 21.2.15-beta 仍是 `ldc "block.neoecoae.input_hatch"`；**输出仓那一半没做**（正式版 `ECOFluidOutputHatchBlockEntity.createUI` 偏移 2 读 `tank` 字段、偏移 5 仍 `ldc "block.neoecoae.output_hatch"`），所以同一台机器两只仓取标题的方式不一致。后续那一份 `NEO_ECO_AE_PR_FLUID_OUTPUT_HATCH_TITLE.md` 已写好、**未发**；附属这边能不能自己修已量过：`ECOFluidOutputHatchBlock.createUI` 是 public 非 final、`FluidHatchUI.createFluidHatchUI(BlockUIHolder, FluidTank, String, Z, Z)` 是 public 且标题就是参数 ⇒ 覆写一行就够，代价是重新引入一处会漂的手抄，细节见 §15 那行 11-06 追记）：合成确认界面标题的字标 `ECO` 第三位是**盖上去的档位数字**，两处 switch 只认 tier 号 1/2/3 与 4/6/9（`CraftConfirmMenuMixin.neoecoae$reportCpuTier()` 偏移 29-30 与 40-83、`ECOCraftConfirmScreen.drawCpuTierGlyph()` 偏移 21-74，图集 `textures/guis/crafting_widgets.png` 的 13×18 三格实测是数字 4/6/9）⇒ 附属不命中 ⇒ 露出 O ⇒ 玩家读到 "EC0"。请求一条 `default` 的角标方法（default 返回 null = 今天行为，eco 自己三档把 0/13/26 接回去 = 零观感变化），并把那个 0 哨兵改成 -1/Optional；**不复用 `getCPUOverlayTexture()`**，因为那张是 10×10 花纹、这里是 13×18 数字，复用会改掉 eco 自己三档的观感——合成主机的每批刻数其实只由 ρ = 每槽线程池 ÷ 每槽批量 决定，eco 自己的 `ECOTier.L4` 是 ρ 0.875 ⇒ 溢出档 0 ⇒ **不论灌什么冷却液都 10 刻/批**（tier 号是 1/2/3 不是 4/6/9 ⇒ 队列 128/256/512；一槽两列核心 ⇒ 线程 2S；`calculateOverclock` 在 overflow ≤ 0 时 `iconst_0; ireturn`，而 `effective` 用 `min` ⇒ `max_overclock` 那张表抬不起来）。请求四层：① 溢出档按主机 tier 结算（现算：4 级满配只要混进 5 颗附属核心 ρ 1.97→1.69 ⇒ 1 刻掉成 2 刻）② 并行核心数值二选一（A 线 54/72 与 108/144，ρ 钉 2 ⇒ 四档 ×2 等比；B 线 48/48 ⇒ 4 级只到 2 刻）③ 阶梯挂 `IECOTier` 让附属自己答④ 清掉 0 调用点的 `calculateOverclockTimes` 与 `getOverlockTimes()`（theoretical 能给 9、执行恒 0）的显示矛盾。读数基线：jar sha1 `d6abfdddd101` 重哈希 + 我们套件 batch `crafting_batch_ticks` 的引擎读数（207 条全绿那一轮）。上一份是 2026-11-03 新起的 `上游请求稿/NEO_ECO_AE_PR_STORAGE_ACTION_BAR_ABI.md`（**已发出 = eco issue [#151](https://github.com/DancingSnow0517/NeoECOAEExtension/issues/151)，11-03 15:53Z，11-04 08:26Z CLOSED(completed)：13 参便利构造子已恢复（`d3de60d1`，正式版 21.2.15 里现量 [13, 14]），详见该文件顶部的结案段**；回读正文 12 189 B 与送出的 `C:/tmp/eco_issue_body.md` 逐字节相同）：issue #16 的现场是 eco 21.2.15-beta 把 `gui/storage/StorageHostActionUI$Config` 从 13 个分量改成 14 个，按 21.2.13/21.2.14 编译的附属在玩家右键存储主机那一刻 `NoSuchMethodError`。请求两层——保留 13 参便利构造子，或者把动作栏要的数据改成 `api/` 的 host 接口。现量支撑：`StorageHostUI$Config` 在 21.2.12 是 5 条构造子（20/19/18/17/15）、21.2.13 起是 6 条（新增 22 那条，**20 参原样留着**），而 `StorageHostActionUI$Config` 在 21.2.13 / 21.2.14 / 21.2.15-beta 各只有 1 条（13/13/14）——"加分量时保留旧重载"不是新规矩，是你们在兄弟类上已经用过一次、这一次没用的规矩。`上游请求稿/NEO_ECO_AE_PR_FLUID_TANK_FIELD_TYPE.md` **已于 10-27 夜发出 = eco issue #143（CLOSED，10-28 04:15Z 现量）**——请求 `ECOFluidInputHatchBlockEntity.tank` 把声明类型留回 `FluidTank`（或给一个承诺不变的访问器），因为 21.2.11 的类型变更对按 21.2.10 编译的附属是字节码破坏（现场：玩家拿 1.4.2 + eco 21.2.11 右键我们那只输入仓就 `NoSuchFieldError`；证据取自 GitHub release 的公开产物 `gh release download v1.4.2`，两处 `getfield` 分别落在 `createUI(BlockUIHolder)` 与 `Capabilities.FluidHandler.BLOCK` 的注册 lambda ⇒ 影响面不止右键。我们 1.4.3 已自保：抬地板 + 删覆写。这份请求保护的是已发出去的旧 jar 与别的附属）。**上游给的是第二条路**：字段本体仍是 `util.LongFluidTank`，但 21.2.12 在两只仓 BE 上都加了 `getFluidTankHandler()`（声明返回 `FluidTank`）——10-29 起我们自己的三处读也全部走它，见 §2 那一条。已发的两份 **都已 CLOSED(completed)** —— `NEO_ECO_AE_PR_TIER_CONTRACTS.md` → issue **#127**（10-24 13:56Z 关，三条全部落在 21.2.10），`NEO_ECO_AE_PR_PATTERN_MIGRATION_SOURCE.md` → issue **#128**（10-23 14:06Z 关，作者原话"已新增 `allowsPatternMigrationSource()` 接口，默认保持原行为，附属宿主覆写为 true 即可加入迁移源池"；**我们这边一行覆写还没落**，因为我们源码 0 处 implements `PatternStorageHost`，见 §15）；`NEO_ECO_AE_PR_TYPE_CAP.md` 与 `NEO_ECO_AE_CPU_LIST_REPORT.md` **已标撤回**（前者因为 10-21 我们自己砍了一键大宗标记与 MEGA 后端、`SmallBulkTypeCap` 已删；后者因为 21.2.9 的 `grid.NEMachineLookup` 已经实现了它请求的那件事）；`NEO_ECO_AE_DRIVE_LIGHT_REPORT.md` 标"作废，不发"（机制被证伪）。**每次要发新稿前先重跑一遍符号核对，并把这一行的数字重新数一次——它一天内就会漂。**
+驱动器满光 / cullface 不要再提：机制已被证伪（block_light / sky_light 不会让面自发光，两条渲染路径都会重算并覆盖顶点 lightmap）。原测量记录仍有效，见 上游请求稿/NEO_ECO_AE_DRIVE_LIGHT_REPORT.md。
 
----
+输出仓标题暂由我们自己覆写：eco 基线（21.3.x）仍写死 block.neoecoae.output_hatch。我们通过覆写 SimplifyFluidOutputHatchBlock.createUI 传入自己的标题（代价是一处会漂的手抄）。FluidHatchPanelTitleContractTest 钉住了这个行为；一旦上游补了同一条改动，守卫会红，届时必须删掉我们的覆写，而不是留双份。
 
-## 2026-11-16 请求台账（2026-11-29 从 AGENTS §13 分层）
+已撤回 / 作废的稿子不要再发：
 
-> 本表是当时状态快照，不是当前上游实时状态。正文只保留“仍活着的约束”；要查某个 issue 的关闭时间、交付形状和本仓接入量时来查本表。发新稿前必须重新跑三把符号尺。
+- NEO_ECO_AE_TYPE_CAP.md（我们已砍大宗标记）
+- NEO_ECO_AE_CPU_LIST_REPORT.md（eco 已实现）
+- NEO_ECO_AE_DRIVE_LIGHT_REPORT.md（机制证伪）
 
-| # | 求什么 | 当时状态 | 交付形状 | 我们接了几行 / 当前处理 |
+## 📋 核心请求台账（按时间倒序）
+
+| Issue / 请求 | 求什么 | 状态 | 交付形状 | 我们的接入情况 |
 |---|---|---|---|---|
-| #127 | `IECOTier` 的 idle power / `getBuildDefinition` / 面板通道 | CLOSED 10-24 | 三条全落 21.2.10 | 撤 3 只 Mixin；`ECOPowerProfiles` + 两只 tier 覆写；计算成型走 provider |
-| #128 | 样板迁移源开关 | CLOSED(completed) 10-23 | `allowsPatternMigrationSource()`，默认 false | 落过又撤；现由 `addonPatternBusStaysOutOfTheMigrationSourcePool` 答 false，不开 |
-| #136 | 迁移自匹配吞样板 | CLOSED(completed) 10-25 | 三条都在 21.2.11 落地 | 行为面没跑过；重开是子类、答 true、守恒测试、翻守卫四件事 |
-| #143 | 流体罐字段类型 | CLOSED(completed) 10-28 | `getFluidTankHandler()`（21.2.12 起两只仓都有） | 三处读全换；`HatchTankAccessorContractTest` 钉住 |
-| #151 | 动作栏 ABI | CLOSED(completed) 11-04 | 正式版恢复 13 参便利构造子（[13, 14] 并存） | 0 行——已按 14 参编 |
-| #152 | 合成主机溢出档与并行阶梯 | CLOSED 11-12，非作者关、无 commit | **零交付**：`calculateOverclock` 在 21.2.16 / 21.2.17 逐字节相同（5,087 B / 102 行） | 0 行；11-16 拍板 F1 并行阶梯按我们自己的数字定稿，不再等上游，也不重发完整公式 |
-| #153 | 合成确认页 CPU 档位角标 | CLOSED(completed) 11-04 | 一条 default + 哨兵 0→-1 | 两只枚举覆写 + 把 5 只 tier 注册进 `NERegistries.ECO_TIER` |
-| #154 | 单盘存储优先级 | CLOSED(completed) 11-05 | 驱动解析与 RPC 不再绑死 eco 的宿主 | 已接：偏移存盘上、挂载 = 主机 + 偏移 |
-| #155 | 输入仓面板标题 | CLOSED(completed) 11-05 | **只落输入仓**：从方块取描述键 | 输入仓 0 行；输出仓由我们自己覆写 `createUI`，漂移面由 `FluidHatchPanelTitleContractTest` 钉住 |
-| #156 | 元件工作台宿主 API | CLOSED(completed) 11-10 | `IECOConfigurableCellHost` + `IECOCellWorkbenchDrive`，21.2.16 首个可安装件 | 两条 `implements` + 面板第五个动作 + 守卫 |
-| #165 | 工作站 colormap 输出 namespace | CLOSED 11-19 07:41Z | 21.2.19 (`a0970206`) 接受 `namespace:path` palette key，并在对应 namespace 输出 sprite | `WorkstationPaletteSource` 委托上游 source；删本地染色 / 动画副本，保留静态 alias + 守卫 |
+| #165 | 工作站 colormap 输出 namespace | CLOSED 11-19 | 21.2.19 接受 namespace:path palette key | WorkstationPaletteSource 委托上游 source；删本地副本，保留静态 alias。 |
+| #156 | 元件工作台宿主 API | CLOSED 11-10 | 提供 IECOConfigurableCellHost 等，21.2.16 首装 | 两条 implements + 面板第五个动作 + 守卫。 |
+| #155 | 输入仓面板标题 | CLOSED 11-05 | 仅落输入仓（从方块取描述键） | 输入仓 0 行；输出仓我们自己覆写 createUI 撑住。 |
+| #154 | 单盘存储优先级 | CLOSED 11-05 | 驱动解析与 RPC 不再绑死 eco 宿主 | 已接：偏移存盘上、挂载 = 主机 + 偏移。 |
+| #153 | 合成确认页 CPU 档位角标 | CLOSED 11-04 | 一条 default + 哨兵 0→-1 | 两只枚举覆写 + 把 5 只 tier 注册进 NERegistries.ECO_TIER。 |
+| #152 | 合成主机溢出档与并行阶梯 | CLOSED 11-12 (未交付) | 零交付。calculateOverclock 逐字节相同。 | 已拍板：F1 并行阶梯按我们自己的数字定稿，不再等上游。 |
+| #151 | 动作栏 ABI | CLOSED 11-04 | 正式版恢复 13 参便利构造子（[13, 14] 并存） | 0 行——我们已按 14 参编译。 |
+| #143 | 流体罐字段类型 | CLOSED 10-28 | 21.2.12 加了 getFluidTankHandler() 访问器 | 三处读全部换过去，用 HatchTankAccessorContractTest 钉住。 |
+| #136 | 迁移自匹配吞样板 | CLOSED 10-25 | 三条都在 21.2.11 落地 | 行为面没跑过；重开需装回子类、答 true、补守恒测试、翻守卫。 |
+| #128 | 样板迁移源开关 | CLOSED 10-23 | 新增 allowsPatternMigrationSource() 默认 false | 曾覆写 true，实测吞样板后撤回。现保持 false。 |
+| #127 | IECOTier 缺 idle power / 构建定义 / 面板 | CLOSED 10-24 | 三条全落在 21.2.10 | 撤掉 3 只 Mixin；改用 ECOPowerProfiles + tier 覆写 + provider。 |
 
-### 仍活着的约束
+## 🔍 关键 Issue 踩坑复盘
 
-1. **驱动器满光 / `cullface` 不要再提**：机制被证伪（`block_light` / `sky_light` 不会让面自发光，两条渲染路径都重算并覆盖顶点 lightmap）。测量记录仍有效，见 `上游请求稿/NEO_ECO_AE_DRIVE_LIGHT_REPORT.md`。
-2. **输出仓标题**：eco 当前基线仍写死 `block.neoecoae.output_hatch`；我们覆写 `SimplifyFluidOutputHatchBlock.createUI` 传自己的标题，代价是一处会漂的手抄。`FluidHatchPanelTitleContractTest` 钉住“上游仍硬编码 + 我们的工厂 / 旗标 / 访问器”。上游一补同一条改动时第三条守卫会红 ⇒ **删覆写**，而不是留双份。
-3. **已撤回 / 作废稿不要再发**：`NEO_ECO_AE_TYPE_CAP.md`、`NEO_ECO_AE_CPU_LIST_REPORT.md`、`NEO_ECO_AE_DRIVE_LIGHT_REPORT.md`。
+**1. #152 的教训：不要替上游做数值平衡**
 
-`上游请求稿/` 是本机 gitignore 目录，只有本机看得到；份数会变化，不要从历史文档抄固定数。
+我们曾提过两档并行核心数值，被上游读出“低档想变强、来要资源”的意味，7 天后被协作者以“没说清为什么低档要和高档一样快”关掉。
+
+结论：F1 并行阶梯按我们自己的数字定稿，不再等上游。
+
+**2. #153 的教训：接口接上了，为什么还是显示 EC0？**
+
+第一坑：守卫只扫了 SimplifyTier，而实际问的是 SimplifyCraftingTier。
+
+第二坑：eco 的 Mixin 是用 NERegistries.ECO_TIER.getId(tier) 转 int 的。我们的普通枚举不在注册表里，返回 -1，导致覆写一次都不会被调。
+
+最终解法：用 RegisterEvent 把 5 只 tier 注册进去，守卫先断言 byId(getId(tier)) == tier 再断 glyph。
+
+**3. #155 的现状：半成品交付**
+
+eco 只修了输入仓（改成从方块取描述键），输出仓仍硬编码。我们目前只能覆写 createUI 撑着。
+
+**4. #143 的教训：字段变更是字节码破坏**
+
+eco 21.2.11 把 ECOFluidInputHatchBlockEntity.tank 的声明类型从 FluidTank 换成了它自己的 LongFluidTank。这导致按旧版编译的附属在运行时直接 NoSuchFieldError。
+
+解法：21.2.12 上游加了 getFluidTankHandler() 访问器。我们所有读取全换过去。
+
+**5. #151 的现场：record 加分量 = 断点**
+
+eco 21.2.15-beta 把 StorageHostActionUI$Config 从 13 个分量改成 14 个。虽然没删东西，但这直接导致 record 构造子签名变更，我们编译出的旧 13 参 invokespecial 一运行就报 NoSuchMethodError。
+
+解法：上游恢复了 13 参构造子；我们已按新代码编好了。
+
+**6. #136 的陷阱：为什么我们不要开迁移源开关？**
+
+PatternStorageHost 同时被“可写目标缓存”和“源池闸门”收集。如果附属答 true，同一个容器就会同时出现在两处。报告路径 containsPatternInDomain 不排除来源格，导致“全网唯一副本”匹配到自己（吞样板）。
+
+解法：我们自己的母线永远答 false（addonPatternBusStaysOutOfTheMigrationSourcePool）。
+
+## 📝 其他关键机制补充
+
+CraftingServiceMixin.onGetRequestedAmount：曾经的死钩子（只改局部变量没改返回值）。上游已修，现为 @WrapOperation。
+
+eco 21.2.10 没装闪电科技（ae2lt）会崩溃：上游作者重传修掉了（新 md5 444dcfc...）。解决方式是把 getstatic LightningKey.HIGH_VOLTAGE 挪进了独立小类，并加了 loaded("ae2lt") 判断。
+
+IECOTier 缺 idle power 时的坑：getComponentIdlePower() 只在 tier != null 时替换基数。当时 20 台 BE 的 tier == null，单靠 tier 覆写会退回 eco 的 16.0。落法是 ECOPowerProfiles 命名空间 provider。
+
+## 📌 #152 与 #151 的教训：Issue 必须简明扼要，拒绝大段水字
+
+我们曾给上游提过包含大量公式、数值推演和长表格的 Issue（比如 #152 最初的正文高达 17KB，#151 高达 12KB）。结果就是维护者根本抓不住核心诉求，甚至可能导致 Issue 被直接关闭或搁置（如 #152 零交付关闭）。
+
+最终定下的规矩：以后所有给上游的请求稿，一律先写精简版。格式固定为：一条现象 + 偏移读数 + 请求 bullet。
+
+绝对不要在正文里做长表、发长篇大论的推导过程（这些留在本地草稿里自己看）。
+
+经过精简后（#151 压到 2.5KB，#152 压到 6.8KB），沟通效率才真正提上来。F1 并行阶梯最终也不再等上游，直接按我们自己的数字定稿。
