@@ -21,7 +21,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 RECIPE_DIR = Path("src/main/resources/data/neoecoprototype/recipe")
-OUT = Path("docs/配方总览.md")
+OUT = Path("docs/guides/配方总览.md")
 OUR_LANG = Path("src/main/resources/assets/neoecoprototype/lang")
 GRADLE = Path("build.gradle")
 MC_CLIENT_GLOB = str(Path.home() / ".gradle/caches/neoformruntime/artifacts/minecraft_*_client.jar")
@@ -38,6 +38,16 @@ ZH_VANILLA = {
     "cooked_porkchop": "熟猪排", "sand": "沙子", "gravel": "砂砾", "piston": "活塞",
     "redstone_block": "红石块", "iron_ingot": "铁锭", "glowstone_dust": "荧石粉",
     "dried_kelp": "干海带", "brown_mushroom": "棕色蘑菇", "diamond": "钻石", "water": "水",
+    "white_wool": "白色羊毛",
+}
+
+# Facts the recipe JSON cannot express, keyed by the recipe file's path relative to RECIPE_DIR.
+# They survive regeneration because they live here, not in hand-edited output.
+ROW_EXTRA = {
+    "simplify_crafting_storage_4m.json": "也可右键升级",
+}
+MATS_SUFFIX = {
+    "crafting/energized_crystal.json": "（退还普通绿晶晶格）",
 }
 
 TYPE_LABEL = {
@@ -54,6 +64,7 @@ TYPE_LABEL = {
     "data_energistics:data_reassembler": "数据重组器（数据能源）",
     "mekanism:metallurgic_infusing": "冶金注魔（Mekanism）",
     "ars_nouveau:enchanting_apparatus": "附魔 apparatus（新生魔艺）",
+    "ae2:charger": "AE2 充能台",
 }
 
 NOTES = {
@@ -291,7 +302,12 @@ def render(d):
             out = "（无产物）"
     elif t == "neoecoprototype:processor_assembler":
         mats = " + ".join(ing(i) for i in d.get("ingredients", []))
-        out = qty(d.get("result"))
+        if "result" in d:
+            out = qty(d["result"])
+        elif "fluid_result" in d:
+            out = "%s（只出流体）" % ing(d["fluid_result"])
+        else:
+            out = "（无产物）"
     elif t == "ae2:inscriber":
         slots = d.get("ingredients", {})
         mats = " + ".join("%s = %s" % (slot, ing(slots[slot]))
@@ -317,6 +333,9 @@ def render(d):
     elif t == "ars_nouveau:enchanting_apparatus":
         mats = "%s + 底座 " % ing(d.get("reagent")) + " + ".join(ing(i) for i in d.get("pedestalItems", []))
         out = qty(d.get("result"))
+    elif t == "ae2:charger":
+        mats = "%s（AE2 充能台）" % ing(d.get("ingredient"))
+        out = qty(d.get("result"))
     else:
         mats = json.dumps(d, ensure_ascii=False)
         out = "?"
@@ -331,8 +350,12 @@ def main():
         files += 1
         data = json.loads(path.read_text(encoding="utf-8"))
         out, mats, extra, cond = render(data)
-        rows[data.get("type", "?")].append((out, mats, extra, cond,
-                                            path.relative_to(RECIPE_DIR).as_posix()))
+        rel = path.relative_to(RECIPE_DIR).as_posix()
+        if rel in MATS_SUFFIX:
+            mats += MATS_SUFFIX[rel]
+        if rel in ROW_EXTRA:
+            extra = (extra + "，" if extra else "") + ROW_EXTRA[rel]
+        rows[data.get("type", "?")].append((out, mats, extra, cond, rel))
     assert sum(len(v) for v in rows.values()) == files
 
     order = list(TYPE_LABEL) + [t for t in rows if t not in TYPE_LABEL]
@@ -347,8 +370,9 @@ def main():
          "- 用 `/` 分隔的一项是可替换槽位。",
          "- `条件` 一列只写额外需要的 mod；空着表示只依赖 AE2 + eco，装了就会出。",
          "- `文件` 一列就是配方 JSON 在数据包里的路径，改数值改那里。", "",
-         "不在这一份清单里的两件事：处理器装配室还能从 AE2 压印器配方**派生**出部分处理器配方（派生规则见 "
-         "`docs/processor-assembler-recipes.md`）；KubeJS 与整合包自己在运行时增删的配方也不在这里，这里只数数据包文件。", ""]
+         "不在这一份清单里的两件事：**L1-EC9 处理器装配室**还能从 AE2 压印器配方**派生**出部分处理器配方"
+         "（派生规则见 `docs/guides/processor-assembler-recipes.md`，L1 装配室不跑派生）；"
+         "KubeJS 与整合包自己在运行时增删的配方也不在这里，这里只数数据包文件。", ""]
     if len(withheld) == 3:
         L.append("音乐那一族（录制机 / AE 唱片机 / 数据唱片）从 1.4.9 起整族对玩家隐藏，三条配方文件已出包，"
                  "所以不在这 %d 条里。" % files)

@@ -1,22 +1,33 @@
-# 发布与平台设置
+# 发布与平台设置 (Publishing & Platform Settings)
 
-这份从 README 移出来，因为它是作者的操作清单，不是玩家要读的内容。
+📌 适用对象：本模组的维护者与发版人员。
+发版前请严格对照本清单执行，确保发布产物的完整性与平台元数据的正确性。
 
-## 一次发布要带什么
+## 1. 发布物料清单 (Release Checklist)
 
-- 模组 JAR；
-- 对应的源码版本（tag 或 commit）；
-- 构建时所依据的依赖版本，即 `README.md` 环境表里那一组；
-- 本仓库的许可与 `THIRD_PARTY_NOTICES.md`。
+每次发布，必须包含以下四项：
 
-JAR 不打包任何依赖。eco、AE2、GuideME、LowDragLib2 与可选的 MegaCells、Mekanism、Applied Mekanistics 都要由玩家自己安装，交付时把版本卡一起给出，别只给一个 JAR。
+□ 模组 JAR 文件（严禁将任何依赖 JAR 打包进本模组）。
+□ 源码版本（对应的 Git Tag 或 Commit Hash）。
+□ 依赖版本声明：在发布页附上与 README.md 环境表一致的硬依赖版本（eco、AE2、GuideME、LDLib2）及可选依赖版本。请直接给出版本号，不要只扔一个 JAR。
+□ 开源合规文件：确保 LICENSE 和 THIRD_PARTY_NOTICES.md 已包含在源码仓库中。
 
-## 平台环境标签
+## 2. 平台元数据设置 (Platform Metadata)
 
-本模组两端必需。CurseForge 上项目页与每个上传文件都要设成 `Client: Required`、`Server: Required`。
+本模组属于双端必装（客户端与服务端都必须安装）。
 
-这组标签是发布平台的元数据，`neoforge.mods.toml` 里存的是依赖声明本身（`side = "BOTH"`），两边各自独立，改一边不会带动另一边。发布前要人工核对一次。
+⚠️ CurseForge 发版必看：
+在 CurseForge 上传文件时，必须手动将 Project 页面和每一个上传文件的 Environment 标签设置为：
 
-## 发布前
+Client: Required
+Server: Required
 
-版本号、是否已打 tag、依赖下限有没有变，都在 `进度/STATUS_MATRIX.md` 里逐条现量记录。那份文档是 gitignore 的工作台账，不进仓库，也不会随发布输出。
+(注意：这组标签是发布平台的元数据，与 neoforge.mods.toml 里写的 side = "BOTH" 是两套独立系统，修改代码不会自动同步标签，每次发版必须人工核对！)
+
+## 3. 发版前最终核对 (Pre-release Verification)
+
+在点击“发布”按钮前，请确认以下状态：
+
+□ 版本号：build.gradle 里的版本号已正确递增。
+□ 依赖下限：neoforge.mods.toml 里的 versionRange 是否因为本次更新发生了变化（如抬高了 eco 的下限）。
+□ 本地台账：核对 进度/STATUS_MATRIX.md 中的发版记录（该文件为本地 gitignore 台账，不随源码发布）。
