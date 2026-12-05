@@ -59,6 +59,8 @@
     "neoecoprototype:simplify_trinity_crafting_module",
     "neoecoprototype:simplify_trinity_storage_module",
     "neoecoprototype:small_grette_bud",
-    "neoecoprototype:subsystem_channel_module"
+    "neoecoprototype:subsystem_channel_module",
+    "neoecoprototype:simplify_crafting_storage_4m",
+    "neoecoprototype:simplify_crafting_unit"
   ]
 }

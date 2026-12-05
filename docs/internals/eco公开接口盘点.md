@@ -22,7 +22,7 @@
 
 | 东西 | 事实 | 处置 |
 |---|---|---|
-| `multiblock/trinity/fastpath/TrinityFastPathCompatibility.java` | 它引用了 `ECOFastPathFacade` 与 `ECOFastPathDispatchProvider`，但**全仓库没有任何调用方**——`isFacadeAvailable()` 与 `resolveReadOnly()` 只被自己命中 | 仍未删（第五节第 1 条）。删掉 ⇒ 已用接口少两个上游符号引用面 |
+| ~~`multiblock/trinity/fastpath/TrinityFastPathCompatibility.java`~~ | 曾引用 `ECOFastPathFacade` 与 `ECOFastPathDispatchProvider`，但**全仓库没有任何调用方**——`isFacadeAvailable()` 与 `resolveReadOnly()` 只被自己命中 | **已删（2026-12-03）**，已用接口少两个上游符号引用面 |
 | ~~`api/storage/IECOStoragePriorityHost`：别去 implements 它~~ | **这条 11-06 翻案了。** 21.2.4 那轮的推理本身没错——当时"照签名补一遍是零现象"，因为没有任何东西消费它。现在 eco #154 交付的 `ECOStorageCellPriorities` 与面板窗口**就是消费者**：主机基线经这个接口读写，我们的 `setStoragePriority` 也不再只是同签名方法，而是契约的一部分（persistence + sync + mount refresh） | **已 implements**（`SimplifyStorageHostBlockEntity`，11-06）。守卫里那一臂是走接口写基线、再把挂载值读回来，所以"接上了"有读数，不是签名对齐 |
 
 ---
@@ -66,7 +66,7 @@
 | `api/storage/IECOStorageCell` | 33 | 每只盘的库存实现（含自产引擎那只） |
 | `api/me/provider/ECOFastPathDispatchProvider` | 22 | F1 母线用 eco 的 BE，天然 implements；也是 CONFIGURE 那条的第二道闸 |
 | `api/ECOCellModels` | 19 | 驱动器内格子模型注册 |
-| `api/me/ECOFastPathFacade` | 15 | 只被第一节那条待删的 `TrinityFastPathCompatibility` 引用 |
+| `api/me/ECOFastPathFacade` | 15 | 曾只被 `TrinityFastPathCompatibility` 引用；该类 2026-12-03 已删，现在零引用 |
 | `api/storage/ECOStorageCells` | 13 | 注册我们的 cell handler |
 | `api/me/planning/ECOPlannerOptions` | 11 | 规划请求选项（`ECOPlannerRequester` 那条线的守卫用） |
 | `api/power/ECOPowerRole` | 11 | 空闲功率 provider 只认 `COMPONENT` 那一档 |
@@ -110,7 +110,7 @@
 
 ## 六、下一步（按性价比排）
 
-1. 删 `TrinityFastPathCompatibility`（零调用方，纯减法）。
+1. ~~删 `TrinityFastPathCompatibility`（零调用方，纯减法）。~~ **2026-12-03 已删。**
 2. ~~验 `ECOBigIntegerStorage` 能不能替掉那个 mixin~~ —— **已验完，替不掉**（见第二节该行）。真要减一个 mixin，对象是 **AE2**，不是 eco。
 3. 验样板总线那条：`AuxiliaryPatternHolder` 的 9 处联动到底在不在（旧记忆写"零读数"，需要一次断言或眼验把它钉成"有"或"没有"）。
 4. 上游稿子两件事：面板贴图四张覆盖不到 + 档位名 `tierName` 写死三档 → 已写成 `NEO_ECO_AE_PR_GUI_TIER_ART.md`，未发送。**11-06 补一条**：那份稿子可以顺手请求把 #153/#154/#155 这类"给附属的接口"登记进 `ECOAddonApi.FEATURES`，这样附属能用一个 `supports(...)` 判，而不是靠版本号区间猜。

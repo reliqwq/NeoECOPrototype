@@ -507,8 +507,8 @@ public class ModRegistration {
      * slow leak in a player's stock. It sits at cooked chicken's rung on purpose - the guard compares it
      * against vanilla's own number rather than against this line. The icon is
      * {@code item/cryotheum_ice_cream.png}, TedXenon's flat redraw of 2026-11-18; it replaced a layered jar
-     * our developer had drawn from the community concept in PR #17 (retired, kept on the machine under
-     * {@code _removed_textures/}). The bucket shows her whole {@code item/cryotheum_ice_cream_bucket.png}
+     * our developer had drawn from the community concept in PR #17 (retired and since deleted outright, no
+     * backup retained). The bucket shows her whole {@code item/cryotheum_ice_cream_bucket.png}
      * the same way, with no fluid painted over it - reliqwq ruled "按照她的来，我们不要修改" the same day - and that
      * is NeoForge's own shape for a bucket of fixed contents ({@code neoforge:item/bucket_milk} carries no
      * loader either). It is safe because this item is never handed out empty: both emptying paths swap it
@@ -1411,9 +1411,74 @@ public class ModRegistration {
      */
     private static DollCraftingUnitBlock newYang120CpuDoll() {
         return new DollCraftingUnitBlock(dollProperties(), new DollCraftingUnitType(
-                // The same byte arithmetic as SimplifyStorageCellItem.BYTES_1M, twelve of them.
-                12L << 20, 12, () -> FUMO_DOLL_YANG120_CPU_ITEM.get(), "yang咪口算单元"));
+                // One hundred and twenty mebibytes, matching the doll's name. The twelve declared threads
+                // stay under AE2's sixteen-per-block gate; the amplifier raises the reported count to 120.
+                120L << 20, 12, () -> FUMO_DOLL_YANG120_CPU_ITEM.get(), "yang咪口算单元"));
     }
+
+    /** Our plain crafting unit - the L1 block a CPU is built from before a component is installed. */
+    public static final Supplier<cn.dancingsnow.neoecoprototype.block.crafting.CraftingUnitType>
+            CRAFTING_UNIT_TYPE = craftingUnitType();
+
+    private static Supplier<cn.dancingsnow.neoecoprototype.block.crafting.CraftingUnitType>
+            craftingUnitType() {
+        return () -> new cn.dancingsnow.neoecoprototype.block.crafting.CraftingUnitType(
+                () -> CRAFTING_UNIT_ITEM.get());
+    }
+
+    public static final Supplier<cn.dancingsnow.neoecoprototype.block.crafting.CraftingUnitBlock>
+            CRAFTING_UNIT_BLOCK = BLOCKS.register("simplify_crafting_unit",
+                    () -> new cn.dancingsnow.neoecoprototype.block.crafting.CraftingUnitBlock(
+                            AE2_MACHINE_PROPS, CRAFTING_UNIT_TYPE.get()));
+
+    public static final Supplier<BlockItem> CRAFTING_UNIT_ITEM =
+            ITEMS.register("simplify_crafting_unit",
+                    () -> new BlockItem(CRAFTING_UNIT_BLOCK.get(),
+                            coloredName(CRAFTING_UNIT_BLOCK, NAME_THEME_TIER_L1)));
+
+    public static final Supplier<BlockEntityType<CraftingBlockEntity>> CRAFTING_UNIT_BE =
+            registerCraftingUnitBe();
+
+    private static Supplier<BlockEntityType<CraftingBlockEntity>> registerCraftingUnitBe() {
+        return (Supplier) BLOCK_ENTITIES.register("simplify_crafting_unit", () -> BlockEntityType.Builder.of(
+                (pos, state) -> new CraftingBlockEntity(CRAFTING_UNIT_BE.get(), pos, state),
+                CRAFTING_UNIT_BLOCK.get()).build(null));
+    }
+
+    /**
+     * A 4M crafting storage for a CPU, made from our L1 4M storage component. The type is registered first
+     * because the block factories need it; the item is resolved late through a supplier, exactly as on the
+     * plushie CPU, because the block is registered before the item. AE2's block entity is used as-is so the
+     * CPU calculator accepts the block as a member.
+     */
+    public static final Supplier<cn.dancingsnow.neoecoprototype.block.crafting.CraftingStorage4MType>
+            CRAFTING_STORAGE_4M_TYPE = craftingStorage4MType();
+
+    private static Supplier<cn.dancingsnow.neoecoprototype.block.crafting.CraftingStorage4MType>
+            craftingStorage4MType() {
+        return () -> new cn.dancingsnow.neoecoprototype.block.crafting.CraftingStorage4MType(
+                () -> CRAFTING_STORAGE_4M_ITEM.get());
+    }
+
+    public static final Supplier<BlockEntityType<CraftingBlockEntity>> CRAFTING_STORAGE_4M_BE =
+            registerCraftingStorage4MBe();
+
+    private static Supplier<BlockEntityType<CraftingBlockEntity>> registerCraftingStorage4MBe() {
+        return (Supplier) BLOCK_ENTITIES.register("simplify_crafting_storage_4m", () -> BlockEntityType.Builder.of(
+                (pos, state) -> new CraftingBlockEntity(CRAFTING_STORAGE_4M_BE.get(), pos, state),
+                CRAFTING_STORAGE_4M_BLOCK.get()).build(null));
+    }
+
+    public static final Supplier<cn.dancingsnow.neoecoprototype.block.crafting.CraftingStorage4MBlock>
+            CRAFTING_STORAGE_4M_BLOCK = BLOCKS.register("simplify_crafting_storage_4m",
+                    () -> new cn.dancingsnow.neoecoprototype.block.crafting.CraftingStorage4MBlock(
+                            AE2_MACHINE_PROPS, CRAFTING_STORAGE_4M_TYPE.get()));
+
+    public static final Supplier<BlockItem> CRAFTING_STORAGE_4M_ITEM =
+            ITEMS.register("simplify_crafting_storage_4m",
+                    () -> new BlockItem(CRAFTING_STORAGE_4M_BLOCK.get(),
+                            coloredName(CRAFTING_STORAGE_4M_BLOCK, NAME_THEME_TIER_L1)));
+
 
     /**
      * The plushie drawn three times her size, standing on the one block she was set down on. It is
@@ -2097,6 +2162,8 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
                         output.accept(SIMPLIFY_ITEM_CELL_64K.get());
                         output.accept(SIMPLIFY_STORAGE_COMPONENT_1M.get());
                         output.accept(SIMPLIFY_STORAGE_COMPONENT_4M.get());
+                        output.accept(CRAFTING_STORAGE_4M_ITEM.get());
+                        output.accept(CRAFTING_UNIT_ITEM.get());
                         output.accept(SIMPLIFY_ITEM_CELL_1M.get());
                         output.accept(SIMPLIFY_ITEM_CELL_4M.get());
                         if (SIMPLIFY_SMALL_BULK_CELL != null) {
@@ -2432,6 +2499,10 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
         // name from the same tick, because the block entity is not ours to give a constructor hook.
         ((AEBaseEntityBlock<CraftingBlockEntity>) FUMO_DOLL_YANG120_CPU_BLOCK.get()).setBlockEntity(
                 CraftingBlockEntity.class, FUMO_DOLL_CPU_BE.get(), null, DollCraftingUnitBlock::tick);
+        ((AEBaseEntityBlock<CraftingBlockEntity>) CRAFTING_STORAGE_4M_BLOCK.get()).setBlockEntity(
+                CraftingBlockEntity.class, CRAFTING_STORAGE_4M_BE.get(), null, null);
+        ((AEBaseEntityBlock<CraftingBlockEntity>) CRAFTING_UNIT_BLOCK.get()).setBlockEntity(
+                CraftingBlockEntity.class, CRAFTING_UNIT_BE.get(), null, null);
         asEntityBlock(ENERGIZED_COMPUTATION_CORE_BLOCK).setBlockEntity(
                 ECOComputationParallelCoreBlockEntity.class, ENERGIZED_COMPUTATION_CORE_BE.get(), null, null);
         asEntityBlock(SIMPLIFY_CRAFTING_SYSTEM_BLOCK).setBlockEntity(

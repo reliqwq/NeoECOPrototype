@@ -73,9 +73,9 @@ The host's **32.25 AE/t** is not a typo: eco's baseline for a storage host is 25
 | One item, infinitely | infinite matrix (`concrete`) / KubeJS infinite matrix | - |
 | FE | [FE Storage Matrices](flux_storage.md) | AppliedFlux |
 | Mekanism's spent nuclear waste, and only that | spent nuclear waste storage matrices (1K / 1M) | AE2 Omni Cells + Mekanism + Applied Mekanistics |
-| Singularities, no Matter Condenser build | [L1 Singularity Cell](singularity_cell.md) | - |
+| Singularities, no Matter Condenser build | [L1 Singularity Matrix](singularity_cell.md) | - |
 
-Partition a matrix in AE2's cell workbench to give it a whitelist. The singularity cell is the exception: it holds only what it grows itself and cannot be partitioned.
+Partition a matrix in AE2's cell workbench to give it a whitelist. The singularity matrix is the exception: it holds only what it grows itself and cannot be partitioned.
 
 ## Other mods' cells
 

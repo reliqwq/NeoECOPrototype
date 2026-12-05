@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "neoecoprototype:block/crafting/simplify_crafting_unit_block"
+  }
+}

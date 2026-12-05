@@ -47,20 +47,28 @@ public final class SimplifyComputationDriveRenderer implements
         boolean formed = blockEntity.isFormed();
         boolean shouldCellWork = false;
         IECOTier cableTier = blockEntity.getTier();
+        ResourceLocation cellModel = null;
         if (itemStack != null && !itemStack.isEmpty()
                 && itemStack.getItem() instanceof cn.dancingsnow.neoecoae.items.ECOComputationCellItem item) {
             IECOTier itemTier = item.getTier();
             shouldCellWork = formed && cableTier != null && itemTier.compareTo(cableTier) <= 0;
-            ResourceLocation model = shouldCellWork
+            cellModel = shouldCellWork
                     ? ECOComputationModels.getFormedModel(itemStack.getItem())
                     : ECOComputationModels.getNormalModel(itemStack.getItem());
             if (shouldCellWork) {
                 cableTier = itemTier;
             }
-            // Cells supplied by another addon may be valid ECO cells without a registered model.
-            if (model != null) {
-                tessellateModel(poseStack, bufferSource, model, packedLight, packedOverlay);
+        }
+        // Draw the cell before any cable translation, under its own push/pop with a real 180-degree
+        // rotation on the lower row. The model is not vertically symmetric (handle and pillars sit on
+        // specific rows), and the cable flip below is a rotate+mirror pair that cancels to identity.
+        if (cellModel != null) {
+            poseStack.pushPose();
+            if (blockEntity.isLowerDrive()) {
+                poseStack.mulPose(Axis.ZP.rotationDegrees(180));
             }
+            tessellateModel(poseStack, bufferSource, cellModel, packedLight, packedOverlay);
+            poseStack.popPose();
         }
 
         ResourceLocation cableModel = null;

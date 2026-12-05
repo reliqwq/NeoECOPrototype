@@ -7,15 +7,17 @@
     "AdvancedAEPatternUpgradeMixin",
     "CraftingBlockEntityDollSidesMixin",
     "CraftingCPUCalculatorFamilyMixin",
+    "CraftingCPUCoProcessorAmplifierMixin",
+    "CraftingUnit4MInstallMixin",
     "ExtendedAEPatternUpgradeMixin",
     "EnergyServiceRequesterReAddMixin",
     "InterfaceLogicAccess",
-    "MigrationCasingStateMixin",
-    "MigrationDriveStateMixin",
+    "MigrationPartAppearanceMixin",
     "MigrationHostStateMixin",
     "MigrationHostTickMixin"
   ],
   "client": [
+    "ECOComputationCellFlipMixin",
     "FixedBlockEntityRenderersMixin",
     "RenderChunkRegionAccess",
     "SlotYAccessor"

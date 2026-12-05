@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: L1 奇点元件
+  title: L1 奇点矩阵
   icon: neoecoprototype:simplify_singularity_cell
   position: 22
   parent: neoecoprototype_intro/index.md
@@ -9,7 +9,7 @@ item_ids:
   - neoecoprototype:simplify_sky_stone_dust_cell
 ---
 
-# L1 奇点元件
+# L1 奇点矩阵
 
 插进驱动器之后，**每 30 秒产出 120 个奇点**：它不需要任何输入，也不消耗任何东西，取用方式与普通存储元件相同。
 
@@ -45,7 +45,7 @@ item_ids:
 
 ## 库存是算出来的
 
-元件内部不累加数量。需要注意修改 `amount_per_batch` 会连历史一起重算、库存立刻变大，调小可能把已存的清掉。
+奇点矩阵内部不累加数量。需要注意修改 `amount_per_batch` 会连历史一起重算、库存立刻变大，调小可能把已存的清掉。
 
 ## 限制
 

@@ -4,7 +4,7 @@
   "key": {
     "A": { "item": "neoecoprototype:simplify_crafting_casing" },
     "B": { "item": "ae2:engineering_processor" },
-    "C": { "item": "ae2:pattern_provider" },
+    "C": { "item": "neoecoprototype:simplify_pattern_provider" },
     "D": { "item": "ae2:interface" }
   },
   "pattern": ["ADA", "CBC", "AAA"],

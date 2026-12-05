@@ -44,6 +44,10 @@ public final class SimplifyTooltipHandler {
     /** The rung drives carry no description; the creative disk keeps one purple line and nothing else. */
     private static final String MIGRATION_DRIVE_CREATIVE_KEY =
             "item.neoecoprototype.migration_drive_creative.desc";
+    /** The CPU plushie is not in the guide, so its numbers have to live on the item itself. */
+    private static final String YANG120_CPU_KEY = "item.neoecoprototype.fumo_doll_yang120_cpu.desc";
+    /** The plain block also states its thread count on the item, in the same blue as the plushie. */
+    private static final String CRAFTING_UNIT_KEY = "item.neoecoprototype.simplify_crafting_unit.desc";
     /** Trinity is implemented but withheld from players; every one of its parts says so in red. */
     private static final String NOT_IMPLEMENTED_KEY = "item.neoecoprototype.not_implemented";
 
@@ -55,6 +59,12 @@ public final class SimplifyTooltipHandler {
             // Same purple the disk's name wears, so the line reads as part of the item rather than a note.
             event.getToolTip().add(Component.translatable(key)
                     .withStyle(style -> style.withColor(ModRegistration.NAME_THEME_TIER_L9)));
+        } else if (YANG120_CPU_KEY.equals(key)) {
+            // Blue like the plushie's own name, so the numbers read as part of the CPU rather than a note.
+            event.getToolTip().add(Component.translatable(key).withStyle(ChatFormatting.BLUE));
+        } else if (CRAFTING_UNIT_KEY.equals(key)) {
+            // Same blue for the plain block's thread count, so both CPU blocks read the same way.
+            event.getToolTip().add(Component.translatable(key).withStyle(ChatFormatting.BLUE));
         } else if (key != null) {
             // One component per line: the renderer draws a newline inside a component as a glyph box
             // instead of breaking the row. getString() resolves through the client language, which is
@@ -123,6 +133,12 @@ public final class SimplifyTooltipHandler {
                 && drive.rung() == cn.dancingsnow.neoecoprototype.items.SimplifyMigrationDriveItem.Rung
                 .STRAIGHT_TO_NINE) {
             return MIGRATION_DRIVE_CREATIVE_KEY;
+        }
+        if (stack.is(ModRegistration.FUMO_DOLL_YANG120_CPU_ITEM.get())) {
+            return YANG120_CPU_KEY;
+        }
+        if (stack.is(ModRegistration.CRAFTING_UNIT_ITEM.get())) {
+            return CRAFTING_UNIT_KEY;
         }
         return null;
     }

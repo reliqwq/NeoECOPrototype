@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": { "item": "neoecoprototype:simplify_computation_parallel_core" },
+    "B": { "item": "ae2:calculation_processor" },
+    "C": { "item": "ae2:fluix_glass_cable" },
+    "D": { "item": "ae2:logic_processor" }
+  },
+  "pattern": ["ABA", "CDC", "ABA"],
+  "result": {
+    "count": 1,
+    "id": "neoecoprototype:simplify_crafting_unit"
+  }
+}

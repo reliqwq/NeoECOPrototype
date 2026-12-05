@@ -1677,6 +1677,93 @@ public final class NeoECOPrototypeGameTests {
     }
 
     /**
+     * The L1 computation host used to ask for two CT1 parallel cores at the sides of its pattern. The
+     * user moved those two slots to our L1 crafting unit, so the host now ties the crafting chain into
+     * the computation one. Guard the whole ingredient list: the old core must be gone, not merely joined
+     * by a second recipe, or the EMI page would still show a much more expensive route.
+     */
+    @GameTest(template = "empty", batch = "computation_core_recipe", timeoutTicks = 100)
+    public static void computationHostRecipeUsesCraftingUnitsInsteadOfParallelCores(GameTestHelper helper) {
+        var recipeId = NeoECOPrototype.id("simplify_computation_system");
+        var recipe = helper.getLevel().getRecipeManager().byKey(recipeId);
+        if (recipe.isEmpty()) {
+            helper.fail("the L1 computation host lost its survival recipe: " + recipeId);
+            return;
+        }
+        var value = recipe.orElseThrow().value();
+        if (!(value instanceof net.minecraft.world.item.crafting.ShapedRecipe)) {
+            helper.fail("the computation host recipe must stay a shaped vanilla craft, got " + value);
+            return;
+        }
+        var made = value.getResultItem(helper.getLevel().registryAccess());
+        if (!made.is(ModRegistration.SIMPLIFY_COMPUTATION_SYSTEM_ITEM.get())) {
+            helper.fail("the computation host recipe yields " + made + " instead of one C1 host");
+            return;
+        }
+        var units = 0;
+        var oldCores = 0;
+        for (var ingredient : value.getIngredients()) {
+            for (var stack : ingredient.getItems()) {
+                if (stack.is(ModRegistration.CRAFTING_UNIT_ITEM.get())) {
+                    units++;
+                }
+                if (stack.is(ModRegistration.SIMPLIFY_COMPUTATION_PARALLEL_CORE_ITEM.get())) {
+                    oldCores++;
+                }
+            }
+        }
+        if (units != 2 || oldCores != 0) {
+            helper.fail("the host recipe must take two crafting units and no CT1 parallel cores, got "
+                    + units + " units / " + oldCores + " old cores");
+            return;
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The F1 pattern bus used to take two vanilla AE2 pattern providers. The user moved those slots to
+     * our L1 provider so the bus can be built from the same upgrade chain as the rest of the L1 line.
+     * Scan the whole ingredient list: the old provider must be gone, not merely joined by a second recipe.
+     */
+    @GameTest(template = "empty", batch = "crafting_storage_4m", timeoutTicks = 100)
+    public static void patternBusRecipeUsesL1ProvidersInsteadOfAe2Ones(GameTestHelper helper) {
+        var recipeId = NeoECOPrototype.id("simplify_crafting_pattern_bus");
+        var recipe = helper.getLevel().getRecipeManager().byKey(recipeId);
+        if (recipe.isEmpty()) {
+            helper.fail("the F1 pattern bus lost its survival recipe: " + recipeId);
+            return;
+        }
+        var value = recipe.orElseThrow().value();
+        if (!(value instanceof net.minecraft.world.item.crafting.ShapedRecipe)) {
+            helper.fail("the pattern bus recipe must stay a shaped vanilla craft, got " + value);
+            return;
+        }
+        var made = value.getResultItem(helper.getLevel().registryAccess());
+        if (!made.is(ModRegistration.SIMPLIFY_CRAFTING_PATTERN_BUS_ITEM.get())) {
+            helper.fail("the pattern bus recipe yields " + made + " instead of an F1 pattern bus");
+            return;
+        }
+        var l1 = 0;
+        var vanilla = 0;
+        for (var ingredient : value.getIngredients()) {
+            for (var stack : ingredient.getItems()) {
+                if (stack.is(ModRegistration.SIMPLIFY_PATTERN_PROVIDER_ITEM.get())) {
+                    l1++;
+                }
+                if (stack.is(AEBlocks.PATTERN_PROVIDER.asItem())) {
+                    vanilla++;
+                }
+            }
+        }
+        if (l1 != 2 || vanilla != 0) {
+            helper.fail("the pattern bus must take two L1 pattern providers and no AE2 ones, got "
+                    + l1 + " L1 / " + vanilla + " AE2");
+            return;
+        }
+        helper.succeed();
+    }
+
+    /**
      * Two changes shipped together on 2026-12-03: the energized core now costs one C4 host plus one
      * superconductive interface instead of three hosts, and the parallel member gives 512 rather than
      * 1024. The charged lattice's charger recipe is also new - pin its presence so a typo in the recipe id
@@ -2151,6 +2238,30 @@ public final class NeoECOPrototypeGameTests {
             }
             helper.succeed();
         });
+    }
+
+    /**
+     * The network pull card only works on a hatch whose BlockItem is in AE2's upgrade association table.
+     * ECO registers the card against its own INPUT_HATCH, but our fluid input hatch is a different item
+     * even though its block entity is ECO's - so without our own registration the card cannot be fitted,
+     * hasNetworkPullCard() stays false and tick() never performs the ME-side sync. This checks both sides:
+     * ECO's own hatch must still accept the card (proving the card and the API are live), and ours must
+     * accept exactly one, which is what the BE reads.
+     */
+    @GameTest(template = "empty", batch = "fluid_hatch_pull_card", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void fluidInputHatchAcceptsTheNetworkPullCard(GameTestHelper helper) {
+        var card = cn.dancingsnow.neoecoae.all.NEItems.NETWORK_PULL_CARD.asItem();
+        var ecoHatch = cn.dancingsnow.neoecoae.all.NEBlocks.INPUT_HATCH.get().asItem();
+        var ourHatch = ModRegistration.SIMPLIFY_FLUID_INPUT_HATCH_ITEM.get();
+        int ecoAllowed = appeng.api.upgrades.Upgrades.getMaxInstallable(card, ecoHatch);
+        helper.assertTrue(ecoAllowed == 1, "ECO's own input hatch accepts " + ecoAllowed
+                + " network pull cards, so either the card or ECO's registration is missing");
+        int ourAllowed = appeng.api.upgrades.Upgrades.getMaxInstallable(card, ourHatch);
+        helper.assertTrue(ourAllowed == 1, "our fluid input hatch accepts " + ourAllowed
+                + " network pull cards; the commonSetup registration is gone, so the card cannot be fitted"
+                + " and the block entity's ME-side pull never runs");
+        helper.succeed();
     }
 
     /**
@@ -4629,17 +4740,19 @@ public final class NeoECOPrototypeGameTests {
                         + ", expected \"yang咪口算单元\"");
                 return;
             }
-            if (cpu.getStorageBytes() != 12L << 20 || cpu.getAcceleratorThreads() != 12) {
+            // The block itself still declares twelve threads so AE2's sixteen-per-block gate accepts it.
+            // The amplifier tops the cluster's reported count up to 120 at read time.
+            if (cpu.getStorageBytes() != 120L << 20 || cpu.getAcceleratorThreads() != 12) {
                 leave.run();
                 helper.fail("the plushie block itself reports bytes=" + cpu.getStorageBytes()
-                        + " threads=" + cpu.getAcceleratorThreads() + ", expected " + (12L << 20) + " and 12");
+                        + " threads=" + cpu.getAcceleratorThreads() + ", expected " + (120L << 20) + " and 12");
                 return;
             }
-            if (cluster.getAvailableStorage() != 12L << 20 || cluster.getCoProcessors() != 12) {
+            if (cluster.getAvailableStorage() != 120L << 20 || cluster.getCoProcessors() != 120) {
                 leave.run();
                 helper.fail("the CPU the service hands out reports storage="
                         + cluster.getAvailableStorage() + " coProcessors=" + cluster.getCoProcessors()
-                        + ", expected " + (12L << 20) + " and 12");
+                        + ", expected " + (120L << 20) + " and 120");
                 return;
             }
             leave.run();
@@ -4771,12 +4884,12 @@ public final class NeoECOPrototypeGameTests {
                         + " " + dollCluster.getAvailableStorage() + " bytes");
                 return;
             }
-            if (dollCluster.getAvailableStorage() != 12L << 20
+            if (dollCluster.getAvailableStorage() != 120L << 20
                     || wallCluster.getAvailableStorage() != 1024L) {
                 leave.run();
                 helper.fail("the two machines report plushie=" + dollCluster.getAvailableStorage()
                         + " bytes, ae2Storage=" + wallCluster.getAvailableStorage()
-                        + " bytes, expected " + (12L << 20) + " and 1024");
+                        + " bytes, expected " + (120L << 20) + " and 1024");
                 return;
             }
             leave.run();
@@ -7848,6 +7961,49 @@ public final class NeoECOPrototypeGameTests {
     }
 
     /**
+     * The L1 computation subsystem is eco's own virtual-thread CPU, not an AE2 {@code CraftingCPUCluster}.
+     * eco sizes {@code NEComputationCluster.activeCpus} from the threading cores and splits one shared
+     * byte pool by each job's plan length (recalculateRemainingStorage: available = min(total, used)).
+     * This pins the three idle invariants that make that split possible, so a future change to our tier
+     * numbers or a component swap cannot silently take the multi-task capacity away:
+     *
+     * <ul>
+     *   <li>{@code maxThreads} > 1 - the cluster can hold more than one logical {@code ECOCraftingCPU};</li>
+     *   <li>the shared pool starts full - {@code availableStorage == getTotalStorage()};</li>
+     *   <li>no job is running - {@code getActiveCPUCount() == 0}.</li>
+     * </ul>
+     *
+     * <p>The byte pool here is zero unless the build plan places a computation cell, so the pool check is
+     * an equality, not a positive floor. What this test proves is the capacity contract, not a particular
+     * cell capacity - cell sizes have their own guards above.</p>
+     */
+    @GameTest(template = "l1_room", batch = "l1_multitask_capacity", timeoutTicks = 160,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void formedComputationClusterExposesMultiTaskCapacity(GameTestHelper helper) {
+        buildComputationStructure(helper, new BlockPos(13, 3, 4),
+                ModRegistration.SIMPLIFY_COMPUTATION_THREADING_CORE_BLOCK.get(),
+                ModRegistration.ENERGIZED_COMPUTATION_THREADING_CORE_BLOCK.get(), 0, false, 1,
+                controller -> {
+                    NEComputationCluster cluster = controller.getCluster();
+                    helper.assertTrue(controller.isFormed() && cluster != null,
+                            "the L1 subsystem did not form, so there is no virtual-thread CPU to inspect");
+                    int threads = cluster.getMaxThreads();
+                    helper.assertTrue(threads > 1,
+                            "the L1 cluster reports " + threads + " threads, so it could never hold more"
+                                    + " than one ECOCraftingCPU - virtual-thread multitasking is gone");
+                    long total = cluster.getTotalStorage();
+                    long available = cluster.getAvailableStorage();
+                    helper.assertTrue(available == total,
+                            "an idle L1 cluster should have its whole shared byte pool free, but total="
+                                    + total + " available=" + available + " active="
+                                    + cluster.getActiveCPUCount());
+                    helper.assertTrue(cluster.getActiveCPUCount() == 0,
+                            "a freshly formed L1 cluster already has " + cluster.getActiveCPUCount()
+                                    + " active jobs, so the idle pool reading above is not a clean one");
+                });
+    }
+
+    /**
      * eco writes {@code network_switch} / {@code high_energy_network_switch} onto every computation host
      * by inspecting one shell cell beside the controller, and its tooltip then reads "高能网络交换 x8"
      * off those bits. Our energized core used to stand in exactly that cell, so a plain L1 machine ended
@@ -8290,6 +8446,130 @@ public final class NeoECOPrototypeGameTests {
                                             leave.run();
                                             helper.succeed();
                                         });
+                            });
+                });
+    }
+
+    /**
+     * A real calculation raised through eco's own entry point routes to eco's planner, not AE2's.
+     *
+     * <p>The two planning-log flags are dead on 21.3.0: {@code ECOCraftingNetworkSettings}'s
+     * {@code isPlanningLogEnabled} defaults to false and its setter is empty, and
+     * {@code ECOPlannerOptions.from(settings)} uses the three-argument record constructor, leaving the
+     * fourth ({@code planningLogEnabled}) false as well. So the log cannot be the evidence. The route
+     * can: {@code ECOAutoCraftingPlanning.begin} calls the supplied fallback synchronously at offset 105
+     * when the gates fail, and reaches {@code ECOPlanningService.begin} at offset 116 when they pass.
+     * A counting fallback turns that branch into a number we can assert, with the switch-off as the
+     * built-in control group. This neither waits on nor inspects the plan - only which service was asked.
+     */
+    @GameTest(template = "empty", batch = "fast_planner_route", timeoutTicks = 500,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void aRealCalculationRoutesThroughEcosFastPlanner(GameTestHelper helper) {
+        var hostPos = new BlockPos(13, 3, 4);
+        buildComputationStructureKept(helper, hostPos,
+                ModRegistration.SIMPLIFY_COMPUTATION_THREADING_CORE_BLOCK.get(),
+                ModRegistration.SIMPLIFY_COMPUTATION_THREADING_CORE_BLOCK.get(), 0, false, 1,
+                (controller, finish) -> {
+                    Wiring[] wired = new Wiring[1];
+                    Runnable leave = () -> {
+                        if (wired[0] != null) {
+                            helper.setBlock(wired[0].cable(), Blocks.AIR);
+                            helper.setBlock(wired[0].power(), Blocks.AIR);
+                        }
+                        finish.run();
+                    };
+                    if (!controller.isFormed()) {
+                        leave.run();
+                        helper.fail("the L1 host never formed, so the planner route has nothing to read");
+                        return;
+                    }
+                    wired[0] = wireTheInterfaceCell(helper, hostPos);
+                    if (wired[0] == null) {
+                        leave.run();
+                        helper.fail("no interface with two free cells, so the planner has no grid to ask");
+                        return;
+                    }
+                    var power = wired[0].power();
+                    waitUntil(helper, 12,
+                            () -> sharesGridWithPower(helper, controller, power) && hostIsOnline(controller),
+                            () -> {
+                                leave.run();
+                                return "the host never came online on the power grid, so the planner gate"
+                                        + " cannot be exercised: " + gridStateReport(controller);
+                            },
+                            () -> {
+                                var grid = gridOf(controller);
+                                var settings = cn.dancingsnow.neoecoae.api.me.network
+                                        .ECOCraftingNetworkSettings.of(grid);
+                                if (settings == null || !settings.neoecoae$hasComputationHost()) {
+                                    leave.run();
+                                    helper.fail("no eco settings or no computation host on the grid, so"
+                                            + " shouldUseFastPlanner() is false for structural reasons");
+                                    return;
+                                }
+                                var source = IActionSource.ofMachine(controller);
+                                var requester = new appeng.api.networking.crafting.ICraftingSimulationRequester() {
+                                    @Override
+                                    public IActionSource getActionSource() {
+                                        return source;
+                                    }
+
+                                    @Override
+                                    @Nullable
+                                    public appeng.api.networking.IGridNode getGridNode() {
+                                        return controller.getMainNode() == null
+                                                ? null : controller.getMainNode().getNode();
+                                    }
+                                };
+                                var target = AEItemKey.of(Items.OAK_PLANKS);
+                                var strategy = appeng.api.networking.crafting.CalculationStrategy.REPORT_MISSING_ITEMS;
+                                var fallbackCalls = new int[1];
+                                java.util.function.Supplier<java.util.concurrent.Future<appeng.api.networking.crafting.ICraftingPlan>> fallback =
+                                        () -> {
+                                            fallbackCalls[0]++;
+                                            return java.util.concurrent.CompletableFuture.completedFuture(null);
+                                        };
+                                boolean wasEnabled = settings.neoecoae$isFastPlannerEnabled();
+                                try {
+                                    // Control first: with the switch off the same entry point must use AE2's
+                                    // planner, so the fallback is called. Then the shipped-on state proves
+                                    // the other branch by the count staying put.
+                                    settings.neoecoae$setFastPlannerEnabled(false);
+                                    if (!settings.neoecoae$shouldUseFastPlanner()) {
+                                        cn.dancingsnow.neoecoae.grid.crafting.planner.ECOAutoCraftingPlanning.begin(
+                                                grid.getCraftingService(), helper.getLevel(), requester,
+                                                target, 1, strategy, fallback);
+                                    }
+                                    if (fallbackCalls[0] != 1) {
+                                        helper.fail("with fast planning switched off the fallback was called "
+                                                + fallbackCalls[0] + " times, expected 1 - the control group"
+                                                + " cannot tell the two routes apart");
+                                        return;
+                                    }
+                                    settings.neoecoae$setFastPlannerEnabled(true);
+                                    if (!settings.neoecoae$shouldUseFastPlanner()) {
+                                        helper.fail("with the host counted and the switch on, shouldUseFastPlanner"
+                                                + "() is still false, so no calculation can reach eco's service");
+                                        return;
+                                    }
+                                    int before = fallbackCalls[0];
+                                    cn.dancingsnow.neoecoae.grid.crafting.planner.ECOAutoCraftingPlanning.begin(
+                                            grid.getCraftingService(), helper.getLevel(), requester,
+                                            target, 1, strategy, fallback);
+                                    if (fallbackCalls[0] != before) {
+                                        helper.fail("a calculation started with the fast planner enabled fell"
+                                                + " back to AE2 (" + (fallbackCalls[0] - before)
+                                                + " calls), so eco's service was not actually asked");
+                                        return;
+                                    }
+                                    NeoECOPrototype.LOGGER.info(
+                                            "fast planner route: control fallback=1, shipped-on fallback=0;"
+                                                    + " eco's ECOPlanningService.begin was reached");
+                                } finally {
+                                    settings.neoecoae$setFastPlannerEnabled(wasEnabled);
+                                    leave.run();
+                                }
+                                helper.succeed();
                             });
                 });
     }
@@ -12372,6 +12652,12 @@ public final class NeoECOPrototypeGameTests {
                     while (link.find()) {
                         var target = link.group(1).split("#")[0];
                         if (target.isEmpty()) {
+                            continue;
+                        }
+                        // GuideME resolves namespace-qualified links such as
+                        // ae2:items-blocks-machines/crafting_cpu_multiblock.md in the named mod's guide.
+                        // That page ships in AE2's jar, not ours, so this pack has nothing to resolve it to.
+                        if (target.contains(":")) {
                             continue;
                         }
                         checked[0]++;
@@ -30158,6 +30444,290 @@ public final class NeoECOPrototypeGameTests {
             return;
         }
         helper.succeed();
+    }
+
+    /**
+     * The plain unit is the entry point of our CPU, so it needs a survival craft, not just /give.
+     *
+     * <p>AE2's own crafting unit uses iron corners; ours uses the F1 crafting casing so the whole chain stays
+     * in our namespace. The 4M storage can be crafted from this unit plus a 4M component (guarded below);
+     * the right-click upgrade stays as a second route for a unit already placed in the world.</p>
+     */
+    @GameTest(template = "empty", batch = "crafting_storage_4m", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void craftingUnitHasAShapedRecipe(GameTestHelper helper) {
+        var recipeId = ResourceLocation.fromNamespaceAndPath(NeoECOPrototype.MOD_ID, "simplify_crafting_unit");
+        var recipe = helper.getLevel().getRecipeManager().byKey(recipeId);
+        helper.assertTrue(recipe.isPresent(), "missing survival craft for our crafting unit: " + recipeId);
+        var value = recipe.orElseThrow().value();
+        helper.assertTrue(value instanceof net.minecraft.world.item.crafting.ShapedRecipe,
+                "crafting unit recipe must be a shaped vanilla craft, got " + value);
+        var result = value.getResultItem(helper.getLevel().registryAccess());
+        helper.assertTrue(result.is(ModRegistration.CRAFTING_UNIT_ITEM.get()),
+                "crafting unit recipe yields " + result + " instead of one ECOP parallel crafting unit");
+        helper.succeed();
+    }
+
+    /**
+     * A 4M crafting storage must also be obtainable from the crafting table: one of our plain units plus
+     * one 4M storage component. Right-click installs the same component in world, but that route cannot
+     * produce a loose block for a player who has not placed a unit yet, so both paths need to stay live.
+     */
+    @GameTest(template = "empty", batch = "crafting_storage_4m", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void craftingStorage4MCanBeCraftedFromUnitAndComponent(GameTestHelper helper) {
+        var unit = new ItemStack(ModRegistration.CRAFTING_UNIT_ITEM.get());
+        var component = new ItemStack(ModRegistration.SIMPLIFY_STORAGE_COMPONENT_4M.get());
+        var holder = craftingRecipe(helper, 2, 1, unit, component);
+        helper.assertTrue(holder.value() instanceof net.minecraft.world.item.crafting.ShapelessRecipe,
+                "4M storage recipe must be a shapeless vanilla craft, got " + holder.value());
+        var result = holder.value().getResultItem(helper.getLevel().registryAccess());
+        helper.assertTrue(result.is(ModRegistration.CRAFTING_STORAGE_4M_ITEM.get()),
+                "crafting unit + 4M component yields " + result + " instead of one 4M ECOP crafting storage");
+        helper.succeed();
+    }
+
+    /**
+     * A 4M crafting storage takes its component by right-click and hands it back on shift-right-click.
+     *
+     * <p>AE2's crafting-unit transform recipe does the upgrade; our block only contributes a custom
+     * {@code ICraftingUnitType} so the CPU can count 4M bytes. The reverse path is gated to the vanilla
+     * UNIT type in AE2, which the paired mixin opens for ours. This guard reads both directions through
+     * the real block interactions - if either side silently stops returning the component, the player
+     * loses it - and checks the byte count the CPU cluster will sum.</p>
+     */
+    @GameTest(template = "empty", batch = "crafting_storage_4m", timeoutTicks = 200,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void craftingStorage4MTakesAndReturnsItsComponent(GameTestHelper helper) {
+        var pos = new BlockPos(2, 1, 2);
+        var plainUnit = ModRegistration.CRAFTING_UNIT_BLOCK.get();
+        helper.setBlock(pos, plainUnit.defaultBlockState());
+        var beforeBe = helper.getLevel().getBlockEntity(helper.absolutePos(pos));
+        if (!(beforeBe instanceof appeng.blockentity.crafting.CraftingBlockEntity plain)
+                || plain.getStorageBytes() != 0 || plain.getAcceleratorThreads() != 16) {
+            helper.fail("our plain crafting unit must be a legal CPU member with zero bytes and 16 threads, got "
+                    + beforeBe);
+            return;
+        }
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var component = new ItemStack(ModRegistration.SIMPLIFY_STORAGE_COMPONENT_4M.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, component);
+        var hit = new BlockHitResult(Vec3.atCenterOf(helper.absolutePos(pos)), Direction.UP,
+                helper.absolutePos(pos), false);
+        var result = helper.getLevel().getBlockState(helper.absolutePos(pos)).useItemOn(
+                component, helper.getLevel(), player, InteractionHand.MAIN_HAND, hit);
+        if (!component.isEmpty()) {
+            helper.fail("right-click with a 4M component left " + component.getCount() + " in hand;"
+                    + " one must be consumed to install it (result=" + result + ")");
+            return;
+        }
+        var upgraded = helper.getLevel().getBlockState(helper.absolutePos(pos));
+        if (!upgraded.is(ModRegistration.CRAFTING_STORAGE_4M_BLOCK.get())) {
+            helper.fail("right-clicking a crafting unit with a 4M component produced " + name(upgraded.getBlock())
+                    + ", not our 4M ECOP crafting storage (result=" + result + ")");
+            return;
+        }
+        var be = helper.getLevel().getBlockEntity(helper.absolutePos(pos));
+        if (!(be instanceof appeng.blockentity.crafting.CraftingBlockEntity crafting)) {
+            helper.fail("the upgraded block has no CraftingBlockEntity, so the CPU calculator will not count it");
+            return;
+        }
+        if (crafting.getStorageBytes() != cn.dancingsnow.neoecoprototype.block.crafting.CraftingStorage4MType.BYTES_4M
+                || crafting.getAcceleratorThreads() != 16) {
+            helper.fail("the upgraded block reports " + crafting.getStorageBytes() + " bytes and "
+                    + crafting.getAcceleratorThreads() + " threads instead of "
+                    + cn.dancingsnow.neoecoprototype.block.crafting.CraftingStorage4MType.BYTES_4M + " and 16");
+            return;
+        }
+        // Shift + empty hand removes the upgrade. The block must go back to OUR plain unit, keeping the
+        // whole cycle in our namespace, and the component must land in the hand.
+        player.setShiftKeyDown(true);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        // useWithoutItem is protected; the public state entry point forwards an empty hand to it.
+        var removed = upgraded.useItemOn(ItemStack.EMPTY, helper.getLevel(), player,
+                InteractionHand.MAIN_HAND, hit);
+        var back = player.getMainHandItem();
+        if (!blockIs(helper, helper.absolutePos(pos), plainUnit, "the 4M storage after shift-right-click")) {
+            return;
+        }
+        if (back.isEmpty() || back.getCount() != 1
+                || back.getItem() != ModRegistration.SIMPLIFY_STORAGE_COMPONENT_4M.get()) {
+            helper.fail("shift-right-click returned " + back + " instead of one 4M component (result="
+                    + removed + ")");
+            return;
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A formed CPU made of our own unit and 4M storage must hand the renderer both the formed flag and
+     * the neighbour connections. Without connections the baked cube has no ring to draw at the seam, so
+     * the two blocks look separate even though the cluster exists - the "missing connection texture" bug.
+     */
+    @GameTest(template = "empty", batch = "crafting_storage_4m", timeoutTicks = 300,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void ourCraftingUnitsHandConnectionsToTheRenderer(GameTestHelper helper) {
+        var power = new BlockPos(2, 1, 2);
+        var unit = new BlockPos(2, 2, 2);
+        var storage = new BlockPos(3, 2, 2);
+        helper.setBlock(power, AEBlocks.CREATIVE_ENERGY_CELL.block());
+        helper.setBlock(unit, ModRegistration.CRAFTING_UNIT_BLOCK.get());
+        helper.setBlock(storage, ModRegistration.CRAFTING_STORAGE_4M_BLOCK.get());
+        Runnable leave = () -> {
+            helper.setBlock(power, Blocks.AIR);
+            helper.setBlock(unit, Blocks.AIR);
+            helper.setBlock(storage, Blocks.AIR);
+        };
+        waitUntil(helper, 12, () -> {
+            var be = helper.getLevel().getBlockEntity(helper.absolutePos(storage));
+            return be instanceof appeng.blockentity.crafting.CraftingBlockEntity cpu
+                    && cpu.isFormed() && cpu.getCluster() != null;
+        }, () -> {
+            var be = helper.getLevel().getBlockEntity(helper.absolutePos(storage));
+            var why = "our two-block CPU never formed: be="
+                    + (be == null ? "none" : be.getClass().getSimpleName())
+                    + " formed=" + (be instanceof appeng.blockentity.crafting.CraftingBlockEntity cpu
+                            && cpu.isFormed())
+                    + " power=" + nodeGrid(helper, power);
+            leave.run();
+            return why;
+        }, () -> {
+            for (var pos : new BlockPos[]{unit, storage}) {
+                var be = helper.getLevel().getBlockEntity(helper.absolutePos(pos));
+                if (!(be instanceof appeng.blockentity.crafting.CraftingBlockEntity cpu)) {
+                    leave.run();
+                    helper.fail("no crafting block entity at " + at(pos));
+                    return;
+                }
+                var state = helper.getLevel().getBlockState(helper.absolutePos(pos));
+                if (!state.getValue(appeng.block.crafting.AbstractCraftingUnitBlock.FORMED)) {
+                    leave.run();
+                    helper.fail(name(state.getBlock()) + " at " + at(pos) + " reports formed=false");
+                    return;
+                }
+                var connections = cpu.getModelData().get(appeng.blockentity.crafting.CraftingCubeModelData.CONNECTIONS);
+                if (connections == null || !connections.contains(pos.equals(unit)
+                        ? net.minecraft.core.Direction.EAST : net.minecraft.core.Direction.WEST)) {
+                    leave.run();
+                    helper.fail(name(state.getBlock()) + " at " + at(pos) + " hands connections="
+                            + connections + ", missing the seam to its neighbour");
+                    return;
+                }
+            }
+            leave.run();
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Our two-block CPU exposes 32 co-processors: sixteen from each block, exactly what AE2 counts on its
+     * own. The virtual-thread amplifier now applies only to the yang咪 plushie, so a plain unit plus a 4M
+     * storage reads as 4 MiB and 32 co-processors with no extra threads. Scheduling stays with AE2's own
+     * CraftingService; no eco cluster, byte bridge or custom thread interface is involved.
+     */
+    @GameTest(template = "empty", batch = "crafting_storage_4m", timeoutTicks = 300,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void ourTwoBlockCpuHasThirtyTwoCoProcessors(GameTestHelper helper) {
+        var power = new BlockPos(2, 1, 2);
+        var unit = new BlockPos(2, 2, 2);
+        var storage = new BlockPos(3, 2, 2);
+        helper.setBlock(power, AEBlocks.CREATIVE_ENERGY_CELL.block());
+        helper.setBlock(unit, ModRegistration.CRAFTING_UNIT_BLOCK.get());
+        helper.setBlock(storage, ModRegistration.CRAFTING_STORAGE_4M_BLOCK.get());
+        Runnable leave = () -> {
+            helper.setBlock(power, Blocks.AIR);
+            helper.setBlock(unit, Blocks.AIR);
+            helper.setBlock(storage, Blocks.AIR);
+        };
+        waitUntil(helper, 12, () -> {
+            var be = helper.getLevel().getBlockEntity(helper.absolutePos(storage));
+            var node = nodeAt(helper, unit);
+            return be instanceof appeng.blockentity.crafting.CraftingBlockEntity cpu
+                    && cpu.isFormed() && cpu.getCluster() != null
+                    && node != null && node.getGrid() != null;
+        }, () -> {
+            var be = helper.getLevel().getBlockEntity(helper.absolutePos(storage));
+            var why = "our two-block CPU never reached a grid: be="
+                    + (be == null ? "none" : be.getClass().getSimpleName())
+                    + " unit=" + nodeGrid(helper, unit) + " power=" + nodeGrid(helper, power);
+            leave.run();
+            return why;
+        }, () -> {
+            var be = (appeng.blockentity.crafting.CraftingBlockEntity) helper.getLevel()
+                    .getBlockEntity(helper.absolutePos(storage));
+            var cluster = be.getCluster();
+            var grid = nodeAt(helper, unit).getGrid();
+            if (cluster.getAvailableStorage()
+                    != cn.dancingsnow.neoecoprototype.block.crafting.CraftingStorage4MType.BYTES_4M) {
+                leave.run();
+                helper.fail("our two-block CPU should have 4 MiB storage, got " + cluster.getAvailableStorage());
+                return;
+            }
+            // Both blocks are ordinary AE2 members now: 16 threads each, no virtual amplification.
+            var expected = 2 * 16;
+            if (cluster.getCoProcessors() != expected) {
+                leave.run();
+                helper.fail("our two-block CPU should have " + expected + " co-processors, got "
+                        + cluster.getCoProcessors());
+                return;
+            }
+            boolean listed = grid.getCraftingService().getCpus().stream()
+                    .anyMatch(cpu -> cpu == cluster);
+            if (!listed) {
+                leave.run();
+                helper.fail("our CPU must stay in AE2's CPU list, but it is gone");
+                return;
+            }
+            leave.run();
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A vanilla AE2 CPU beside ours keeps the number AE2 computed. The amplifier must add threads only for
+     * blocks in our namespace, so an AE2 unit plus an AE2 accelerator still reports the accelerator's one
+     * thread - no extra sixteen leaked into a cluster that has none of our blocks.
+     */
+    @GameTest(template = "empty", batch = "crafting_storage_4m", timeoutTicks = 300,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void vanillaAe2CpuIsNotAmplified(GameTestHelper helper) {
+        var power = new BlockPos(2, 1, 2);
+        var storage = new BlockPos(2, 2, 2);
+        var accelerator = new BlockPos(3, 2, 2);
+        helper.setBlock(power, AEBlocks.CREATIVE_ENERGY_CELL.block());
+        helper.setBlock(storage, AEBlocks.CRAFTING_STORAGE_1K.block());
+        helper.setBlock(accelerator, AEBlocks.CRAFTING_ACCELERATOR.block());
+        Runnable leave = () -> {
+            helper.setBlock(power, Blocks.AIR);
+            helper.setBlock(storage, Blocks.AIR);
+            helper.setBlock(accelerator, Blocks.AIR);
+        };
+        waitUntil(helper, 12, () -> {
+            var be = helper.getLevel().getBlockEntity(helper.absolutePos(storage));
+            var node = nodeAt(helper, storage);
+            return be instanceof appeng.blockentity.crafting.CraftingBlockEntity cpu
+                    && cpu.isFormed() && cpu.getCluster() != null
+                    && node != null && node.getGrid() != null;
+        }, () -> {
+            var be = helper.getLevel().getBlockEntity(helper.absolutePos(storage));
+            var why = "the vanilla AE2 CPU never reached a grid: be="
+                    + (be == null ? "none" : be.getClass().getSimpleName())
+                    + " storage=" + nodeGrid(helper, storage) + " power=" + nodeGrid(helper, power);
+            leave.run();
+            return why;
+        }, () -> {
+            var be = (appeng.blockentity.crafting.CraftingBlockEntity) helper.getLevel()
+                    .getBlockEntity(helper.absolutePos(storage));
+            var cluster = be.getCluster();
+            // One AE2 accelerator block contributes exactly one thread; zero of ours are present.
+            if (cluster.getCoProcessors() != 1) {
+                leave.run();
+                helper.fail("a vanilla AE2 CPU should report 1 co-processor, got " + cluster.getCoProcessors());
+                return;
+            }
+            leave.run();
+            helper.succeed();
+        });
     }
 
     /** Fails with the position and what is actually there, and answers whether it matched. */

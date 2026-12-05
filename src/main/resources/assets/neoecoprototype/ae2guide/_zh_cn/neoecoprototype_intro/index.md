@@ -21,8 +21,9 @@ Neo ECO Prototype 把 Neo ECO AE Extension 的后期内容带到 **L1 前期**�
 | 大宗囤少数几种资源 | [小宗存储矩阵](small_bulk_matrices.md)（3 种起步，装卡到 10 种） |
 | 把 FE 留在网格里 | [FE存储矩阵](flux_storage.md)（1K / 1M / 4M，需要 AppliedFlux） |
 | 把一整块电量存进网格 | [盈能能源元件](energized_energy_cells.md) |
-| 不搭物质聚合器也拿到奇点 | [L1 奇点元件](singularity_cell.md) |
+| 不搭物质聚合器也拿到奇点 | [L1 奇点矩阵](singularity_cell.md) |
 | 提升合成吞吐 | [L1 计算系统](computation_system.md) 与 [L1 合成系统](crafting_system.md) |
+| 用我们的方块拼普通 AE2 合成 CPU | [ECOP 合成存储器](ae2_cpu_blocks.md) —— ECOP并行合成单元与 4M ECOP合成存储器 |
 | 子网供电、大批量标记 | [L1 供能接口](powered_interface.md) 与 [盈能超导接口](superconductive_interface.md) |
 | 六个 32 频道面，不用拉线 | [ECOP 网络子系统频道通讯核心](subsystem_channel_module.md) —— 无线链路连到机器或线缆总线 |
 | 用脚本注册矩阵与配方 | [KubeJS 支持](kubejs.md) |

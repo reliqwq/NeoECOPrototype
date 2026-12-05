@@ -12,7 +12,7 @@
 
 - [AE2 扩展开发经验](internals/ae2-extension-playbook.md) — 版本地板怎么定、发布流程、跟上游的三把尺。
 - [无线网络频道上限](internals/wireless-channel-ceiling.md) — 频道上限写在哪只节点上，三家上游各自怎么绕。
-- [奇点元件速率与上限](internals/singularity-cell-rates.md) — L1 自产元件的产出与饱和口径。
+- [奇点矩阵速率与上限](internals/singularity-cell-rates.md) — L1 自产元件的产出与饱和口径。
 - [eco 公开接口盘点](internals/eco公开接口盘点.md) — 我们引用了 eco 哪些公开类型、哪些没接。
 - [给上游要 API 的请求格式](internals/upstream-api-request-format.md) — 正文五段怎么写、长证据留哪。
 - [无限存储的三种架构](internals/infinity-storage-architecture.md) — eco 无限域、listing 通知链、寂静盘的跨类型账本。

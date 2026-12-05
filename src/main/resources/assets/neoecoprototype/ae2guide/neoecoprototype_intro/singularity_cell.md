@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: L1 Singularity Cell
+  title: L1 Singularity Matrix
   icon: neoecoprototype:simplify_singularity_cell
   position: 22
   parent: neoecoprototype_intro/index.md
@@ -9,7 +9,7 @@ item_ids:
   - neoecoprototype:simplify_sky_stone_dust_cell
 ---
 
-# L1 Singularity Cell
+# L1 Singularity Matrix
 
 Once it sits in a drive it **produces 120 singularities every 30 seconds**. It needs no input and consumes nothing, and it is drawn from like any other storage cell - it is there for saves that want singularities before they build an <ItemLink id="ae2:condenser" />.
 
@@ -57,13 +57,13 @@ It holds one content type, so it cannot be partitioned in a cell workbench and c
 
 A disassembly recipe returns the four materials.
 
-## The other member: sky stone dust cell
+## The other member: sky stone dust matrix
 
 The same engine, the same tile and the same default pace (120 per 600 ticks) - it grows **sky stone dust** (`ae2:sky_dust`, AE2's own) instead of singularities. It has its own config section, `sky_stone_dust_cell`, with the same two keys and the same defaults: they are separate entries because the two resources sit far apart in cost, and tuning one cell must not move the other.
 
 <RecipeFor id="neoecoprototype:simplify_sky_stone_dust_cell" />
 
-Its bill differs from the singularity cell's only in the last ingredient: infinite matrix housing + 64M ECO storage component + green crystal lattice + one sky stone dust. A disassembly recipe returns the same four.
+Its bill differs from the singularity matrix's only in the last ingredient: infinite matrix housing + 64M ECO storage component + green crystal lattice + one sky stone dust. A disassembly recipe returns the same four.
 
 ## The third member: source cell
 

@@ -136,6 +136,21 @@ public final class NeoECOPrototypeClient {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
+        // The 4M crafting storage's formed model is built by AE2's public model hook rather than a JSON
+        // model: its model provider has to hand AE2's LightBakedModel our own base/light sprites, and
+        // AE2's own provider cannot express a custom unit type (it casts to its CraftingUnitType enum).
+        appeng.hooks.BuiltInModelHooks.addBuiltInModel(
+                ResourceLocation.fromNamespaceAndPath("neoecoprototype",
+                        "block/crafting/simplify_crafting_storage_4m_formed"),
+                new appeng.client.render.crafting.CraftingCubeModel(
+                        new cn.dancingsnow.neoecoprototype.client.renderer.blockentity.CraftingStorage4MModelProvider(
+                                ModRegistration.CRAFTING_STORAGE_4M_TYPE.get())));
+        appeng.hooks.BuiltInModelHooks.addBuiltInModel(
+                ResourceLocation.fromNamespaceAndPath("neoecoprototype",
+                        "block/crafting/simplify_crafting_unit_block_formed"),
+                new appeng.client.render.crafting.CraftingCubeModel(
+                        new cn.dancingsnow.neoecoprototype.client.renderer.blockentity.CraftingStorage4MModelProvider(
+                                ModRegistration.CRAFTING_UNIT_TYPE.get())));
         event.enqueueWork(() -> {
             if (ModList.get().isLoaded("curios")) {
                 cn.dancingsnow.neoecoprototype.integration.curios.CuriosDollClientSupport.registerRenderers();

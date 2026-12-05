@@ -37,6 +37,7 @@ public final class ChargedGreenCrystalMatrixItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines,
                                 TooltipFlag flag) {
         lines.add(Component.translatable("tooltip.neoecoprototype.charged_green_crystal_matrix"));
+        lines.add(Component.translatable("tooltip.neoecoprototype.charged_green_crystal_matrix.chance"));
     }
 
     /** The tenths slider, clamped by the config helper so a hand-edited file cannot exceed 0..10. */

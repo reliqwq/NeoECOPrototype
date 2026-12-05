@@ -62,6 +62,8 @@
     "neoecoprototype:simplify_trinity_storage_module",
     "neoecoprototype:small_grette_bud",
     "neoecoprototype:subsystem_channel_module",
-    "neoecoprototype:superconductive_interface"
+    "neoecoprototype:superconductive_interface",
+    "neoecoprototype:simplify_crafting_storage_4m",
+    "neoecoprototype:simplify_crafting_unit"
   ]
 }

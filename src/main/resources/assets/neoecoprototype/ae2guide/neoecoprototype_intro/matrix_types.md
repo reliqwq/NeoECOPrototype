@@ -23,7 +23,7 @@ One page comparing every matrix this addon registers for the [L1 storage system]
 | Mekanism spent nuclear waste | Spent nuclear waste matrix | AE2 Omni Cells + Mekanism + Applied Mekanistics |
 | A mix of AE resources | Universal / complex universal / quantum universal | AE2 Omni Cells |
 | One resource, unlimited room | Infinite storage matrix | — |
-| Nothing stored - it produces | Singularity cell, sky stone dust cell, source cell, growing cell | Source cell needs Ars Énergistique; growing cells need KubeJS |
+| Nothing stored - it produces | Singularity cell, sky stone dust matrix, source cell, growing cell | Source cell needs Ars Énergistique; growing cells need KubeJS |
 
 ## Capacity, type limit and idle draw
 
@@ -47,7 +47,7 @@ One page comparing every matrix this addon registers for the [L1 storage system]
 - The 1K / 16K / 64K figures count **bytes**, not resources: how much of one thing fits is bytes divided by the bytes-per-type of that tier. Those three rungs sit **25% above their name** - 1280, 20480 and 81920 bytes - so AE2's own 1K cell (1024 bytes) holds less than ours under the same label. The 1M and 4M rungs are level with AE2, apart from the quantum 1M at 1572864.
 - The mixed families (universal, complex universal, quantum universal) accept every AE resource type registered in the game - items, fluids, energy and chemicals can share one matrix. The tiers are the same across the three; only the type limit column differs.
 - A small bulk matrix reports unbounded bytes, but what really limits it is its marking slots: it holds only the types you mark, and each marked type still needs its chain forms available. See [small bulk matrices](small_bulk_matrices.md).
-- The singularity cell, the sky stone dust cell, the source cell and a growing cell **take nothing**: anything pushed at them is refused, and their stock is derived from the world clock. See [the L1 singularity cell](singularity_cell.md).
+- The singularity matrix, the sky stone dust matrix, the source cell and a growing cell **take nothing**: anything pushed at them is refused, and their stock is derived from the world clock. See [the L1 singularity matrix](singularity_cell.md).
 
 ## What fits in our L1 drive
 

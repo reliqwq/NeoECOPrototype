@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "formed=false": {
+      "model": "neoecoprototype:block/crafting/simplify_crafting_storage_4m"
+    },
+    "formed=true": {
+      "model": "neoecoprototype:block/crafting/simplify_crafting_storage_4m_formed"
+    }
+  }
+}

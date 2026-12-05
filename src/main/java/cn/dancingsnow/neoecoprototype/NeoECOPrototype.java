@@ -268,6 +268,10 @@ public class NeoECOPrototype {
         registerNodeHost(event, ModRegistration.SIMPLIFY_PATTERN_PROVIDER_BE.get());
         registerNodeHost(event, ModRegistration.SIMPLIFY_POWERED_ME_INTERFACE_BE.get());
         registerNodeHost(event, ModRegistration.SUPERCONDUCTIVE_INTERFACE_BE.get());
+        registerNodeHost(event, ModRegistration.CRAFTING_STORAGE_4M_BE.get());
+        registerNodeHost(event, ModRegistration.CRAFTING_UNIT_BE.get());
+        // The 4M crafting storage uses AE2's CraftingBlockEntity as-is, so the CPU calculator accepts it;
+        // AE2 only registers that class's own block types for the node-host capability, so ours needs it.
         registerNodeHost(event, ModRegistration.SIMPLIFY_STORAGE_CONTROLLER_BE.get());
         registerNodeHost(event, ModRegistration.SIMPLIFY_DRIVE_BE.get());
         registerNodeHost(event, ModRegistration.ENERGIZED_ME_CHEST_BE.get());
@@ -436,6 +440,13 @@ public class NeoECOPrototype {
         var ec9 = ModRegistration.EC9_ASSEMBLER_ITEM.get();
         appeng.api.upgrades.Upgrades.add(appeng.core.definitions.AEItems.SPEED_CARD.asItem(), ec9, 6);
         appeng.api.upgrades.Upgrades.add(appeng.core.definitions.AEItems.ENERGY_CARD.asItem(), ec9, 5);
+        // ECO registers the network pull card against its own INPUT_HATCH only. Our fluid input hatch is
+        // a different BlockItem even though its block entity is ECO's, so AE2's upgrade table has no row
+        // for ours: the card cannot be installed, hasNetworkPullCard() stays false, and the ME-side
+        // sync in tick() never runs. Register the same single slot against our item to close that gap.
+        appeng.api.upgrades.Upgrades.add(
+                cn.dancingsnow.neoecoae.all.NEItems.NETWORK_PULL_CARD.asItem(),
+                ModRegistration.SIMPLIFY_FLUID_INPUT_HATCH_ITEM.get(), 1);
         var interfaceGroup = appeng.core.localization.GuiText.Interface.getTranslationKey();
         var poweredInterfaceBlock = ModRegistration.SIMPLIFY_POWERED_ME_INTERFACE_ITEM.get();
         var poweredInterfacePart = ModRegistration.POWERED_INTERFACE_PART.get();
