@@ -7614,6 +7614,49 @@ public final class NeoECOPrototypeGameTests {
         helper.succeed();
     }
 
+    /**
+     * Throughput benchmark, not a correctness assertion: drives the CPU's executeCrafting loop directly
+     * with a self-feeding pattern and prints ns/op to the log under [cpu-bench]. required=false keeps it
+     * out of the normal verification suite; run the batch explicitly when profiling.
+     */
+    @GameTest(template = "empty", batch = "cpu_benchmark", required = false, timeoutTicks = 400,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void benchmarkPlushieCpuThroughput(GameTestHelper helper) {
+        CpuExecutionBenchmark.runPlushie(helper, line -> {
+            NeoECOPrototype.LOGGER.info(line);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "cpu_benchmark", required = false, timeoutTicks = 400,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void benchmarkVanillaCpuThroughput(GameTestHelper helper) {
+        CpuExecutionBenchmark.runVanilla(helper, line -> {
+            NeoECOPrototype.LOGGER.info(line);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Jade hover-cost benchmark: repeats the provider's real grid.getNodes() walk on networks of
+     * increasing size and prints us/hover under [jade-bench]. Not a correctness assertion.
+     */
+    @GameTest(template = "empty", batch = "jade_benchmark", required = false, timeoutTicks = 600,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void benchmarkJadeControllerProviderWalk(GameTestHelper helper) {
+        JadeProviderBenchmark.run(helper, NeoECOPrototype.LOGGER::info);
+    }
+
+    /**
+     * Wireless chunk-wake burst benchmark: measures the urgent-pair probing tick and the edge-restoring
+     * tick at 11 and 36 devices. Not a correctness assertion.
+     */
+    @GameTest(template = "empty", batch = "wireless_burst_benchmark", required = false, timeoutTicks = 1800,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void benchmarkWirelessWakeBurst(GameTestHelper helper) {
+        WirelessBurstBenchmark.run(helper, NeoECOPrototype.LOGGER::info);
+    }
+
     @GameTest(template = "empty", batch = "provider_conversion_lightning", required = false,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void lightningUpgradePreservesL1ProviderData(GameTestHelper helper) {
