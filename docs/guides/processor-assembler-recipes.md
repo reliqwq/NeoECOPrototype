@@ -39,6 +39,27 @@ L1 处理器装配器不跑推导，只认配方表里的 JSON 条目。
 
 **内置配方（14 条）**：包含 AE2 处理器、本模组的高级组件、以及三个 Fumo 玩偶（彩蛋）等；其中过载处理器一条要装 AE2 闪电科技才加载，结构扩容卡一条只有 L1-EC9 能做。具体组合去游戏内 JEI / EMI 查看。
 
+五种处理器（`#` 开头的是标签，其余是物品 ID）：
+
+```text
+#c:silicon + minecraft:redstone + #c:ingots/gold
+    -> ae2:logic_processor
+
+#c:silicon + minecraft:redstone + ae2:certus_quartz_crystal
+    -> ae2:calculation_processor
+
+#c:silicon + minecraft:redstone + #c:gems/diamond
+    -> ae2:engineering_processor
+
+neoecoae:energized_superconductive_ingot + #c:silicon + neoecoae:crystal_matrix
+    -> neoecoae:superconducting_processor
+
+#c:silicon + minecraft:redstone + ae2lt:overload_crystal
+    -> ae2lt:overload_processor        （装了 AE2 闪电科技才有这一条）
+```
+
+过载处理器另有一条压印器推导路径（`ae2lt:overload_circuit_board + 红石 + 硅`），两条各自匹配自己的原料，不冲突。
+
 ## 3. JSON 配方格式
 
 自定义配方（推荐整合包使用）放在 `data/<命名空间>/recipe/processor_assembler/`。只给 L1-EC9 的配方放 `data/<命名空间>/recipe/ec9_processor_assembler/`，L1 装配室、L1 集成工作站升级卡和 L1 的 JEI / EMI 页面都不会列出它。
