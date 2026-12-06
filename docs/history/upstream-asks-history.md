@@ -20,6 +20,7 @@
 
 | Issue / 请求 | 求什么 | 状态 | 交付形状 | 我们的接入情况 |
 |---|---|---|---|---|
+| #21 | 冻结多方块外观的原生 API | CLOSED 12-05（自己关单，零交付） | 21.3.1-beta4 的 NEBlockEntity 仍是原样子：`updateState` / `updateCluster` / `setFormed` / `updateMultiBlock` 都不读 `isBuildInProgress()`，也没有 `shouldRefreshAppearance()`。三方案一条没落。 | 保留 3 只 Mixin（MigrationHostTick / MigrationHostState / MigrationPartAppearance），7 个注入方法、14 处实际注入点。上游补齐后按类头撤销条件整组删。 |
 | #165 | 工作站 colormap 输出 namespace | CLOSED 11-19 | 21.2.19 接受 namespace:path palette key | WorkstationPaletteSource 委托上游 source；删本地副本，保留静态 alias。 |
 | #156 | 元件工作台宿主 API | CLOSED 11-10 | 提供 IECOConfigurableCellHost 等，21.2.16 首装 | 两条 implements + 面板第五个动作 + 守卫。 |
 | #155 | 输入仓面板标题 | CLOSED 11-05 | 仅落输入仓（从方块取描述键） | 输入仓 0 行；输出仓我们自己覆写 createUI 撑住。 |
@@ -69,6 +70,12 @@ eco 21.2.15-beta 把 StorageHostActionUI$Config 从 13 个分量改成 14 个。
 PatternStorageHost 同时被“可写目标缓存”和“源池闸门”收集。如果附属答 true，同一个容器就会同时出现在两处。报告路径 containsPatternInDomain 不排除来源格，导致“全网唯一副本”匹配到自己（吞样板）。
 
 解法：我们自己的母线永远答 false（addonPatternBusStaysOutOfTheMigrationSourcePool）。
+
+**7. #21 的教训：自己关单不等于上游交付**
+
+#21 在 12-05 被我们自己按“完成”关掉，但 eco 那边一行没改。12-06 对着本地 `neoecoae-21.3.1-beta4.jar` 量过：`NEBlockEntity` 的方法表里没有 `shouldRefreshAppearance`，`updateState` / `updateCluster` 字节码里也没有 `isBuildInProgress` 调用；`isBuildInProgress()` 只存在于三个宿主 BE 和 `MultiBlockBuildController.Host`，重算路径根本不读它。所以升格期间要保持 `cluster=null`、外观 `formed=true`，还是只能靠那三只 Mixin 撑着。
+
+这类“等不到就自己关”的单，状态要写清零交付，别和 #156、#127 那种真交付混在一起。三只 Mixin 的类头都留了撤销条件：哪天上游让重算路径认 `isBuildInProgress`，或者给出外观钩子，整组删掉，不要留双份。
 
 ## 📝 其他关键机制补充
 

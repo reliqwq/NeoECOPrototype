@@ -18,8 +18,10 @@
 - [给上游要 API 的请求格式](internals/upstream-api-request-format.md) — 正文五段怎么写、长证据留哪。
 - [无限存储的三种架构](internals/infinity-storage-architecture.md) — eco 无限域、listing 通知链、寂静盘的跨类型账本。
 - [牛奶灌注彩蛋](internals/milk-infusion-easter-egg.md) — 2i 彩蛋的实现说明。
-- [细雪流体：两套注册、一个标签](internals/powder-snow-fluid.md) — 我们与 AnvilCraft 各自的细雪流体，以及 `c:powder_snow` 为什么要留可选条目。
 - [充能绿晶晶格的放电分支](internals/charged-lattice-discharge.md) — 直伤 / 闪电两条路径的配置口径，以及老档默认值不会自动跟改的坑。
+- [标签守卫清单](internals/tag-guard-inventory.md) — 哪些标签成员表被守卫钉住、哪些只是包含式检查，以及它们拦的是谁。
+- [配方注册自查](internals/recipe-registration-audit.md) — 代码注册、190 个 JSON、可选依赖条件、加载顺序与命名空间 Hygiene 的核对结果。
+- [升格迁移的外观冻结](internals/migration-appearance-freeze.md) — 晶阵"立刻成型"是哪条主动写入、为什么还要 Mixin 保住、跟 #21 请求的关系。
 
 ## 项目编年史（内部）
 
