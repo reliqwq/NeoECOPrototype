@@ -62,3 +62,17 @@ GridNode.getMaxChannels() 的规则：普通节点 8，密线节点 32，乘以 
 虚拟节点的销毁：AE2 会把失去连接的节点推进孤立网，它不会消失，只是搬了家。要验证销毁，必须抓 IManagedGridNode 句柄，用 isReady() 判断。
 try...finally 是测试陷阱：在异步测试里，外层回调返回后 finally 可能立刻清空环境，导致内层断言读到的是"刚清完"的世界。清理逻辑请放在最内层成功动作里。
 使用 javap -c 验证上限：确认 GridConnection.hasFlag 是 iconst_0; ireturn（永远不报 REQUIRE_CHANNEL），所以那个 32 不参与任何拒绝逻辑。
+
+**Watchdog 崩溃先看栈顶，不要看 mod 列表**：2026-12-05 和 12-06 的两份 `ServerHangWatchdog` 报告里都列了 `neoecoprototype-1.4.11.jar`，但栈顶分别是 sophisticatedcore 的 `InventoryHandler.updateSlotNbt → CompoundTag.equals`（AE2 合成任务从存储抽料）和 molecularmanipulator 的 `SingularityMotionState.blockedAhead → LongOpenHashSet.add`（经 jdte 时间加速）。neoecoprototype 只在 mod 列表和 mixin 声明里出现，卡死栈上没有它。归因只认 `-- Head --` 下的栈帧；mixin 进上游类的调用挂在对方名下，raw 数据更容易看错。
+
+两次卡死的完整因果链（从触发端往栈顶念）：
+
+12-05：玩家点「开始合成」→ `ECOForceCraftStartFlagC2SPacket`（主线程包）→ `CraftConfirmMenu` → AE2 `CraftingService` → neoecoae `NEComputationCluster.submitJob → ECOCraftingCPULogic.trySubmitJob` → `extractInitialItems` 从网格抽初始料 → `NetworkStorage.extract`（eco 与 appliedenhancements 都在这里 mixin）→ storage bus 的 `StorageBusInventory.extract` → 外置存储指向 sophisticatedcore 的 `ControllerBlockEntityBase.extractItem` → `InventoryHandler.extractItemInternal → setSlotStack → onContentsChanged → updateSlotNbt` → `CompoundTag.equals` 卡死。卡点是抽取完成后写回槽位时比较 NBT，sophisticatedcore 1.4.89 这一版在超大/异常 NBT 上的比较没有上限。链条经过 neoecoae，但 neoecoae 只是提交合成的那一段，栈顶和写回都是 sophisticatedcore 的代码。
+
+12-06：jdte `ExtendedTimeAccelerationManager.onServerTickPost → runAccelerationFrame` 在一个服务端 tick 里反复执行加速目标 → `UltimateTimeWandTargetRuntime.executeBlockEntity` 把目标的方块实体 tick 塞进这一帧 → molecularmanipulator `SingularityControllerBlock.getTicker → SingularityBlockEntity.serverTick → SingularityMotionState.serverTick → blockedAhead` → `LongOpenHashSet.add` 卡死。加速倍数叠在奇点方块的每 tick 扫描上，`blockedAhead` 的 set 写入成了热点。两次报告里 `took 60000004.00 / 60001388.00 seconds` 是 Watchdog 的假数（tick 没在阈值内回应），按「超过 max-tick-time」理解，不能当真实耗时。
+
+给玩家的处置方向：这两条都要到各自上游去修——12-05 看 sophisticatedcore 是否新版修了 `updateSlotNbt` 的大 NBT 比较，或先把那台 storage bus 指向的 sophisticatedcore 控制器从合成抽料路径上摘掉；12-06 把奇点方块从 jdte 时间加速目标里移出，或降低加速倍数。换我们的 jar 只解决日志刷屏，不解决这两次卡死。
+
+**临时诊断日志不许留在高频事件路径**：`queueAutoConnect` 曾给每个出口打 INFO，注释写着「复现后删除」，结果从 11-16 留到 12-06。`WIRELESS_LINKS` 默认 true，玩家关掉后每次 `EntityPlaceEvent` 都命中 `config is off` 那条 INFO，时间加速把放置事件放大，一个会话刷出 23776 行，全在主线程。诊断日志要么用 `debug` 级闸门、要么复现完立刻删；放在放置/ tick 这种每格每帧都走的路径上，等于给玩家送一个写盘放大器。2026-12-06 已把 `queueAutoConnect` 与 `processAutoConnect` 的 8 处诊断 INFO 全删，控制流原样保留。
+
+**修复版要按玩家实际版本出，不是当前 main**：这次两份 crash 里玩家跑的是 `neoecoprototype-1.4.11`（v1.4.11，2026-11-18）+ `neoecoae-21.2.18` + `appliedenergistics2-19.2.18`，而 main 已是 `1.5.3-beta1` / eco 21.3.0。诊断日志在 11-16 的 `cedddbd` 就进了 1.4.11（在 v1.4.11 之前），所以只在 main 上删够不到玩家。做法：`git worktree add ../neoecoSimplify-1.4.11-hotfix v1.4.11`，只删那 8 处日志、build.gradle 版本改 `1.4.11-hotfix1`，neoecobeta/ 补 eco 21.2.18 jar（在 `参考模组/最新eco/`），libs/ 从主工作区复制（gitignore，worktree 不带）。jar 里 `@mod_version@` 由 processResources 替换，不用改 mods.toml。校验：jar 内 `wireless auto-connect` 字符串 0 条、gametest 已排除、GameTest 317/317 全绿。产物 `build/libs/neoecoprototype-1.4.11-hotfix1.jar`。
