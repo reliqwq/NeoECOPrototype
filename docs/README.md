@@ -18,6 +18,8 @@
 - [给上游要 API 的请求格式](internals/upstream-api-request-format.md) — 正文五段怎么写、长证据留哪。
 - [无限存储的三种架构](internals/infinity-storage-architecture.md) — eco 无限域、listing 通知链、寂静盘的跨类型账本。
 - [牛奶灌注彩蛋](internals/milk-infusion-easter-egg.md) — 2i 彩蛋的实现说明。
+- [细雪流体：两套注册、一个标签](internals/powder-snow-fluid.md) — 我们与 AnvilCraft 各自的细雪流体，以及 `c:powder_snow` 为什么要留可选条目。
+- [充能绿晶晶格的放电分支](internals/charged-lattice-discharge.md) — 直伤 / 闪电两条路径的配置口径，以及老档默认值不会自动跟改的坑。
 
 ## 项目编年史（内部）
 

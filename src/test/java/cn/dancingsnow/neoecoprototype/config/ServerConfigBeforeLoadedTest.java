@@ -72,6 +72,22 @@ class ServerConfigBeforeLoadedTest {
     }
 
     /**
+     * The charged lattice ships at 80% direct hurt and 20% bolt: both paths cost five health, so only the
+     * visual changes. The key's own default and the unloaded {@code current(...)} read have to agree with
+     * the shipped constant, or a client joining a server without the addon would answer the old 90%.
+     */
+    @Test
+    void theChargedLatticeDischargeShipsAtEightTenths() {
+        assertEquals(8, NeoECOPrototypeServerConfig.DISCHARGE_INJURY_CHANCE_DEFAULT,
+                "the discharge ships at 8/10 direct hurt, not the earlier 9/10");
+        assertEquals(8, NeoECOPrototypeServerConfig.DISCHARGE_INJURY_CHANCE.getDefault(),
+                "the key's own default has to match the constant the jar ships with");
+        assertEquals(8, NeoECOPrototypeServerConfig.current(
+                        NeoECOPrototypeServerConfig.DISCHARGE_INJURY_CHANCE),
+                "an unloaded SERVER config has to answer 8/10 instead of throwing");
+    }
+
+    /**
      * The migration-drive refund switch ships in the state the design asks for: the blocks a swap replaces
      * are not handed back (the disk is the whole price). It is read through {@code current(...)} so a client
      * that never received the server's copy still answers that number instead of throwing.

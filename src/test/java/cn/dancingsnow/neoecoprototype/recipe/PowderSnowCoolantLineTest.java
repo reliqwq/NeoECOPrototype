@@ -104,23 +104,46 @@ class PowderSnowCoolantLineTest {
                 + " ladder was retuned, fix this line and the release notes");
     }
 
-    /** The other half of the same claim: the tag exists, and it holds exactly our two fluid forms. */
+    /**
+     * The other half of the same claim: the tag holds our two fluid forms and the one foreign fluid we know
+     * is actually registered - AnvilCraft 1.6.0-rc.1 puts {@code minecraft:powder_snow} in the vanilla
+     * namespace through {@code ResourceLocation.withDefaultNamespace}. Its entry is optional so a pack
+     * without AnvilCraft does not load a dangling tag entry. Any other pack's powder snow still belongs in
+     * its own datapack, not in our jar.
+     */
     @Test
-    void theCommonTagHoldsOurFluidAndNothingElse() throws IOException {
+    void theCommonTagHoldsOurFluidAndAnvilcraftsOptionalOne() throws IOException {
         assertTrue(Files.isRegularFile(COMMON_TAG), COMMON_TAG + " is missing, so the rung matches nothing");
         var values = read(COMMON_TAG).getAsJsonArray("values");
         var seen = new TreeSet<String>();
+        boolean anvilcraftOptional = false;
         for (var value : values) {
-            seen.add(value.getAsString());
+            if (value.isJsonPrimitive()) {
+                seen.add(value.getAsString());
+                continue;
+            }
+            var entry = value.getAsJsonObject();
+            String id = entry.get("id").getAsString();
+            seen.add(id);
+            if (id.equals("minecraft:powder_snow")) {
+                assertTrue(entry.has("required") && !entry.get("required").getAsBoolean(),
+                        COMMON_TAG + " makes AnvilCraft's fluid mandatory - a pack without AnvilCraft would"
+                                + " then fail to build the tag");
+                anvilcraftOptional = true;
+            }
         }
-        assertTrue(!seen.isEmpty(), COMMON_TAG + " lists no fluid at all, so the rung can never be used");
         assertTrue(seen.contains("neoecoprototype:powder_snow"),
                 COMMON_TAG + " does not list our fluid: " + seen);
-        assertEquals(2, seen.size(), "the common tag for powder snow is ours to fill; it already holds " + seen
-                + " - if a second fluid was added on purpose, say why here and in the notes");
+        assertTrue(seen.contains("neoecoprototype:flowing_powder_snow"),
+                COMMON_TAG + " does not list our flowing form: " + seen);
+        assertTrue(anvilcraftOptional, COMMON_TAG + " lost the optional minecraft:powder_snow entry -"
+                + " the coolant bath would then refuse AnvilCraft's fluid in a pack that has it");
+        assertEquals(3, seen.size(), COMMON_TAG + " gained an unexpected member: " + seen
+                + " - another pack's fluid belongs in that pack's datapack, not here");
         for (String id : seen) {
-            assertTrue(id.startsWith("neoecoprototype:"), COMMON_TAG + " ships a foreign member: " + id
-                    + " - a pack should add its own through its own datapack, not through our jar");
+            assertTrue(id.startsWith("neoecoprototype:") || id.equals("minecraft:powder_snow"),
+                    COMMON_TAG + " ships a foreign member: " + id
+                            + " - a pack should add its own through its own datapack, not through our jar");
         }
     }
 

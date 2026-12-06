@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The charged lattice's warning about lightning lives on the item itself, not in the central tooltip
  * handler, so the language scan alone would not notice if the second line were dropped from the source.
- * Pin both the call site and the two values: the discharge config defaults to a 90% direct-hurt branch,
+ * Pin both the call site and the two values: the discharge config defaults to an 80% direct-hurt branch,
  * and the line is what tells a player why the bolt they expected did not arrive.
  */
 final class ChargedLatticeTooltipTest {

@@ -1,6 +1,10 @@
 {
   "values": [
     "neoecoprototype:powder_snow",
-    "neoecoprototype:flowing_powder_snow"
+    "neoecoprototype:flowing_powder_snow",
+    {
+      "id": "minecraft:powder_snow",
+      "required": false
+    }
   ]
 }

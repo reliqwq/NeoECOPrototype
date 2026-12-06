@@ -201,8 +201,8 @@ public final class NeoECOPrototypeServerConfig {
     /** Live passive rate of the lower-tier interface, read the same way as the superconductive one. */
     public static final ModConfigSpec.DoubleValue POWERED_INTERFACE_GENERATION_RATE;
 
-    /** Shipped direct-hurt chance of the charged lattice's discharge, in tenths (9 = 90%, 10 = always). */
-    public static final int DISCHARGE_INJURY_CHANCE_DEFAULT = 9;
+    /** Shipped direct-hurt chance of the charged lattice's discharge, in tenths (8 = 80%, 10 = always). */
+    public static final int DISCHARGE_INJURY_CHANCE_DEFAULT = 8;
     /**
      * Direct-hurt chance in tenths; 0 always summons a bolt, 10 always hurts with no bolt. Both cost five
      * points. Only a server key - a client joining a world without this addon has no copy, so the item
@@ -465,7 +465,8 @@ public final class NeoECOPrototypeServerConfig {
         builder.push("charged_crystal_lattice");
         DISCHARGE_INJURY_CHANCE = builder
                 .comment("How a charged lattice's discharge hurts, in tenths: 0 always summons a bolt,",
-                        "10 always hurts directly with no bolt. Both paths cost 5 points; only the",
+                        "10 always hurts directly with no bolt. Ships at 8: 80% direct hurt, 20% bolt.",
+                        "Both paths cost 5 points; only the",
                         "delivery changes. On the bolt path half are ordinary, half carry ae2lt's",
                         "natural weather lightning tag (ae2lt.natural_weather_lightning).",
                         "潜行右键充能绿晶晶格的放电方式，以十分之一计。",
