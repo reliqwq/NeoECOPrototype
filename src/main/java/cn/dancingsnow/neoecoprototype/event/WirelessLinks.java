@@ -1295,26 +1295,17 @@ public final class WirelessLinks {
     /** Queue a placed block for one server tick, when AE2 has had a chance to build its node. */
     public static void queueAutoConnect(ServerPlayer player, ServerLevel level, BlockPos placed,
                                         Supplier<AttachmentType<Data>> type) {
-        // TEMPORARY DIAGNOSTIC 2026-11-15: every exit of the placement path, to be removed once the player's
-        // reproduction names the branch. See the checklist in the session log.
         if (!cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig.current(
                 cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig.WIRELESS_LINKS)) {
-            NeoECOPrototype.LOGGER.info("wireless auto-connect: refused at {} because the config is off", placed);
             return;
         }
         var mark = WirelessLinkCardItem.uniqueMarkedCard(player);
         if (mark.isEmpty()) {
-            NeoECOPrototype.LOGGER.info("wireless auto-connect: no unique mark on {} (hotbar or worn link-card slot)"
-                    + " (selected slot {}), so {} is left alone", player.getGameProfile().getName(),
-                    player.getInventory().selected, placed);
             return;
         }
         level.getData(type).pendingAutoConnect.put(placed.immutable(),
                 new PendingAutoConnect(player.getUUID(), mark.get().endpoint(), mark.get().slot(),
                         mark.get().group(), level.getGameTime() + AUTO_CONNECT_WAIT_TICKS));
-        NeoECOPrototype.LOGGER.info("wireless auto-connect: queued {} for {} at slot {} until tick {}",
-                placed, mark.get().endpoint(), mark.get().slot(),
-                level.getGameTime() + AUTO_CONNECT_WAIT_TICKS);
     }
 
     /**
@@ -1335,39 +1326,24 @@ public final class WirelessLinks {
             PendingAutoConnect pending = entry.getValue();
             if (now > pending.expiresAt()) {
                 data.pendingAutoConnect.remove(placedPos);
-                NeoECOPrototype.LOGGER.info("wireless auto-connect: dropped {} at tick {} - the window closed"
-                        + " at {} without a node at {} or at {}", placedPos, now, pending.expiresAt(),
-                        placedPos, pending.marked());
                 continue;
             }
             ServerPlayer player = acting.getServer().getPlayerList().getPlayer(pending.playerId());
             if (player == null || player.serverLevel() != acting) {
                 data.pendingAutoConnect.remove(placedPos);
-                NeoECOPrototype.LOGGER.info("wireless auto-connect: dropped {} - the player who placed it is"
-                        + " gone from this level", placedPos);
                 continue;
             }
             if (!WirelessLinkCardItem.stillMarkedOnPlayer(player,
                     new WirelessLinkCardItem.Mark(pending.slot(), pending.marked(), pending.group()))) {
                 data.pendingAutoConnect.remove(placedPos);
-                NeoECOPrototype.LOGGER.info("wireless auto-connect: dropped {} - the mark read at placement (slot {})"
-                        + " is no longer carried", placedPos, pending.slot());
                 continue;
             }
             GlobalPos placed = GlobalPos.of(acting.dimension(), placedPos);
             if (node(acting, placed) == null || node(acting, pending.marked()) == null) {
-                NeoECOPrototype.LOGGER.info("wireless auto-connect: waiting at tick {} for a node at {} ({})"
-                        + " or at {} ({})", now, placedPos, node(acting, placed) != null,
-                        pending.marked(), node(acting, pending.marked()) != null);
                 continue;
             }
             data.pendingAutoConnect.remove(placedPos);
-            var reply = bindReply(acting, type, pending.marked(), placed, pending.group());
-            // Silent on purpose, decided 2026-11-15: placement is not a request, and a line in the chat log for
-            // every block set down would bury the sentences the player did ask for. The tap path still answers;
-            // this outcome is readable in the module panel and in Jade.
-            NeoECOPrototype.LOGGER.info("wireless auto-connect: binding {} <-> {} answered {}",
-                    pending.marked(), placedPos, reply.langKey());
+            bindReply(acting, type, pending.marked(), placed, pending.group());
         }
     }
 
