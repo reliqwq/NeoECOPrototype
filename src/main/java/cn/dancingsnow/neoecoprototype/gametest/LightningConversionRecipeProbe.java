@@ -1,7 +1,6 @@
 package cn.dancingsnow.neoecoprototype.gametest;
 
 import cn.dancingsnow.neoecoprototype.NeoECOPrototype;
-import com.moakiee.ae2lt.item.ElectroChimeCrystalItem;
 import com.moakiee.ae2lt.machine.firmament.recipe.FirmamentConversionIngredient;
 import com.moakiee.ae2lt.machine.firmament.recipe.FirmamentConversionRecipe;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -37,6 +36,8 @@ public final class LightningConversionRecipeProbe {
             return;
         }
         var inputs = recipe.inputs();
+        // ae2lt's firmament conversion hard-caps at three inputs, so the housing takes the slot the crystal
+        // used to occupy. A fourth input silently drops the whole recipe at load with "at most 3 inputs".
         if (inputs.size() != 3) {
             helper.fail("the firmament conversion needs exactly three inputs, got " + inputs.size());
             return;
@@ -48,36 +49,22 @@ public final class LightningConversionRecipeProbe {
             }
         }
 
-        ItemStack crystal = stack("ae2lt", "electro_chime_crystal");
         ItemStack collector = stack("ae2lt", "lightning_collector");
         ItemStack interfaceStack = stack(NeoECOPrototype.MOD_ID, "superconductive_interface");
-        if (crystal.is(Items.AIR) || collector.is(Items.AIR) || interfaceStack.is(Items.AIR)) {
-            helper.fail("one of the three advertised ingredients is not a registered item: crystal=" + crystal
-                    + " collector=" + collector + " interface=" + interfaceStack);
+        ItemStack housing = stack(NeoECOPrototype.MOD_ID, "simplify_concrete_storage_matrix_housing");
+        if (collector.is(Items.AIR) || interfaceStack.is(Items.AIR) || housing.is(Items.AIR)) {
+            helper.fail("one of the three advertised ingredients is not a registered item: collector="
+                    + collector + " interface=" + interfaceStack + " housing=" + housing);
             return;
         }
-
-        // 0-progress crystal: ae2lt ships it with no custom_data at all. A strict component ingredient
-        // matching an empty map is what tells it apart from a catalysed one - writing catalysis_value:0
-        // would match nothing a player can actually hold.
-        if (!inputs.get(0).ingredient().test(crystal)) {
-            helper.fail("a fresh 0-progress electro chime crystal is not accepted by the first ingredient");
+        if (!inputs.get(0).ingredient().test(collector)
+                || !inputs.get(1).ingredient().test(interfaceStack)
+                || !inputs.get(2).ingredient().test(housing)) {
+            helper.fail("the collector / superconductive interface / housing ingredients do not match");
             return;
         }
-        ItemStack catalysed = crystal.copy();
-        ElectroChimeCrystalItem.setCatalysisValue(catalysed, 1);
-        if (inputs.get(0).ingredient().test(catalysed)) {
-            helper.fail("a catalysed electro chime crystal must not be accepted: progress="
-                    + ElectroChimeCrystalItem.getCatalysisValue(catalysed));
-            return;
-        }
-        if (!inputs.get(1).ingredient().test(collector)
-                || !inputs.get(2).ingredient().test(interfaceStack)) {
-            helper.fail("the collector / superconductive interface ingredients do not match their items");
-            return;
-        }
-        if (inputs.get(0).ingredient().test(collector)
-                || inputs.get(1).ingredient().test(interfaceStack)) {
+        if (inputs.get(0).ingredient().test(interfaceStack)
+                || inputs.get(1).ingredient().test(housing)) {
             helper.fail("the three ingredients are not distinct");
             return;
         }

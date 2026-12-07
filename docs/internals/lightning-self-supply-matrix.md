@@ -27,8 +27,8 @@
 
 ## 合成配方：苍穹转换核心
 
-配方 `lightning_self_supply_matrix.json` 从原来的无序合成改成了 `ae2lt:firmament_conversion`：0 进度电鸣水晶 + 闪电收集器 + 盈能超导接口各 1，`processTime` 200 tick，带 `mod_loaded = ae2lt` 条件。
+配方 `lightning_self_supply_matrix.json` 从原来的无序合成改成了 `ae2lt:firmament_conversion`：闪电收集器 + 盈能超导接口 + 无限矩阵外壳各 1，`processTime` 200 tick，带 `mod_loaded = ae2lt` 条件。
 
-**0 进度必须严格匹配**：电鸣水晶的进度存在 `CustomData.ae2lt.catalysis_value`，但只有闪电收集器催化时才写这个组件，配方产出的水晶根本没有 `custom_data`。所以写成 `catalysis_value:0` 反而匹配不到玩家手里的水晶。配方用 NeoForge 的 `neoforge:components` ingredient，`items: ae2lt:electro_chime_crystal` + 空 `components` + `strict: true`，走 `ItemStack.isSameItemSameComponents`：纯净水晶通过，任何被催化过的水晶（哪怕只 +1）都被拒。守卫 `lightningMatrixUsesFirmamentConversion` 走 `LightningConversionRecipeProbe`，直接拿 RecipeManager 里的配方检查三项输入、processTime、以及纯净/催化水晶的匹配差异。
+**苍穹转换核心硬限三个输入**：ae2lt 的配方序列化器直接抛 `firmament conversion supports at most 3 inputs`，写第四个输入会让整条配方在加载时被丢掉。2026-12-07 用户要把无限矩阵外壳加进来，就让它替掉原先的 0 进度电鸣水晶那格——壳是矩阵该有的容器，比催化原料更贴。曾短暂用过 `neoforge:components` 严格匹配 0 进度水晶：电鸣水晶的进度存在 `CustomData.ae2lt.catalysis_value`，只有闪电收集器催化时才写这个组件，配方产出的水晶根本没有 `custom_data`，写 `catalysis_value:0` 反而什么也匹配不到；那套 ingredient 随水晶一起撤了。守卫 `lightningMatrixUsesFirmamentConversion` 走 `LightningConversionRecipeProbe`，直接拿 RecipeManager 里的配方检查三项输入、processTime 和各自匹配的三样物品。
 
 撤销条件：若上游把 `LightningKey` 常量改名，改 `LightningKeys` 一处即可；若不再需要这个内容族，删物品注册、cell 两个类、tick 监听、数据组件、配方、模型、文档和守卫，同时把 `build.gradle` 的 ae2lt `compileOnly` 撤回。

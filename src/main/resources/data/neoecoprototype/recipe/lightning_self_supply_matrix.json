@@ -5,20 +5,15 @@
   "type": "ae2lt:firmament_conversion",
   "inputs": [
     {
-      "ingredient": {
-        "type": "neoforge:components",
-        "items": "ae2lt:electro_chime_crystal",
-        "components": {},
-        "strict": true
-      },
-      "count": 1
-    },
-    {
       "ingredient": { "item": "ae2lt:lightning_collector" },
       "count": 1
     },
     {
       "ingredient": { "item": "neoecoprototype:superconductive_interface" },
+      "count": 1
+    },
+    {
+      "ingredient": { "item": "neoecoprototype:simplify_concrete_storage_matrix_housing" },
       "count": 1
     }
   ],
