@@ -28972,6 +28972,20 @@ public final class NeoECOPrototypeGameTests {
         LightningSelfSupplyProbe.check(helper, ModRegistration.LIGHTNING_SELF_SUPPLY_MATRIX);
     }
 
+    /** The lightning matrix is now a firmament conversion: three inputs, strict 0-progress crystal. */
+    @GameTest(template = "empty", batch = "lightning_conversion_recipe", timeoutTicks = 200,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void lightningMatrixUsesFirmamentConversion(GameTestHelper helper) {
+        var recipeId = NeoECOPrototype.id("lightning_self_supply_matrix");
+        if (!net.neoforged.fml.ModList.get().isLoaded("ae2lt")) {
+            helper.assertTrue(helper.getLevel().getRecipeManager().byKey(recipeId).isEmpty(),
+                    "the gated lightning conversion recipe loaded although ae2lt is absent: " + recipeId);
+            helper.succeed();
+            return;
+        }
+        LightningConversionRecipeProbe.check(helper);
+    }
+
     /**
      * The all-items cell is a source, not a sink: it lists exactly the entries of our two mods across
      * every key type (items, fluids, our music key), answers unlimited pulls for them, and refuses every

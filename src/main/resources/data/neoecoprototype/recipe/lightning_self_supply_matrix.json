@@ -2,18 +2,31 @@
   "neoforge:conditions": [
     { "type": "neoforge:mod_loaded", "modid": "ae2lt" }
   ],
-  "type": "minecraft:crafting_shapeless",
-  "category": "misc",
-  "ingredients": [
-    { "item": "neoecoprototype:simplify_item_storage_matrix_housing" },
-    { "item": "ae2:calculation_processor" },
-    { "item": "ae2lt:overload_crystal" },
-    { "item": "ae2lt:overload_crystal" },
-    { "item": "ae2lt:overload_crystal" },
-    { "item": "ae2lt:overload_crystal" }
+  "type": "ae2lt:firmament_conversion",
+  "inputs": [
+    {
+      "ingredient": {
+        "type": "neoforge:components",
+        "items": "ae2lt:electro_chime_crystal",
+        "components": {},
+        "strict": true
+      },
+      "count": 1
+    },
+    {
+      "ingredient": { "item": "ae2lt:lightning_collector" },
+      "count": 1
+    },
+    {
+      "ingredient": { "item": "neoecoprototype:superconductive_interface" },
+      "count": 1
+    }
   ],
-  "result": {
-    "count": 1,
-    "id": "neoecoprototype:lightning_self_supply_matrix"
-  }
+  "results": [
+    {
+      "id": "neoecoprototype:lightning_self_supply_matrix",
+      "count": 1
+    }
+  ],
+  "processTime": 200
 }

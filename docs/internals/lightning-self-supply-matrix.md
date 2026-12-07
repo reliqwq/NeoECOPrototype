@@ -24,4 +24,10 @@
 
 `lightningSelfSupplyMatrixRefillsFiniteBudgets` 是 `required=false` 的可选依赖测试：ae2lt 缺席时只断言物品没注册；在场时走 `LightningSelfSupplyProbe`，断言新盘额度为 0、拒收、空盘报绿灯、第一次补货后两档各 30 且报蓝灯（不是红 `FULL`）、高压扣 40 只拿 30、高压见底后不能再拿、超高压仍有 20、两档都取光后回到绿灯。所有 ae2lt 类型只进探针，主测试文件不出现。
 
+## 合成配方：苍穹转换核心
+
+配方 `lightning_self_supply_matrix.json` 从原来的无序合成改成了 `ae2lt:firmament_conversion`：0 进度电鸣水晶 + 闪电收集器 + 盈能超导接口各 1，`processTime` 200 tick，带 `mod_loaded = ae2lt` 条件。
+
+**0 进度必须严格匹配**：电鸣水晶的进度存在 `CustomData.ae2lt.catalysis_value`，但只有闪电收集器催化时才写这个组件，配方产出的水晶根本没有 `custom_data`。所以写成 `catalysis_value:0` 反而匹配不到玩家手里的水晶。配方用 NeoForge 的 `neoforge:components` ingredient，`items: ae2lt:electro_chime_crystal` + 空 `components` + `strict: true`，走 `ItemStack.isSameItemSameComponents`：纯净水晶通过，任何被催化过的水晶（哪怕只 +1）都被拒。守卫 `lightningMatrixUsesFirmamentConversion` 走 `LightningConversionRecipeProbe`，直接拿 RecipeManager 里的配方检查三项输入、processTime、以及纯净/催化水晶的匹配差异。
+
 撤销条件：若上游把 `LightningKey` 常量改名，改 `LightningKeys` 一处即可；若不再需要这个内容族，删物品注册、cell 两个类、tick 监听、数据组件、配方、模型、文档和守卫，同时把 `build.gradle` 的 ae2lt `compileOnly` 撤回。
