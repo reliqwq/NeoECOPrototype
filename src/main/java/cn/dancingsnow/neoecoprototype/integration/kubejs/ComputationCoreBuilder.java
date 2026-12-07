@@ -13,6 +13,8 @@ import cn.dancingsnow.neoecoprototype.block.computation.SimplifyComputationCooli
 import cn.dancingsnow.neoecoprototype.block.computation.SimplifyComputationParallelCoreBlock;
 import cn.dancingsnow.neoecoprototype.block.computation.SimplifyComputationThreadingCoreBlock;
 import dev.latvian.mods.kubejs.block.BlockBuilder;
+import dev.latvian.mods.kubejs.client.VariantBlockStateGenerator;
+import dev.latvian.mods.kubejs.generator.KubeAssetGenerator;
 import dev.latvian.mods.kubejs.registry.AdditionalObjectRegistry;
 import dev.latvian.mods.kubejs.registry.BuilderBase;
 import dev.latvian.mods.kubejs.typings.Info;
@@ -124,6 +126,101 @@ public final class ComputationCoreBuilder extends BlockBuilder {
         };
         ScriptedComputationCores.register(id, kind, block);
         return block;
+    }
+
+    /**
+     * The block classes carry facing/formed/working properties and their art lives in eco (or in our L1
+     * models). KubeJS's default asset generation would point the script block at a generated cube with no
+     * texture - the purple-black box. Generate a blockstate that reuses the real core models instead, and
+     * an item model that reuses the matching item art. Nothing is written to disk: KubeJS serves these
+     * through its in-memory asset pack.
+     */
+    @Override
+    public void generateAssets(KubeAssetGenerator generator) {
+        String prefix = modelPrefix(kind, anchor);
+        String tier = tierName(anchor);
+        String itemModel = itemModel(kind, anchor);
+
+        generator.blockState(id, state -> {
+            for (String facing : new String[]{"north", "east", "south", "west"}) {
+                int y = switch (facing) {
+                    case "east" -> 90;
+                    case "south" -> 180;
+                    case "west" -> 270;
+                    default -> 0;
+                };
+                switch (kind) {
+                    case THREADING -> {
+                        variant(state, "facing=" + facing + ",formed=false,working=false",
+                                prefix + "threading_core_" + tier, y);
+                        variant(state, "facing=" + facing + ",formed=false,working=true",
+                                prefix + "threading_core_" + tier + "_working", y);
+                        variant(state, "facing=" + facing + ",formed=true,working=false",
+                                prefix + "threading_core_" + tier + "_formed", y);
+                        variant(state, "facing=" + facing + ",formed=true,working=true",
+                                prefix + "threading_core_" + tier + "_working", y);
+                    }
+                    case PARALLEL -> {
+                        variant(state, "facing=" + facing + ",formed=false",
+                                prefix + "parallel_core_" + tier, y);
+                        variant(state, "facing=" + facing + ",formed=true",
+                                prefix + "parallel_core_" + tier + "_formed", y);
+                    }
+                    case COOLING -> {
+                        for (boolean mirrored : new boolean[]{false, true}) {
+                            String suffix = ",mirrored=" + mirrored;
+                            variant(state, "facing=" + facing + ",formed=false" + suffix,
+                                    prefix + "controller_" + tier + "_off", y);
+                            // Both our L1 and eco rotate the formed controller one step further than
+                            // the facing would suggest; copy that quirk so the panel art lines up.
+                            int formedY = (y + 90) % 360;
+                            variant(state, "facing=" + facing + ",formed=true" + suffix,
+                                    prefix + "controller_" + tier + "_formed"
+                                            + (mirrored ? "_mirrored" : ""), formedY);
+                        }
+                    }
+                }
+            }
+        });
+
+        // KubeJS names a block's item after the block itself (same id), so write the model there.
+        generator.itemModel(id, model -> model.parent(ResourceLocation.parse(itemModel)));
+    }
+
+    private static void variant(VariantBlockStateGenerator state, String key, String model, int y) {
+        state.variant(key, v -> v.model(ResourceLocation.parse(model)).y(y));
+    }
+
+    /** Static so a guard can check the path against real jar entries without booting KubeJS. */
+    static String modelPrefix(ScriptedComputationCores.Kind kind, int anchor) {
+        String namespace = anchor == 1 ? "neoecoprototype:" : "neoecoae:";
+        String folder = kind == ScriptedComputationCores.Kind.COOLING
+                ? "block/computation_cooling_controller/" : "block/computation_core/";
+        return namespace + folder;
+    }
+
+    /** Static so a guard can check every tier maps to art that actually ships. */
+    static String tierName(int anchor) {
+        return switch (anchor) {
+            case 1 -> "l1";
+            case 4 -> "l4";
+            case 6 -> "l6";
+            case 9 -> "l9";
+            default -> throw new IllegalArgumentException("no computation tier " + anchor);
+        };
+    }
+
+    /** Static so a guard can check the item model exists in the right namespace. */
+    static String itemModel(ScriptedComputationCores.Kind kind, int anchor) {
+        String tier = tierName(anchor);
+        return switch (kind) {
+            case THREADING -> anchor == 1 ? "neoecoprototype:item/simplify_computation_threading_core"
+                    : "neoecoae:item/computation_threading_core_" + tier;
+            case PARALLEL -> anchor == 1 ? "neoecoprototype:item/simplify_computation_parallel_core"
+                    : "neoecoae:item/computation_parallel_core_" + tier;
+            case COOLING -> anchor == 1 ? "neoecoprototype:item/simplify_computation_cooling_controller"
+                    : "neoecoae:item/computation_cooling_controller_" + tier;
+        };
     }
 
     @Override
