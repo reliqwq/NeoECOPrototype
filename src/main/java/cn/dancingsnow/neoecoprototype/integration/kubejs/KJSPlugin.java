@@ -57,6 +57,7 @@ public class KJSPlugin implements KubeJSPlugin {
                     id -> new ComputationCoreBuilder(id, ScriptedComputationCores.Kind.PARALLEL));
             r.add("computation_cooling_controller", ComputationCoreBuilder.class,
                     id -> new ComputationCoreBuilder(id, ScriptedComputationCores.Kind.COOLING));
+            r.add("crafting_unit", CraftingUnitBuilder.class, CraftingUnitBuilder::new);
         });
     }
 }

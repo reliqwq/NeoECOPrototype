@@ -141,7 +141,34 @@ StartupEvents.registry('block', event => {
 
 其余字段（存储字节、耗电上限、面板角标、主机标记贴图、覆盖贴图）都跟着锚点走，脚本改不了——它们决定机器长什么样、摆在哪个档位，不该被单个核心带偏。数值是造方块时定死的，换档位得建新条目。
 
-造出来的核心跟内置核心是同一族方块类，能直接装进 L1 面板成型；升级卡也认它是自己人，不会当成外来块拒绝。外观走 eco 核心的通用模型；想换贴图得用资源包覆盖 `kubejs:block/<你的名字>`。
+造出来的核心跟内置核心是同一族方块类，能直接装进 L1 面板成型；升级卡也认它是自己人，不会当成外来块拒绝。外观自动指向对应档位的真实核心模型——L1 用我们的 L1 那套，4/6/9 用 eco 的；背包图标同理。想换成自己的贴图，用资源包覆盖 `neoecoprototype:block/computation_core/...` 或 `neoecoae:...` 那条模型路径，不用动脚本。
+
+## 自定义合成单元（CPU 部件）
+
+`neoecoprototype:crafting_unit` 造 AE2 原生的合成 CPU 单元，脚本能定字节数和协处理器线程数：
+
+```js
+StartupEvents.registry('block', event => {
+  event.create('mega_storage', 'neoecoprototype:crafting_unit')
+    .bytes(1 << 30)
+    .threads(0)
+    .displayName('1G 合成存储')
+
+  event.create('fast_cpu', 'neoecoprototype:crafting_unit')
+    .bytes(0)
+    .threads(16)
+    .displayName('满速协处理器')
+})
+```
+
+| 方法 | 改什么 | 边界 |
+|---|---|---|
+| `.bytes(n)` | 这个单元给 CPU 加多少计算存储字节 | 非负，0 表示纯协处理器 |
+| `.threads(n)` | 协处理器线程数 | **0–16**。AE2 每块硬上限 16，超了会在成型时直接抛异常，所以 builder 在注册时就挡住 |
+
+造出来的方块用 AE2 原生的 `CraftingBlockEntity`，CPU calculator 直接读这两个数汇总——不用改 calculator，摆进 CPU 结构就能生效。字节为 0 显示普通单元外观，大于 0 显示 4M 存储那套发光外观；背包图标也跟着分。外观同样自动指向现成模型，想换贴图用资源包覆盖 `neoecoprototype:block/crafting/simplify_crafting_unit*` 或 `simplify_crafting_storage_4m*`。
+
+注意线程数是**单块**上限，不是 CPU 总并行——想堆并行就多摆几块。这跟计算核心那边的 `.accelerators()` 不是一回事，那边走的是 eco 的虚拟线程，不受 16 限制。
 
 ## 冷却液注册
 

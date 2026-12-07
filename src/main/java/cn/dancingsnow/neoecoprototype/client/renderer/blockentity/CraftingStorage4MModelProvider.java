@@ -3,8 +3,6 @@ package cn.dancingsnow.neoecoprototype.client.renderer.blockentity;
 import appeng.client.render.crafting.AbstractCraftingUnitModelProvider;
 import appeng.client.render.crafting.LightBakedModel;
 import appeng.client.render.crafting.UnitBakedModel;
-import cn.dancingsnow.neoecoprototype.block.crafting.CraftingStorage4MType;
-import cn.dancingsnow.neoecoprototype.block.crafting.CraftingUnitType;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -59,13 +57,12 @@ public final class CraftingStorage4MModelProvider
     public BakedModel getBakedModel(Function<Material, TextureAtlasSprite> sprites) {
         var ring = new TextureAtlasSprite[]{
                 sprites.apply(RING_CORNER), sprites.apply(RING_SIDE_HOR), sprites.apply(RING_SIDE_VER)};
-        if (this.type instanceof CraftingStorage4MType) {
+        // Pick art by what the type contributes, not by its class: KubeJS script units use their own
+        // ICraftingUnitType record and must render like the matching hand-registered block.
+        if (this.type.getStorageBytes() > 0) {
             return new LightBakedModel(ring[0], ring[1], ring[2],
                     sprites.apply(STORAGE_BASE), sprites.apply(STORAGE_LIGHT));
         }
-        if (this.type instanceof CraftingUnitType) {
-            return new UnitBakedModel(ring[0], ring[1], ring[2], sprites.apply(UNIT_BASE));
-        }
-        throw new IllegalStateException("unsupported crafting unit type: " + this.type);
+        return new UnitBakedModel(ring[0], ring[1], ring[2], sprites.apply(UNIT_BASE));
     }
 }

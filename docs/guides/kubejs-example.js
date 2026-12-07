@@ -129,6 +129,18 @@ StartupEvents.registry('block', event => {
     .displayName('低功耗冷却控制器')
 })
 
+// 自定义合成单元：bytes 是给 CPU 加的存储，threads 是协处理器线程（0-16，AE2 单块硬上限）。
+StartupEvents.registry('block', event => {
+  event.create('mega_storage', 'neoecoprototype:crafting_unit')
+    .bytes(1 << 30)
+    .threads(0)
+    .displayName('1G 合成存储')
+
+  event.create('fast_cpu', 'neoecoprototype:crafting_unit')
+    .threads(16)
+    .displayName('满速协处理器')
+})
+
 // 冷却液白名单：eco 的主机只认这里注册过的流体（凛冰溶液本来就在里面）。
 // 只收流体 id，Mekanism 那种化学罐里的 infuse 不行；产物配方走 eco 自己的 neoecoae:cooling。
 Coolants.register('minecraft:water')
