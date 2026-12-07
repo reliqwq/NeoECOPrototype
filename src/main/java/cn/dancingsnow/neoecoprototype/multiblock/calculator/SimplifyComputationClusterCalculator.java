@@ -7,6 +7,7 @@ import cn.dancingsnow.neoecoae.blocks.entity.computation.ECOComputationParallelC
 import cn.dancingsnow.neoecoae.blocks.entity.computation.ECOComputationSystemBlockEntity;
 import cn.dancingsnow.neoecoae.blocks.entity.computation.ECOComputationThreadingCoreBlockEntity;
 import cn.dancingsnow.neoecoae.multiblock.calculator.NEComputationClusterCalculator;
+import cn.dancingsnow.neoecoprototype.api.ScriptedComputationCores;
 import cn.dancingsnow.neoecoprototype.api.SimplifyMultiblockConfig;
 import cn.dancingsnow.neoecoae.multiblock.cluster.NEComputationCluster;
 import cn.dancingsnow.neoecoprototype.registration.ModRegistration;
@@ -330,7 +331,9 @@ public class SimplifyComputationClusterCalculator extends NEComputationClusterCa
         return (state, pos) -> (
                         state.is(holder(ModRegistration.SIMPLIFY_COMPUTATION_THREADING_CORE_BLOCK.get()))
                         || (pos.equals(firstPos)
-                                && state.is(holder(ModRegistration.ENERGIZED_COMPUTATION_THREADING_CORE_BLOCK.get()))))
+                                && state.is(holder(ModRegistration.ENERGIZED_COMPUTATION_THREADING_CORE_BLOCK.get())))
+                        || ScriptedComputationCores.is(state.getBlock(),
+                                ScriptedComputationCores.Kind.THREADING))
                 && level.getBlockEntity(pos) instanceof ECOComputationThreadingCoreBlockEntity core
                 && tier.supportsComponentTier(core.getTier())
                 && state.getValue(BlockStateProperties.HORIZONTAL_FACING) == facing;
@@ -346,7 +349,9 @@ public class SimplifyComputationClusterCalculator extends NEComputationClusterCa
      */
     private static java.util.function.BiPredicate<BlockState, BlockPos> matchingParallelCore(
             ServerLevel level, IECOTier tier, Direction facing) {
-        return (state, pos) -> state.is(holder(ModRegistration.SIMPLIFY_COMPUTATION_PARALLEL_CORE_BLOCK.get()))
+        return (state, pos) -> (state.is(holder(ModRegistration.SIMPLIFY_COMPUTATION_PARALLEL_CORE_BLOCK.get()))
+                || ScriptedComputationCores.is(state.getBlock(),
+                        ScriptedComputationCores.Kind.PARALLEL))
                 && state.getValue(BlockStateProperties.HORIZONTAL_FACING) == facing
                 && level.getBlockEntity(pos) instanceof ECOComputationParallelCoreBlockEntity core
                 && tier.supportsComponentTier(core.getTier());
@@ -354,7 +359,9 @@ public class SimplifyComputationClusterCalculator extends NEComputationClusterCa
 
     private static java.util.function.BiPredicate<BlockState, BlockPos> matchingCoolingController(
             ServerLevel level, IECOTier tier, Direction facing) {
-        return (state, pos) -> state.is(holder(ModRegistration.SIMPLIFY_COMPUTATION_COOLING_CONTROLLER_BLOCK.get()))
+        return (state, pos) -> (state.is(holder(ModRegistration.SIMPLIFY_COMPUTATION_COOLING_CONTROLLER_BLOCK.get()))
+                || ScriptedComputationCores.is(state.getBlock(),
+                        ScriptedComputationCores.Kind.COOLING))
                 && level.getBlockEntity(pos) instanceof ECOComputationCoolingControllerBlockEntity cooler
                 && tier.supportsComponentTier(cooler.getTier())
                 && state.getValue(BlockStateProperties.HORIZONTAL_FACING) == facing;

@@ -1,6 +1,7 @@
 package cn.dancingsnow.neoecoprototype.multiblock;
 
 import cn.dancingsnow.neoecoae.all.NEBlocks;
+import cn.dancingsnow.neoecoprototype.api.ScriptedComputationCores;
 import cn.dancingsnow.neoecoprototype.registration.ModRegistration;
 import net.minecraft.world.level.block.Block;
 
@@ -54,9 +55,22 @@ public final class SimplifyOffTableMembers {
         if (wanted == ModRegistration.SIMPLIFY_COMPUTATION_CASING_BLOCK.get()) {
             return Set.of(ModRegistration.ENERGIZED_COMPUTATION_CORE_BLOCK.get());
         }
-        // matchingThreadingCore lets the energized kind replace the first threading core.
+        // matchingThreadingCore lets the energized kind replace the first threading core. Script-made
+        // cores wear the same class and are accepted by that same clause.
         if (wanted == ModRegistration.SIMPLIFY_COMPUTATION_THREADING_CORE_BLOCK.get()) {
-            return Set.of(ModRegistration.ENERGIZED_COMPUTATION_THREADING_CORE_BLOCK.get());
+            var scripted = ScriptedComputationCores.blocksOf(ScriptedComputationCores.Kind.THREADING);
+            if (scripted.isEmpty()) {
+                return Set.of(ModRegistration.ENERGIZED_COMPUTATION_THREADING_CORE_BLOCK.get());
+            }
+            var allowed = new java.util.HashSet<>(scripted);
+            allowed.add(ModRegistration.ENERGIZED_COMPUTATION_THREADING_CORE_BLOCK.get());
+            return Set.copyOf(allowed);
+        }
+        if (wanted == ModRegistration.SIMPLIFY_COMPUTATION_PARALLEL_CORE_BLOCK.get()) {
+            return ScriptedComputationCores.blocksOf(ScriptedComputationCores.Kind.PARALLEL);
+        }
+        if (wanted == ModRegistration.SIMPLIFY_COMPUTATION_COOLING_CONTROLLER_BLOCK.get()) {
+            return ScriptedComputationCores.blocksOf(ScriptedComputationCores.Kind.COOLING);
         }
         // eco's own clause, twice: validateCasingOrNetworkSwitch in both its computation and crafting
         // calculators takes either network switch in a cell its table can only write as casing.
@@ -79,6 +93,9 @@ public final class SimplifyOffTableMembers {
      * card stops on the swap path while still growing fine, which is the half that carries contents.</p>
      */
     public static boolean isOffTableMember(Block standing) {
+        if (ScriptedComputationCores.kindOf(standing) != null) {
+            return true;
+        }
         return standing == ModRegistration.SIMPLIFY_COMPUTATION_NETWORK_INTERFACE_BLOCK.get()
                 || standing == ModRegistration.SIMPLIFY_STORAGE_NETWORK_INTERFACE_BLOCK.get()
                 || standing == ModRegistration.SIMPLIFY_CRAFTING_NETWORK_INTERFACE_BLOCK.get()

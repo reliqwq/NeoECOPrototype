@@ -109,6 +109,26 @@ StartupEvents.registry('item', event => {
     .displayName('闪存晶阵 L9')
 })
 
+// 自定义数值核心：写在 registry('block')，不是 item。tier 是档位锚点（1/4/6/9），
+// 决定哪档主机肯收；threads / accelerators / bytes / idlePower 各自可覆盖，不写取档位默认。
+StartupEvents.registry('block', event => {
+  event.create('fast_threading_core', 'neoecoprototype:computation_threading_core')
+    .tier(1)
+    .threads(64)
+    .idlePower(7.5)
+    .displayName('超速线程核心')
+
+  event.create('big_parallel_core', 'neoecoprototype:computation_parallel_core')
+    .tier(1)
+    .accelerators(512)
+    .displayName('大并行核心')
+
+  event.create('cool_l6', 'neoecoprototype:computation_cooling_controller')
+    .tier(6)
+    .idlePower(4)
+    .displayName('低功耗冷却控制器')
+})
+
 // 冷却液白名单：eco 的主机只认这里注册过的流体（凛冰溶液本来就在里面）。
 // 只收流体 id，Mekanism 那种化学罐里的 infuse 不行；产物配方走 eco 自己的 neoecoae:cooling。
 Coolants.register('minecraft:water')

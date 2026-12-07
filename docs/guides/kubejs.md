@@ -104,6 +104,45 @@ event.create('flash_cell_9', 'neoecoprototype:computation_cell')
 
 模型按档位自动选：1 档用 **CE1R**（`energized_computation_cell_4m`）那套——背包图标和驱动器里的 `cell_l4` 都跟它一致；4/6/9 用 eco 已经注册的 `neoecoae:block/compute/cell_l4|l6|l9`。注意 1 档和 4 档的驱动内模型同名不同源：前者是 `neoecoprototype:block/computation_cell/cell_l4`（我们的 CE1R），后者是 `neoecoae:block/compute/cell_l4`（eco 的 L4）。想自己换，`.inventoryModel(id)` 改背包图标，`.cellModel(normal, formed)` 改驱动器里的两张（-formed 是工作中那张）。传别的档位当场报错，不会悄悄落到默认档。
 
+## 自定义数值核心
+
+三个 builder 造计算核心方块，脚本能自己定数值，不是只能选档位：
+
+- `neoecoprototype:computation_threading_core` — 线程核心，占面板中排
+- `neoecoprototype:computation_parallel_core` — 并行核心，占面板上下两排
+- `neoecoprototype:computation_cooling_controller` — 冷却控制器，占主机外那一格
+
+脚本写在 `StartupEvents.registry('block', ...)`，不是 `item`——这三个造的是方块，BlockItem 自动生成。
+
+```js
+StartupEvents.registry('block', event => {
+  event.create('fast_threading_core', 'neoecoprototype:computation_threading_core')
+    .tier(1)
+    .threads(64)
+    .idlePower(7.5)
+    .displayName('超速线程核心')
+
+  event.create('big_parallel_core', 'neoecoprototype:computation_parallel_core')
+    .tier(1)
+    .accelerators(512)
+    .bytes(1073741824)
+    .displayName('大并行核心')
+})
+```
+
+`.tier(1/4/6/9)` 是**档位锚点**，决定哪档主机肯收这个核心——eco 的 `supportsComponentTier` 只比这个数字。锚点不能写别的数。四个数值各自可覆盖，不写就取锚点档位的默认：
+
+| 方法 | 改什么 | 默认取自 |
+|---|---|---|
+| `.threads(n)` | 线程数，至少 1 | 锚点的 `getCPUThreads()` |
+| `.accelerators(n)` | 并行数，不能为负 | 锚点的 `getCPUAccelerators()` |
+| `.bytes(n)` | 晶阵字节，必须为正 | 锚点的 `getCPUTotalBytes()` |
+| `.idlePower(n)` | 待机 AE/t，有限非负数 | 锚点的 `getComponentIdlePower()` |
+
+其余字段（存储字节、耗电上限、面板角标、主机标记贴图、覆盖贴图）都跟着锚点走，脚本改不了——它们决定机器长什么样、摆在哪个档位，不该被单个核心带偏。数值是造方块时定死的，换档位得建新条目。
+
+造出来的核心跟内置核心是同一族方块类，能直接装进 L1 面板成型；升级卡也认它是自己人，不会当成外来块拒绝。外观走 eco 核心的通用模型；想换贴图得用资源包覆盖 `kubejs:block/<你的名字>`。
+
 ## 冷却液注册
 
 `Coolants` 是 startup 脚本里的全局对象，薄封装 eco 的 `ECOVirtualCraftingCoolantRegistry`：

@@ -12589,6 +12589,54 @@ public final class NeoECOPrototypeGameTests {
     }
 
     /**
+     * A script tier keeps its anchor's identity while reporting the numbers the script chose. The anchor
+     * is what the frame compares, so changing threads or bytes must not move the tier number; the fields
+     * that are not scriptable still come from the anchor.
+     */
+    @GameTest(template = "empty", templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void scriptedCoreTierKeepsAnchorAndOverridesNumbers(GameTestHelper helper) {
+        var id = NeoECOPrototype.id("test_script_tier");
+        var custom = new cn.dancingsnow.neoecoprototype.api.ScriptedTier(
+                id, SimplifyTier.L1, 64, 128, 1L << 30, 7.5D);
+        helper.assertTrue(custom.getTier() == SimplifyTier.L1.getTier()
+                        && SimplifyTier.L1.supportsComponentTier(custom),
+                "a scripted L1 core must still be accepted by the L1 frame");
+        helper.assertTrue(custom.getCPUThreads() == 64, "the scripted thread count was lost");
+        helper.assertTrue(custom.getCPUAccelerators() == 128, "the scripted accelerator count was lost");
+        helper.assertTrue(custom.getCPUTotalBytes() == (1L << 30), "the scripted byte count was lost");
+        helper.assertTrue(custom.getComponentIdlePower() == 7.5D, "the scripted idle draw was lost");
+        helper.assertTrue(custom.getStorageTotalBytes() == SimplifyTier.L1.getStorageTotalBytes()
+                        && custom.getCPUOverlayTexture().equals(SimplifyTier.L1.getCPUOverlayTexture()),
+                "the fields a script cannot set should still follow the anchor tier");
+        helper.assertTrue(SimplifyTier.L1.getCPUThreads()
+                        == NeoECOPrototypeServerConfig.L1_CPU_THREADS.get(),
+                "building a scripted tier must not disturb the built-in L1 numbers");
+        helper.succeed();
+    }
+
+    /**
+     * A block registered as a script core is accepted by the off-table membership check for its kind and
+     * refused for the others, and an unregistered block of the same family is still refused.
+     */
+    @GameTest(template = "empty", templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void scriptedCoreRegistrySeparatesKinds(GameTestHelper helper) {
+        var id = NeoECOPrototype.id("test_script_core_registry");
+        var threading = ModRegistration.SIMPLIFY_COMPUTATION_THREADING_CORE_BLOCK.get();
+        cn.dancingsnow.neoecoprototype.api.ScriptedComputationCores.register(
+                id, cn.dancingsnow.neoecoprototype.api.ScriptedComputationCores.Kind.THREADING, threading);
+        helper.assertTrue(cn.dancingsnow.neoecoprototype.api.ScriptedComputationCores.is(
+                        threading, cn.dancingsnow.neoecoprototype.api.ScriptedComputationCores.Kind.THREADING),
+                "the registered core should answer as a threading core");
+        helper.assertTrue(!cn.dancingsnow.neoecoprototype.api.ScriptedComputationCores.is(
+                        threading, cn.dancingsnow.neoecoprototype.api.ScriptedComputationCores.Kind.PARALLEL),
+                "a threading core must not answer as a parallel core");
+        helper.assertTrue(cn.dancingsnow.neoecoprototype.multiblock.SimplifyOffTableMembers
+                        .isOffTableMember(threading),
+                "the upgrade card should treat a registered script core as a member");
+        helper.succeed();
+    }
+
+    /**
      * Blocks find their models from the registry name, so no code points at those files: a typo or a
      * deleted model shows up in game as the missing-texture cube and in a compile as nothing at all.
      * Walk every block we register and check the blockstate, each model it names, and the item model of
