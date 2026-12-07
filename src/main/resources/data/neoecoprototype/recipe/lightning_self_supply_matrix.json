@@ -1,0 +1,19 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "ae2lt" }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "neoecoprototype:simplify_item_storage_matrix_housing" },
+    { "item": "ae2:calculation_processor" },
+    { "item": "ae2lt:overload_crystal" },
+    { "item": "ae2lt:overload_crystal" },
+    { "item": "ae2lt:overload_crystal" },
+    { "item": "ae2lt:overload_crystal" }
+  ],
+  "result": {
+    "count": 1,
+    "id": "neoecoprototype:lightning_self_supply_matrix"
+  }
+}

@@ -11,8 +11,8 @@
 
 ## data JSON
 
-- 190 个 recipe JSON 全部能解析、全都有 `type`，没有重复文件名。类型分布：`minecraft:crafting_shapeless` 59、shaped 55、`ae2:storage_cell_disassembly` 36、`neoecoprototype:processor_assembler` 15、`neoecoae:integrated_working_station` 13、`mekanism:metallurgic_infusing` 1、`ars_nouveau:enchanting_apparatus` 1、`data_energistics:data_reassembler` 1、`ae2lt` 等各 1。
-- 65 个文件带 `neoforge:conditions`（注意字段名是 `neoforge:conditions`，不是 `conditions`）。逐条扫外部命名空间：**0 个漏 `neoforge:mod_loaded` 条件**。Mekanism / appmek / ae2omnicells / megacells / appflux / arseng / ae2lt / data_energistics / useless_stretcher 的内容都只在对应 mod 在场时加载。
+- 191 个 recipe JSON 全部能解析、全都有 `type`，没有重复文件名。类型分布：`minecraft:crafting_shapeless` 60、shaped 55、`ae2:storage_cell_disassembly` 36、`neoecoprototype:processor_assembler` 15、`neoecoae:integrated_working_station` 13、`mekanism:metallurgic_infusing` 1、`ars_nouveau:enchanting_apparatus` 1、`data_energistics:data_reassembler` 1、`ae2lt` 等各 1。
+- 66 个文件带 `neoforge:conditions`（注意字段名是 `neoforge:conditions`，不是 `conditions`）。逐条扫外部命名空间：**0 个漏 `neoforge:mod_loaded` 条件**。Mekanism / appmek / ae2omnicells / megacells / appflux / arseng / ae2lt / data_energistics / useless_stretcher 的内容都只在对应 mod 在场时加载。
 - `src/main/resources/assets` 下 JSON/MCMeta 里 `neoecoae:` 命中 **0**，符合发布面禁令（data 目录引用上游配方类型是允许的）。
 - 细雪那条仍然用 `c:powder_snow` 标签而不是硬流体 ID；`c:powder_snow` 标签的三条成员由 `PowderSnowCoolantLineTest` 钉住。
 

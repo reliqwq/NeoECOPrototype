@@ -28951,6 +28951,28 @@ public final class NeoECOPrototypeGameTests {
     }
 
     /**
+     * The lightning matrix is the finite sibling of eco's infinite resource cell: each tier starts empty,
+     * a 30-second refill grants 30 to both budgets, and spending one tier must not touch the other. The
+     * AE2LT references live in the probe so the absence branch can still verify the item is not registered.
+     */
+    @GameTest(template = "empty", batch = "lightning_self_supply", required = false,
+            templateNamespace = NeoECOPrototype.MOD_ID, timeoutTicks = 200)
+    public static void lightningSelfSupplyMatrixRefillsFiniteBudgets(GameTestHelper helper) {
+        boolean lightning = net.neoforged.fml.ModList.get().isLoaded("ae2lt");
+        if (!lightning) {
+            helper.assertTrue(ModRegistration.LIGHTNING_SELF_SUPPLY_MATRIX == null,
+                    "the lightning matrix is registered although ae2lt is absent");
+            helper.succeed();
+            return;
+        }
+        if (ModRegistration.LIGHTNING_SELF_SUPPLY_MATRIX == null) {
+            helper.fail("ae2lt is loaded but the lightning matrix did not register");
+            return;
+        }
+        LightningSelfSupplyProbe.check(helper, ModRegistration.LIGHTNING_SELF_SUPPLY_MATRIX);
+    }
+
+    /**
      * The all-items cell is a source, not a sink: it lists exactly the entries of our two mods across
      * every key type (items, fluids, our music key), answers unlimited pulls for them, and refuses every
      * deposit. The refusal is the important half - a cell that accepted stores would swallow the

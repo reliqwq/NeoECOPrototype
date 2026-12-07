@@ -159,6 +159,11 @@ public class NeoECOPrototype {
                         cn.dancingsnow.neoecoprototype.items.MigrationManager.tick(serverLevel);
                     }
                 });
+        // One refill clock for every mounted lightning matrix. The active set is weak, so unmounted cells
+        // leave it on their own; without ae2lt the set stays empty and this listener is a no-op.
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                (net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) ->
+                        cn.dancingsnow.neoecoprototype.items.LightningSelfSupplyCells.onServerTick());
         // A wireless link joins two devices that belong to other mods, so there is no hook inside them to
         // rebuild it from: the probe measured a pairing that survived a reload while nothing ever put the
         // edge back. This pass is that rebuild, and it only walks the links the dimension signed up for -

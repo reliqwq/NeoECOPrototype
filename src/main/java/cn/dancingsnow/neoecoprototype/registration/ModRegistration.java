@@ -228,6 +228,15 @@ public class ModRegistration {
                     .persistent(cn.dancingsnow.neoecoprototype.items.MusicPlaylist.CODEC)
                     .networkSynchronized(cn.dancingsnow.neoecoprototype.items.MusicPlaylist.STREAM_CODEC)
                     .build());
+    /** Two lightning budgets travel with the matrix stack; no NBT on 1.21. */
+    public static final Supplier<DataComponentType<cn.dancingsnow.neoecoprototype.items.LightningSelfSupplyCell.Budget>>
+            LIGHTNING_MATRIX_BUDGET = DATA_COMPONENTS.register("lightning_matrix_budget",
+            () -> DataComponentType
+                    .<cn.dancingsnow.neoecoprototype.items.LightningSelfSupplyCell.Budget>builder()
+                    .persistent(cn.dancingsnow.neoecoprototype.items.LightningSelfSupplyCell.Budget.CODEC)
+                    .networkSynchronized(
+                            cn.dancingsnow.neoecoprototype.items.LightningSelfSupplyCell.Budget.STREAM_CODEC)
+                    .build());
     public static final DeferredRegister<RecipeType<?>> RECIPE_TYPES =
             DeferredRegister.create(Registries.RECIPE_TYPE, NeoECOPrototype.MOD_ID);
     /** The ore feature the cryotheum worldgen JSONs name; it is the config gate, not the shape. */
@@ -1135,6 +1144,15 @@ public class ModRegistration {
             ITEMS.register("all_items_creative_cell",
                     () -> new cn.dancingsnow.neoecoprototype.items.AllItemsCreativeCellItem(
                             new Item.Properties().stacksTo(1)));
+
+    /** AE2LT's two lightning keys on a timed budget. Without ae2lt neither the item nor its recipe exists. */
+    @org.jetbrains.annotations.Nullable
+    public static final Supplier<Item> LIGHTNING_SELF_SUPPLY_MATRIX = ModList.get().isLoaded("ae2lt")
+            ? ITEMS.register("lightning_self_supply_matrix",
+                    () -> new cn.dancingsnow.neoecoprototype.items.LightningSelfSupplyCellItem(
+                            new Item.Properties().stacksTo(1), SimplifyTier.L1,
+                            SimplifyStorageCellItem::getItemCellType))
+            : null;
 
     /**
      * Creative-only: right-click hands out a random batch of encoded patterns for this addon's and eco's
@@ -2249,6 +2267,9 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
                         // Neither has a survival recipe; they exist so testers can build a crafting
                         // setup without hand-encoding hundreds of patterns.
                         output.accept(ALL_ITEMS_CREATIVE_CELL.get());
+                        if (LIGHTNING_SELF_SUPPLY_MATRIX != null) {
+                            output.accept(LIGHTNING_SELF_SUPPLY_MATRIX.get());
+                        }
                         output.accept(PATTERN_GENERATOR.get());
                         output.accept(SIMPLIFY_SINGULARITY_CELL.get());
                         output.accept(SIMPLIFY_SKY_STONE_DUST_CELL.get());

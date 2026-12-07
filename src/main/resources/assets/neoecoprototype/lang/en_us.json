@@ -449,5 +449,9 @@
   "tooltip.neoecoprototype.singularity_shift_hint": "  Hold Shift for the exact tick count",
   "block.neoecoprototype.simplify_crafting_storage_4m": "4M ECOP Crafting Storage",
   "block.neoecoprototype.simplify_crafting_unit": "ECOP Parallel Crafting Unit",
-  "item.neoecoprototype.simplify_crafting_unit.desc": "16 parallel threads per block"
+  "item.neoecoprototype.simplify_crafting_unit.desc": "16 parallel threads per block",
+  "item.neoecoprototype.lightning_self_supply_matrix": "Lightning Self-Supply Matrix",
+  "tooltip.neoecoprototype.lightning_matrix.contents": "Supplies: %s",
+  "tooltip.neoecoprototype.lightning_matrix.rate": "Refills %s of each tier every %s seconds",
+  "tooltip.neoecoprototype.lightning_matrix.sink": "Rejects deposits; unused budget carries over."
 }

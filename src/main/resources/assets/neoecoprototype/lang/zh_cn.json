@@ -449,5 +449,9 @@
   "tooltip.neoecoprototype.singularity_shift_hint": "  按住 Shift 查看精确刻数",
   "block.neoecoprototype.simplify_crafting_storage_4m": "4M ECOP合成存储器",
   "block.neoecoprototype.simplify_crafting_unit": "ECOP并行合成单元",
-  "item.neoecoprototype.simplify_crafting_unit.desc": "每方块提供16条并行线程"
+  "item.neoecoprototype.simplify_crafting_unit.desc": "每方块提供16条并行线程",
+  "item.neoecoprototype.lightning_self_supply_matrix": "闪电自产矩阵",
+  "tooltip.neoecoprototype.lightning_matrix.contents": "供应：%s",
+  "tooltip.neoecoprototype.lightning_matrix.rate": "每档补充 %s 个 / %s 秒",
+  "tooltip.neoecoprototype.lightning_matrix.sink": "拒收存入，未用额度保留。"
 }

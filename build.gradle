@@ -312,9 +312,9 @@ dependencies {
     // 19.2.18 / 2.2.44；③ run/mods 里那颗 jar 的 .disabled 后缀去掉（已改名，不是删除）。
     compileOnly files("libs/data_energistics-1.21.1-3.4.0.jar")
     // 可选联动：AE2 Lightning Tech（闪电科技，modId ae2lt，LGPL-3.0）与它自己的前置 thunderbolt（LGPL）。
-    // 只上运行期，不上编译期：我们这边 0 处 Java 引用，唯一点名 ae2lt 的是配方 JSON
-    // （data/neoecoprototype/recipe/processor_assembler/overload_processor.json 里的
-    // ae2lt:overload_circuit_board 与 ae2lt:overload_processor，各自带 mod_loaded = ae2lt 条件）。
+    // 闪电自产矩阵要用 LightningKey 常量，给编译期加一颗；所有直接引用只放在
+    // integration/lightning/LightningKeys 这个小类里，外层只通过 AEKey 签名和 ModList 闸取用。
+    // 配方 JSON 仍然各自带 mod_loaded = ae2lt 条件。
     // 这两颗 jar 进运行期的意义就是给那条配方一个真的加载环境：没有它们，任何 dev 环境里那条配方都是
     // 静默丢弃，"我们的处理器装配室能不能做闪电的过载处理器"这一面套件永远看不见。
     // 它自己 required（2.1.4-beta3 现量）：neoforge [21.1.220,) + minecraft [1.21.1,1.22) +
@@ -323,6 +323,7 @@ dependencies {
     // （旧 2.1.2-beta4 要 [2.2.42,3.0.0)，那颗仍留在 libs/ 里只做对照），因此这里不需要抬 LDLib2。
     // run/mods 里原先手放的两颗副本已改 .disabled：同一颗 mod 从 classpath 和 run/mods 各来一份会让 FML
     // 在启动期报重复，恢复它们之前先把上面这两行去掉。
+    compileOnly files("libs/ae2lt-2.1.4-beta3.jar")
     runtimeOnly files("libs/ae2lt-2.1.4-beta3.jar")
     runtimeOnly files("libs/thunderbolt-2.0.3.jar")
     // Optional OmniCells API is needed by the eco-native Omni adapter.

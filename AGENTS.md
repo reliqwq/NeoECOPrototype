@@ -39,7 +39,7 @@ Neo ECO AE Extension（下称 eco）的 **L1 超前期扩展**：给 eco 的 L4 
 | Neo ECO AE Extension | **21.3.0** | `[21.3.0,)` | `build.gradle`、`neoforge.mods.toml` |
 | LDLib2 | 2.2.40，硬依赖 | `[2.2.40,)` | `build.gradle`、`neoforge.mods.toml` |
 | 数据能源 | 3.4.0，`compileOnly`；dev 不装 | 可选 | `build.gradle` |
-| ae2lt / thunderbolt | 2.1.4-beta3 / 2.0.3，`runtimeOnly`；0 处 Java 引用 | 可选 | `build.gradle` |
+| ae2lt / thunderbolt | 2.1.4-beta3 / 2.0.3，ae2lt `compileOnly` + `runtimeOnly`、thunderbolt `runtimeOnly`；Java 引用只在 `integration/lightning/LightningKeys` | 可选 | `build.gradle` |
 
 - eco 基线文件：`neoecobeta/neoecoae-21.3.0.jar`；SHA-256 `f453b62c3676a92682b4487f5f5a87ba738355bc0e51d16bc2ce7e69324e5fbf`。上游 jar 目录 `neoecobeta/`、`libs/` 都被 gitignore，新克隆须按 `build.gradle` 的文件名补齐。
 - 模组版本号是 `build.gradle` 里的字面量，没有 `gradle.properties`。CI 只跑 `git diff --check` 与 grep，不编译；“CI 绿”不证明能构建或能启动。

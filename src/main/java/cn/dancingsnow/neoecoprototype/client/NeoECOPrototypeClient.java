@@ -200,6 +200,9 @@ public final class NeoECOPrototypeClient {
         ECOCellModels.register(ModRegistration.PIGMEE_STORAGE_CELL.get(), cellModel("l1_pigmee"));
         ECOCellModels.register(ModRegistration.SIMPLIFY_CONCRETE_STORAGE_CELL.get(), cellModel("l1_concrete"));
         ECOCellModels.register(ModRegistration.ALL_ITEMS_CREATIVE_CELL.get(), cellModel("l1_all_items"));
+        if (ModRegistration.LIGHTNING_SELF_SUPPLY_MATRIX != null) {
+            ECOCellModels.register(ModRegistration.LIGHTNING_SELF_SUPPLY_MATRIX.get(), cellModel("l1_item"));
+        }
         // Its own copy of the special-cell housing, so repainting one does not move the other.
         ECOCellModels.register(ModRegistration.SIMPLIFY_SINGULARITY_CELL.get(), cellModel("l1_singularity"));
         // The second member of the same family wears the same tile: what tells them apart is what the drive

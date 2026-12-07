@@ -1,0 +1,22 @@
+# 闪电自产矩阵：有限额度，不是无限资源盘
+
+`lightning_self_supply_matrix` 只在装了 ae2lt 时注册，绑定 `LightningKey.HIGH_VOLTAGE` 和 `LightningKey.EXTREME_HIGH_VOLTAGE` 两档。它走 eco 的 `ECOInfiniteResourceCellItem` 家族，但库存换成 `LightningSelfSupplyCell`：不沿用那份 `Long.MAX_VALUE` 的无限供应，两档各有自己的额度。
+
+## 额度怎么走
+
+- 服务端每 600 tick 给每档加 30（30 秒 / 30 个，用户 2026-12-07 定的口径）。时钟是 `ServerTickEvent.Post → LightningSelfSupplyCells.onServerTick()`，不是墙钟，服务器暂停不补货。
+- 额度是 `LightningSelfSupplyCell.Budget`，作为数据组件 `neoecoprototype:lightning_matrix_budget` 跟着物品栈走。1.21 的 `ItemStack` 没有 `getOrCreateTag()`，所以这里不用 NBT。
+- 每 600 tick 是加法，未取的额度留到下一周期；两档分别饱和加，碰到 `Long.MAX_VALUE` 就停在那里。
+- `extract()` 只从额度里扣，`SIMULATE` 不写栈；插入恒返回 0。`getAvailableStacks()` 和 `neoecoae$visitExactAmounts()` 报的是真实额度，不再报 unbounded，`neoecoae$hasSaturatingListing()` 答 false。
+- 活跃 cell 放在 `WeakHashMap` 派生的 Set 里。cell inventory 是驱动挂载时才创建的，所以只有装进驱动器的矩阵参与补货；拆下来不补，额度随栈保留，装回去接着算。
+- 写额度后不能调 `ECOStorageCell.saveChanges()`：那会走 `flushBatchedChanges() → persist()`，而无限资源子类没初始化 `storedAmounts`，实测 GameTest 在第一次 600 tick 补货时抛 NPE。这里只在 `ISaveProvider` 非空时直接通知外层保存；探针用 null provider 建 cell，跳过通知但数据组件仍写在栈上。
+
+## 可选依赖怎么隔
+
+`build.gradle` 给 ae2lt 加了 `compileOnly`（保留原来的 `runtimeOnly`），因为矩阵要拿 `LightningKey.HIGH_VOLTAGE` / `EXTREME_HIGH_VOLTAGE` 两个常量。直接引用只在 `integration/lightning/LightningKeys`：对外签名只有 `AEKey` / `List<AEKey>`，物品和 cell 类不出现 ae2lt 类型。`ModRegistration` 在 `ModList.get().isLoaded("ae2lt")` 为真时才注册物品，创造标签和模型注册也跟着这个判据；配方 JSON 自带 `mod_loaded = ae2lt` 条件。没装 ae2lt 时只有数据组件和无害的 tick 空转，没有类连接泄漏。
+
+## 守卫与撤销
+
+`lightningSelfSupplyMatrixRefillsFiniteBudgets` 是 `required=false` 的可选依赖测试：ae2lt 缺席时只断言物品没注册；在场时走 `LightningSelfSupplyProbe`，断言新盘额度为 0、拒收、第一次补货后两档各 30、高压扣 40 只拿 30、高压见底后不能再拿、超高压仍有 20。所有 ae2lt 类型只进探针，主测试文件不出现。
+
+撤销条件：若上游把 `LightningKey` 常量改名，改 `LightningKeys` 一处即可；若不再需要这个内容族，删物品注册、cell 两个类、tick 监听、数据组件、配方、模型、文档和守卫，同时把 `build.gradle` 的 ae2lt `compileOnly` 撤回。
