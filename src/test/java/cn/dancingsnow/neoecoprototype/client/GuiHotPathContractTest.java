@@ -102,7 +102,9 @@ final class GuiHotPathContractTest {
     }
 
     @Test
-    void aFullProgressBarRemainsVisibleForOneTickBeforeCompletion() throws Exception {
+    void fullSpeedAssemblerFinishesInOneTick() throws Exception {
+        // AE2's own assembler completes at progress >= 100. Six speed cards earn 100 in a single tick, so
+        // a > 100 test would silently cost the top speed tier and make a fully upgraded EC9 take two ticks.
         MethodNode tick = method(ourClass(ASSEMBLER_BE), "tickingRequest");
         var instructions = instructions(tick).toList();
         int completion = indexOfCall(tick, ASSEMBLER_BE, "completeJob");
@@ -115,9 +117,9 @@ final class GuiHotPathContractTest {
             }
         }
         int comparison = branch - 1;
-        assertTrue(branch >= 0 && instructions.get(branch).getOpcode() == Opcodes.IFLE
+        assertTrue(branch >= 0 && instructions.get(branch).getOpcode() == Opcodes.IFLT
                         && comparison >= 0 && instructions.get(comparison).getOpcode() == Opcodes.DCMPL,
-                "completion must skip when progress <= 100, leaving an exact full bar visible for one tick");
+                "completion must run at progress >= 100, so a maxed EC9 finishes in its first tick");
     }
 
     @Test

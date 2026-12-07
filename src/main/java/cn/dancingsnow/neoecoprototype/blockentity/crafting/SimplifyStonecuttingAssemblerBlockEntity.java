@@ -153,8 +153,9 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
         // only the progress bar fills at a third of the rate. The EC9 keeps AE2's original curve.
         int earned = userPower(ticksSinceLastCall, rate, tax);
         progress += family == Family.L1 ? earned * L1_PROGRESS_FACTOR : earned;
-        // Let a full bar reach the client before clearing it; six cards otherwise finish in the starting tick.
-        if (progress > 100) {
+        // Same completion test as AE2's assembler: >= 100, so a fully upgraded EC9 finishes in one tick.
+        // The earlier > 100 held a full bar on screen for an extra tick but cost the top speed tier.
+        if (progress >= 100) {
             completeJob();
         }
         updateSleepiness();
