@@ -41,8 +41,8 @@ public final class LightningSelfSupplyCell extends ECOInfiniteResourceCell
                     : new Budget(high, Math.max(0L, extreme - amount));
         }
 
-        public Budget refilled(long amount) {
-            return new Budget(saturatingAdd(high, amount), saturatingAdd(extreme, amount));
+        public Budget refilled(long highAmount, long extremeAmount) {
+            return new Budget(saturatingAdd(high, highAmount), saturatingAdd(extreme, extremeAmount));
         }
 
         private static long saturatingAdd(long left, long right) {
@@ -79,8 +79,8 @@ public final class LightningSelfSupplyCell extends ECOInfiniteResourceCell
     }
 
     @Override
-    public void refill(long amount) {
-        Budget next = budget().refilled(amount);
+    public void refill(long highAmount, long extremeAmount) {
+        Budget next = budget().refilled(highAmount, extremeAmount);
         cellStack.set(ModRegistration.LIGHTNING_MATRIX_BUDGET.get(), next);
         notifySaved();
         markContentChanged();

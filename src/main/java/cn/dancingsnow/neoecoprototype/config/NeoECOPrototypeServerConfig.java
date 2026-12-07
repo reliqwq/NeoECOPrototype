@@ -155,6 +155,9 @@ public final class NeoECOPrototypeServerConfig {
     /** And for the source member (Ars Energistique): its own pair, same defaults. */
     public static final ModConfigSpec.LongValue SOURCE_CELL_TICKS_PER_BATCH;
     public static final ModConfigSpec.LongValue SOURCE_CELL_AMOUNT_PER_BATCH;
+    /** The lightning matrix refills its two tiers at different rates; each is live-read like the others. */
+    public static final ModConfigSpec.LongValue LIGHTNING_HIGH_VOLTAGE_PER_BATCH;
+    public static final ModConfigSpec.LongValue LIGHTNING_EXTREME_HIGH_VOLTAGE_PER_BATCH;
     /**
      * The ceiling on a single batch: the top of a long, so a pack may set any batch size it can write down
      * and the cell still cannot produce a number the arithmetic cannot hold. {@code bankOf} saturates at
@@ -438,6 +441,17 @@ public final class NeoECOPrototypeServerConfig {
                         "每批产出的魔源数量。")
                 .defineInRange("amount_per_batch", 120L, 1L, SINGULARITY_CELL_AMOUNT_PER_BATCH_MAX);
         builder.pop();
+        builder.push("lightning_matrix");
+        LIGHTNING_HIGH_VOLTAGE_PER_BATCH = builder
+                .comment("High-voltage lightning added to the self-supply matrix per refill.",
+                        "闪电自产矩阵每批补充的高压闪电数量。")
+                .defineInRange("high_voltage_per_batch", 60L, 1L, SINGULARITY_CELL_AMOUNT_PER_BATCH_MAX);
+        LIGHTNING_EXTREME_HIGH_VOLTAGE_PER_BATCH = builder
+                .comment("Extreme-high-voltage lightning added per refill. Much rarer than high voltage.",
+                        "闪电自产矩阵每批补充的超高压闪电数量，默认比高压少得多。")
+                .defineInRange("extreme_high_voltage_per_batch", 2L, 1L,
+                        SINGULARITY_CELL_AMOUNT_PER_BATCH_MAX);
+        builder.pop();
         builder.push("machine_mind");
         MIND_IDLE_POWER_SAVING = builder
                 .comment("Fraction of idle draw the machine mind saves. 0 = off.",
@@ -547,6 +561,18 @@ public final class NeoECOPrototypeServerConfig {
     public static long sourceCellAmountPerBatch() {
         return Math.min(SINGULARITY_CELL_AMOUNT_PER_BATCH_MAX,
                 Math.max(1L, current(SOURCE_CELL_AMOUNT_PER_BATCH)));
+    }
+
+    /** High-voltage batch, floored at one and live-read like the other matrices. */
+    public static long lightningHighVoltagePerBatch() {
+        return Math.min(SINGULARITY_CELL_AMOUNT_PER_BATCH_MAX,
+                Math.max(1L, current(LIGHTNING_HIGH_VOLTAGE_PER_BATCH)));
+    }
+
+    /** Extreme-high-voltage batch, independently tunable from the high-voltage one. */
+    public static long lightningExtremeHighVoltagePerBatch() {
+        return Math.min(SINGULARITY_CELL_AMOUNT_PER_BATCH_MAX,
+                Math.max(1L, current(LIGHTNING_EXTREME_HIGH_VOLTAGE_PER_BATCH)));
     }
 
     /** Runs one assembly cycle may process, read live so an edited config applies without a restart. */

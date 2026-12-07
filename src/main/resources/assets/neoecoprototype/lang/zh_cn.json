@@ -452,6 +452,6 @@
   "item.neoecoprototype.simplify_crafting_unit.desc": "每方块提供16条并行线程",
   "item.neoecoprototype.lightning_self_supply_matrix": "闪电自产矩阵",
   "tooltip.neoecoprototype.lightning_matrix.contents": "供应：%s",
-  "tooltip.neoecoprototype.lightning_matrix.rate": "每档补充 %s 个 / %s 秒",
+  "tooltip.neoecoprototype.lightning_matrix.rate": "补充高压 %s / 超高压 %s，每 %s 秒",
   "tooltip.neoecoprototype.lightning_matrix.sink": "拒收存入，未用额度保留。"
 }

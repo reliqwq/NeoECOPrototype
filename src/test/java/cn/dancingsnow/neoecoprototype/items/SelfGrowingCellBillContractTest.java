@@ -28,7 +28,9 @@ import org.junit.jupiter.api.Test;
  * <p>The 1.4.6 change is the component of the first two members: {@code
  * neoecoae:eco_infinite_cell_component} (whose own bill is 128 of the 256M components, 64 ingots, 64
  * processors and 64,000 mB of cryotheum solution) came out and {@code neoecoae:eco_cell_component_64m} (3 of
- * the 16M, 48 ingots, 16 processors, 1 crystal ingot) went in, on both cells.</p>
+ * the 16M, 48 ingots, 16 processors, 1 crystal ingot) went in, on both cells. The meteorite-dust member also
+ * pays an {@code ae2:annihilation_plane} on 2026-12-07, on both sides of its bill: the dust is what the plane
+ * harvests, so the recipe says so.</p>
  *
  * <p>The source member is priced off that ladder on purpose: the infinite housing is the reagent and the
  * seven pedestal items are an energized superconductive ingot, the treasure-crab token, a source gem block,
@@ -46,6 +48,7 @@ final class SelfGrowingCellBillContractTest {
     private static final String COMPONENT_INFINITE = "neoecoae:eco_infinite_cell_component";
     private static final String SINGULARITY = "ae2:singularity";
     private static final String SKY_STONE_DUST = "ae2:sky_dust";
+    private static final String ANNIHILATION_PLANE = "ae2:annihilation_plane";
     private static final String SUPERCONDUCTIVE_INGOT = "neoecoae:energized_superconductive_ingot";
     private static final String KOOOKI_DOLL = "neoecoprototype:fumo_doll_kouooki";
     private static final String ALAKARKINOS_TOKEN = "ars_nouveau:alakarkinos_token";
@@ -128,7 +131,7 @@ final class SelfGrowingCellBillContractTest {
         var singularity = craftingBill(read(ROOT.resolve("simplify_singularity_cell.json")));
         var dust = craftingBill(read(ROOT.resolve("simplify_sky_stone_dust_cell.json")));
         assertEquals(List.of(HOUSING, COMPONENT_64M, LATTICE, SINGULARITY), singularity);
-        assertEquals(List.of(HOUSING, COMPONENT_64M, LATTICE, SKY_STONE_DUST), dust);
+        assertEquals(List.of(HOUSING, COMPONENT_64M, LATTICE, SKY_STONE_DUST, ANNIHILATION_PLANE), dust);
     }
 
     /**

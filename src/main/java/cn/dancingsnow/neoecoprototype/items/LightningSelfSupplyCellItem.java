@@ -36,7 +36,8 @@ public final class LightningSelfSupplyCellItem extends ECOInfiniteResourceCellIt
         lines.add(Component.translatable("tooltip.neoecoprototype.lightning_matrix.contents",
                 contents(suppliedKeys())).withStyle(ChatFormatting.AQUA));
         lines.add(Component.translatable("tooltip.neoecoprototype.lightning_matrix.rate",
-                LightningSelfSupplyCells.AMOUNT_PER_REFILL,
+                LightningSelfSupplyCells.highVoltageBatch(),
+                LightningSelfSupplyCells.extremeHighVoltageBatch(),
                 LightningSelfSupplyCells.REFILL_TICKS / 20).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tooltip.neoecoprototype.lightning_matrix.sink")
                 .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));

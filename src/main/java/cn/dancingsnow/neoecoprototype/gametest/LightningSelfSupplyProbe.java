@@ -48,13 +48,18 @@ public final class LightningSelfSupplyProbe {
             return;
         }
 
+        // Two independently configured batches, live-read from the server config. The shipped defaults are
+        // 60 high-voltage and 2 extreme-high-voltage; the guard reads them rather than pinning the numbers,
+        // so a pack that tunes either still gets a meaningful check.
+        long highBatch = LightningSelfSupplyCells.highVoltageBatch();
+        long extremeBatch = LightningSelfSupplyCells.extremeHighVoltageBatch();
         LightningSelfSupplyCells.refillAllForTest();
         var after = new KeyCounter();
         cell.getAvailableStacks(after);
-        if (after.get(high) != LightningSelfSupplyCells.AMOUNT_PER_REFILL
-                || after.get(extreme) != LightningSelfSupplyCells.AMOUNT_PER_REFILL) {
-            helper.fail("refill did not give both tiers their own budget: high=" + after.get(high)
-                    + " extreme=" + after.get(extreme));
+        if (after.get(high) != highBatch || after.get(extreme) != extremeBatch) {
+            helper.fail("refill did not give each tier its own configured budget: high=" + after.get(high)
+                    + " (want " + highBatch + ") extreme=" + after.get(extreme)
+                    + " (want " + extremeBatch + ")");
             return;
         }
         if (cell.getStatus() != appeng.api.storage.cells.CellState.NOT_EMPTY) {
@@ -62,8 +67,7 @@ public final class LightningSelfSupplyProbe {
                     + cell.getStatus());
             return;
         }
-        if (cell.extract(high, LightningSelfSupplyCells.AMOUNT_PER_REFILL + 10L,
-                Actionable.MODULATE, source) != LightningSelfSupplyCells.AMOUNT_PER_REFILL) {
+        if (cell.extract(high, highBatch + 10L, Actionable.MODULATE, source) != highBatch) {
             helper.fail("the matrix handed out more than its high-voltage budget");
             return;
         }
@@ -71,20 +75,20 @@ public final class LightningSelfSupplyProbe {
             helper.fail("the matrix handed out high voltage after its budget was spent");
             return;
         }
-        if (cell.extract(extreme, 10L, Actionable.MODULATE, source) != 10L) {
+        long extremeTake = Math.min(1L, extremeBatch);
+        if (cell.extract(extreme, extremeTake, Actionable.MODULATE, source) != extremeTake) {
             helper.fail("spending high voltage also spent the extreme-high-voltage budget");
             return;
         }
         var finalStacks = new KeyCounter();
         cell.getAvailableStacks(finalStacks);
-        if (finalStacks.get(high) != 0L
-                || finalStacks.get(extreme) != LightningSelfSupplyCells.AMOUNT_PER_REFILL - 10L) {
+        if (finalStacks.get(high) != 0L || finalStacks.get(extreme) != extremeBatch - extremeTake) {
             helper.fail("budget bookkeeping is wrong: high=" + finalStacks.get(high)
                     + " extreme=" + finalStacks.get(extreme));
             return;
         }
-        long rest = LightningSelfSupplyCells.AMOUNT_PER_REFILL - 10L;
-        if (cell.extract(extreme, rest, Actionable.MODULATE, source) != rest) {
+        if (cell.extract(extreme, extremeBatch - extremeTake, Actionable.MODULATE, source)
+                != extremeBatch - extremeTake) {
             helper.fail("could not drain the last of the extreme-high-voltage budget");
             return;
         }

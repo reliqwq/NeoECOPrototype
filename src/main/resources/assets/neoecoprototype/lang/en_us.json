@@ -452,6 +452,6 @@
   "item.neoecoprototype.simplify_crafting_unit.desc": "16 parallel threads per block",
   "item.neoecoprototype.lightning_self_supply_matrix": "Lightning Self-Supply Matrix",
   "tooltip.neoecoprototype.lightning_matrix.contents": "Supplies: %s",
-  "tooltip.neoecoprototype.lightning_matrix.rate": "Refills %s of each tier every %s seconds",
+  "tooltip.neoecoprototype.lightning_matrix.rate": "Refills %s high-voltage / %s extreme-high-voltage every %s seconds",
   "tooltip.neoecoprototype.lightning_matrix.sink": "Rejects deposits; unused budget carries over."
 }

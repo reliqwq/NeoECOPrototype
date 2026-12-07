@@ -28986,6 +28986,45 @@ public final class NeoECOPrototypeGameTests {
         LightningConversionRecipeProbe.check(helper);
     }
 
+    /** The two lightning tiers refill at independent, live-read config values. */
+    @GameTest(template = "empty", batch = "lightning_batch_config", timeoutTicks = 200,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void lightningMatrixBatchesAreIndependentAndLiveRead(GameTestHelper helper) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("ae2lt")) {
+            helper.succeed();
+            return;
+        }
+        var high = cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig
+                .LIGHTNING_HIGH_VOLTAGE_PER_BATCH;
+        var extreme = cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig
+                .LIGHTNING_EXTREME_HIGH_VOLTAGE_PER_BATCH;
+        helper.assertTrue(high.getDefault() == 60L && extreme.getDefault() == 2L,
+                "the shipped lightning batches must be 60 high-voltage and 2 extreme-high-voltage, got "
+                        + high.getDefault() + " / " + extreme.getDefault());
+        long oldHigh = high.get();
+        long oldExtreme = extreme.get();
+        try {
+            high.set(7L);
+            extreme.set(3L);
+            helper.assertTrue(cn.dancingsnow.neoecoprototype.items.LightningSelfSupplyCells
+                    .highVoltageBatch() == 7L
+                    && cn.dancingsnow.neoecoprototype.items.LightningSelfSupplyCells
+                    .extremeHighVoltageBatch() == 3L,
+                    "editing one tier's batch must not move the other, and both must apply without a restart");
+            high.set(0L);
+            extreme.set(-5L);
+            helper.assertTrue(cn.dancingsnow.neoecoprototype.items.LightningSelfSupplyCells
+                    .highVoltageBatch() == 1L
+                    && cn.dancingsnow.neoecoprototype.items.LightningSelfSupplyCells
+                    .extremeHighVoltageBatch() == 1L,
+                    "a hand-edited out-of-range batch must be floored at one");
+        } finally {
+            high.set(oldHigh);
+            extreme.set(oldExtreme);
+        }
+        helper.succeed();
+    }
+
     /**
      * The all-items cell is a source, not a sink: it lists exactly the entries of our two mods across
      * every key type (items, fluids, our music key), answers unlimited pulls for them, and refuses every

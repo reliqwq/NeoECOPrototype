@@ -7,7 +7,6 @@ import java.util.WeakHashMap;
 /** Server-wide refill clock for the lightning matrix's finite budgets. Carries no optional mod types. */
 public final class LightningSelfSupplyCells {
     public static final int REFILL_TICKS = 600;
-    public static final int AMOUNT_PER_REFILL = 30;
 
     private static final java.util.Set<Refillable> ACTIVE =
             Collections.newSetFromMap(new WeakHashMap<>());
@@ -17,7 +16,18 @@ public final class LightningSelfSupplyCells {
     }
 
     public interface Refillable {
-        void refill(long amount);
+        void refill(long high, long extreme);
+    }
+
+    /** Live-read on every tick so a config edit applies without a restart (AGENTS §7). */
+    public static long highVoltageBatch() {
+        return cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig
+                .lightningHighVoltagePerBatch();
+    }
+
+    public static long extremeHighVoltageBatch() {
+        return cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig
+                .lightningExtremeHighVoltagePerBatch();
     }
 
     /** Called from the cell constructor; a WeakHashMap entry disappears with an unmounted cell. */
@@ -29,15 +39,19 @@ public final class LightningSelfSupplyCells {
         if (++tick % REFILL_TICKS != 0) {
             return;
         }
-        for (Refillable cell : List.copyOf(ACTIVE)) {
-            cell.refill(AMOUNT_PER_REFILL);
-        }
+        fillAll();
     }
 
     /** Deterministic gate for the optional-dependency GameTest; no waiting 600 ticks in a test. */
     public static void refillAllForTest() {
+        fillAll();
+    }
+
+    private static void fillAll() {
+        long high = highVoltageBatch();
+        long extreme = extremeHighVoltageBatch();
         for (Refillable cell : List.copyOf(ACTIVE)) {
-            cell.refill(AMOUNT_PER_REFILL);
+            cell.refill(high, extreme);
         }
     }
 }
