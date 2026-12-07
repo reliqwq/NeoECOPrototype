@@ -8,6 +8,7 @@ import cn.dancingsnow.neoecoae.blocks.NEBlock;
 import cn.dancingsnow.neoecoae.blocks.entity.NEBlockEntity;
 import cn.dancingsnow.neoecoae.blocks.entity.computation.ECOComputationDriveBlockEntity;
 import cn.dancingsnow.neoecoae.blocks.entity.computation.ECOComputationTransmitterBlockEntity;
+import cn.dancingsnow.neoecoae.api.IECOTier;
 import cn.dancingsnow.neoecoae.multiblock.placement.MultiBlockBuildController;
 import cn.dancingsnow.neoecoae.multiblock.placement.WorldPlannedBlock;
 import net.minecraft.core.BlockPos;
@@ -90,7 +91,7 @@ public final class MigrationManager {
             host.setBuildInProgress(true);
         }
         for (BlockPos pos : displayed) {
-            createdTask.showComputationConnection(level, pos);
+            createdTask.showComputationConnection(level, pos, null);
         }
     }
 
@@ -244,6 +245,8 @@ public final class MigrationManager {
         private final String targetLabel;
         private final int particleColour;
         private final Set<ChunkPos> chunks = new HashSet<>();
+        // Not saved: re-running the sweep after a reload only rewrites the same tier.
+        private final Set<BlockPos> tierMatched = new HashSet<>();
         private int next;
         private int age;
         private boolean finished;
@@ -354,7 +357,7 @@ public final class MigrationManager {
                     restoreContents(level, anchor);
                 }
                 for (BlockPos pos : displayed) {
-                    showComputationConnection(level, pos);
+                    showComputationConnection(level, pos, null);
                 }
             }
             age++;
@@ -373,7 +376,8 @@ public final class MigrationManager {
                 if (replaced) {
                     restoreContents(level, step.pos);
                 }
-                showComputationConnection(level, step.pos);
+                showComputationConnection(level, step.pos, null);
+                matchTierUpTo(level, step.pos.distSqr(anchor));
                 next++;
             }
             if (age >= DURATION_TICKS && next == steps.size()) {
@@ -413,12 +417,38 @@ public final class MigrationManager {
             }
         }
 
-        private void showComputationConnection(ServerLevel level, BlockPos pos) {
+        /**
+         * A tier swap keeps the same drive block (classify's reusedAsIs branch), so the drive is never a
+         * step of its own. Match it when the wave front reaches its distance from the anchor instead -
+         * otherwise the cell would only match at the final rebuild, which is not what following the
+         * extension looks like.
+         */
+        private void matchTierUpTo(ServerLevel level, double reachedDistance) {
+            IECOTier tier = targetTier();
+            if (tier == null) {
+                return;
+            }
+            for (BlockPos pos : displayed) {
+                if (tierMatched.contains(pos) || pos.distSqr(anchor) > reachedDistance) {
+                    continue;
+                }
+                if (level.getBlockEntity(pos) instanceof ECOComputationDriveBlockEntity) {
+                    showComputationConnection(level, pos, tier);
+                    tierMatched.add(pos);
+                }
+            }
+        }
+
+        /**
+         * @param matchTier non-null only when the wave front has reached this cell. The initial sweep keeps
+         *                  formed on for #21 but leaves the tier alone, so the display follows the
+         *                  extension instead of jumping on the click.
+         */
+        private void showComputationConnection(ServerLevel level, BlockPos pos, @Nullable IECOTier matchTier) {
             if (level.getBlockEntity(pos) instanceof ECOComputationDriveBlockEntity drive) {
-                // formed stays on through the replacement - that is the anti-flicker promise from #21.
-                // The tier is deliberately NOT written here: eco's own updateState writes it from the
-                // controller only once the cluster exists, so the cell matches the new tier when the
-                // machine actually forms at the final rebuild, not on the click that starts the wave.
+                if (matchTier != null) {
+                    drive.setTier(matchTier);
+                }
                 drive.setLowerDrive(!(level.getBlockState(pos.below()).getBlock()
                         instanceof cn.dancingsnow.neoecoae.blocks.computation.ECOComputationTransmitter
                         || level.getBlockState(pos.below()).getBlock()
@@ -432,6 +462,20 @@ public final class MigrationManager {
                 transmitter.setChanged();
                 transmitter.markForUpdate();
             }
+        }
+
+        private @Nullable IECOTier targetTier() {
+            var block = anchorState.getBlock();
+            if (block == cn.dancingsnow.neoecoae.all.NEBlocks.COMPUTATION_SYSTEM_L4.get()) {
+                return cn.dancingsnow.neoecoae.api.ECOTier.L4;
+            }
+            if (block == cn.dancingsnow.neoecoae.all.NEBlocks.COMPUTATION_SYSTEM_L6.get()) {
+                return cn.dancingsnow.neoecoae.api.ECOTier.L6;
+            }
+            if (block == cn.dancingsnow.neoecoae.all.NEBlocks.COMPUTATION_SYSTEM_L9.get()) {
+                return cn.dancingsnow.neoecoae.api.ECOTier.L9;
+            }
+            return null;
         }
 
         private void finish(ServerLevel level, @Nullable ServerPlayer recipient) {

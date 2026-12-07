@@ -20139,6 +20139,7 @@ public final class NeoECOPrototypeGameTests {
                         var disk = disks.get(rung);
                         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(disk));
                         useCard(helper, player, disk);
+                        var matchedDuringWave = new java.util.HashMap<BlockPos, Integer>();
                         for (int tick = 0; tick < 45; tick++) {
                             boolean migrating = cn.dancingsnow.neoecoprototype.items.MigrationManager
                                     .isMigrating(level, anchor);
@@ -20167,13 +20168,17 @@ public final class NeoECOPrototypeGameTests {
                                             + disk + " at tick " + tick);
                                     return;
                                 }
-                                // The cell matches the target tier only when the machine actually forms.
-                                // While the wave is still running the drive keeps its old tier, because eco
-                                // writes tier from the controller only in updateState's cluster != null branch.
-                                if (migrating && drive.getTier() == targets.get(rung)) {
-                                    helper.fail("the drive at " + pos + " matched tier " + targets.get(rung)
-                                            + " before rung " + disk + " formed at tick " + tick);
-                                    return;
+                                // The tier follows the wave: the cell that the extension just reached
+                                // matches, but nothing matches on the click that started the migration.
+                                if (drive.getTier() == targets.get(rung)) {
+                                    if (tick == 0) {
+                                        helper.fail("the drive at " + pos + " matched tier " + targets.get(rung)
+                                                + " on the click, before the wave reached it");
+                                        return;
+                                    }
+                                    if (migrating) {
+                                        matchedDuringWave.putIfAbsent(pos, tick);
+                                    }
                                 }
                                 if (migrating && drive.getCluster() != null) {
                                     helper.fail("the visible cable at " + pos + " joined a live cluster early");
@@ -20197,6 +20202,11 @@ public final class NeoECOPrototypeGameTests {
                                                 + targets.get(rung) + " after rung " + disk + " formed");
                                         return;
                                     }
+                                }
+                                if (matchedDuringWave.isEmpty()) {
+                                    helper.fail("every cable waited until the final rebuild instead of"
+                                            + " matching tier as the wave reached it");
+                                    return;
                                 }
                                 break;
                             }
