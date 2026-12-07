@@ -3,7 +3,6 @@ package cn.dancingsnow.neoecoprototype.items;
 import appeng.api.orientation.IOrientationStrategy;
 import appeng.api.orientation.RelativeSide;
 import com.lowdragmc.lowdraglib2.syncdata.storage.FieldManagedStorage;
-import cn.dancingsnow.neoecoae.api.IECOTier;
 import cn.dancingsnow.neoecoae.blocks.ECOMachineCasing;
 import cn.dancingsnow.neoecoae.blocks.NEBlock;
 import cn.dancingsnow.neoecoae.blocks.entity.NEBlockEntity;
@@ -416,11 +415,10 @@ public final class MigrationManager {
 
         private void showComputationConnection(ServerLevel level, BlockPos pos) {
             if (level.getBlockEntity(pos) instanceof ECOComputationDriveBlockEntity drive) {
-                IECOTier tier = targetTier();
-                if (tier == null) {
-                    return;
-                }
-                drive.setTier(tier);
+                // formed stays on through the replacement - that is the anti-flicker promise from #21.
+                // The tier is deliberately NOT written here: eco's own updateState writes it from the
+                // controller only once the cluster exists, so the cell matches the new tier when the
+                // machine actually forms at the final rebuild, not on the click that starts the wave.
                 drive.setLowerDrive(!(level.getBlockState(pos.below()).getBlock()
                         instanceof cn.dancingsnow.neoecoae.blocks.computation.ECOComputationTransmitter
                         || level.getBlockState(pos.below()).getBlock()
@@ -434,20 +432,6 @@ public final class MigrationManager {
                 transmitter.setChanged();
                 transmitter.markForUpdate();
             }
-        }
-
-        private @Nullable IECOTier targetTier() {
-            var block = anchorState.getBlock();
-            if (block == cn.dancingsnow.neoecoae.all.NEBlocks.COMPUTATION_SYSTEM_L4.get()) {
-                return cn.dancingsnow.neoecoae.api.ECOTier.L4;
-            }
-            if (block == cn.dancingsnow.neoecoae.all.NEBlocks.COMPUTATION_SYSTEM_L6.get()) {
-                return cn.dancingsnow.neoecoae.api.ECOTier.L6;
-            }
-            if (block == cn.dancingsnow.neoecoae.all.NEBlocks.COMPUTATION_SYSTEM_L9.get()) {
-                return cn.dancingsnow.neoecoae.api.ECOTier.L9;
-            }
-            return null;
         }
 
         private void finish(ServerLevel level, @Nullable ServerPlayer recipient) {

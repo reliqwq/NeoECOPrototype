@@ -19653,7 +19653,7 @@ public final class NeoECOPrototypeGameTests {
                             if (migrating) {
                                 drive.updateState(false);
                             }
-                            if (!drive.isFormed() || drive.getTier() == null) {
+                            if (!drive.isFormed()) {
                                 helper.fail("the cable display disappeared from " + pos + " at tick " + tick);
                                 return;
                             }
@@ -19663,6 +19663,19 @@ public final class NeoECOPrototypeGameTests {
                             }
                         }
                         if (!migrating) {
+                            // The tier is written by eco only once the cluster exists, so it matches L4
+                            // after the rebuild - never during the wave.
+                            for (BlockPos pos : watched) {
+                                var formedDrive = level.getBlockEntity(pos);
+                                if (!(formedDrive instanceof cn.dancingsnow.neoecoae.blocks.entity.computation
+                                        .ECOComputationDriveBlockEntity)
+                                        || ((cn.dancingsnow.neoecoae.blocks.entity.computation
+                                        .ECOComputationDriveBlockEntity) formedDrive).getTier()
+                                        != cn.dancingsnow.neoecoae.api.ECOTier.L4) {
+                                    helper.fail("the drive at " + pos + " did not match L4 after the rebuild");
+                                    return;
+                                }
+                            }
                             int after = everywhere(helper, player, cell.getItem());
                             if (after != before) {
                                 helper.fail("the computation migration duplicated or lost an array: " + before
@@ -20149,10 +20162,17 @@ public final class NeoECOPrototypeGameTests {
                                 if (!(level.getBlockEntity(pos) instanceof cn.dancingsnow.neoecoae.blocks.entity.computation
                                         .ECOComputationDriveBlockEntity drive)
                                         || !drive.isFormed()
-                                        || drive.getTier() == null
-                                        || drive.getTier() != targets.get(rung)) {
-                                    helper.fail("the cable display at " + pos + " disappeared or kept the old tier"
-                                            + " during rung " + disk + " at tick " + tick);
+                                        || drive.getTier() == null) {
+                                    helper.fail("the cable display at " + pos + " disappeared during rung "
+                                            + disk + " at tick " + tick);
+                                    return;
+                                }
+                                // The cell matches the target tier only when the machine actually forms.
+                                // While the wave is still running the drive keeps its old tier, because eco
+                                // writes tier from the controller only in updateState's cluster != null branch.
+                                if (migrating && drive.getTier() == targets.get(rung)) {
+                                    helper.fail("the drive at " + pos + " matched tier " + targets.get(rung)
+                                            + " before rung " + disk + " formed at tick " + tick);
                                     return;
                                 }
                                 if (migrating && drive.getCluster() != null) {
@@ -20166,6 +20186,17 @@ public final class NeoECOPrototypeGameTests {
                                         || !fresh.isFormed()) {
                                     helper.fail("rung " + disk + " finished without its target host formed");
                                     return;
+                                }
+                                for (BlockPos pos : watched) {
+                                    var formedDrive = level.getBlockEntity(pos);
+                                    if (!(formedDrive instanceof cn.dancingsnow.neoecoae.blocks.entity.computation
+                                            .ECOComputationDriveBlockEntity)
+                                            || ((cn.dancingsnow.neoecoae.blocks.entity.computation
+                                            .ECOComputationDriveBlockEntity) formedDrive).getTier() != targets.get(rung)) {
+                                        helper.fail("the drive at " + pos + " did not match tier "
+                                                + targets.get(rung) + " after rung " + disk + " formed");
+                                        return;
+                                    }
                                 }
                                 break;
                             }
