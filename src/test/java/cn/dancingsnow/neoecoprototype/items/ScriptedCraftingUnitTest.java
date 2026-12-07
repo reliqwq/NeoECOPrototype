@@ -49,12 +49,4 @@ final class ScriptedCraftingUnitTest {
         assertTrue(source.contains("this.type.getStorageBytes() > 0"),
                 "the model provider lost the byte-based art choice - script types would throw");
     }
-
-    @Test
-    void formedStorageKeepsTheBrightFace() throws IOException {
-        String source = Files.readString(PROVIDER);
-        assertTrue(source.contains("STORAGE_BASE = material(PREFIX + \"simplify_crafting_storage_4m\")"),
-                "the formed 4M storage swapped back to the grey-white core shell - it will read much"
-                        + " darker than an unformed script unit");
-    }
 }

@@ -27,11 +27,9 @@ public final class CraftingStorage4MModelProvider
     private static final Material RING_CORNER = material(PREFIX + "simplify_crafting_storage_4m_ring_corner");
     private static final Material RING_SIDE_HOR = material(PREFIX + "simplify_crafting_storage_4m_ring_side_hor");
     private static final Material RING_SIDE_VER = material(PREFIX + "simplify_crafting_storage_4m_ring_side_ver");
-    // The formed cube keeps the same bright hand-drawn face as the unformed block and the item icon. It
-    // used to swap to a grey-white core shell (simplify_crafting_storage_4m_base) with colour only in the
-    // light layer, which made a formed 4M read much darker than a KubeJS script unit that never forms.
-    // The light layer still adds the animated cross on top, so a working CPU keeps its emissive pulse.
-    private static final Material STORAGE_BASE = material(PREFIX + "simplify_crafting_storage_4m");
+    // The formed cube's base is the grey-white core shell, not the animated hand-drawn face used for the
+    // unformed block and the item icon. Only the light layer carries colour once the CPU has formed.
+    private static final Material STORAGE_BASE = material(PREFIX + "simplify_crafting_storage_4m_base");
     private static final Material STORAGE_LIGHT = material(PREFIX + "simplify_crafting_storage_4m_light");
     private static final Material UNIT_BASE = material(PREFIX + "simplify_crafting_unit_base");
 
