@@ -57,8 +57,8 @@ public final class CraftingStorage4MModelProvider
     public BakedModel getBakedModel(Function<Material, TextureAtlasSprite> sprites) {
         var ring = new TextureAtlasSprite[]{
                 sprites.apply(RING_CORNER), sprites.apply(RING_SIDE_HOR), sprites.apply(RING_SIDE_VER)};
-        // Pick art by what the type contributes, not by its class: KubeJS script units use their own
-        // ICraftingUnitType record and must render like the matching hand-registered block.
+        // Pick art by what the type contributes, not by its class: any ICraftingUnitType that carries
+        // storage gets the storage cube, so a custom type renders like the matching built-in block.
         if (this.type.getStorageBytes() > 0) {
             return new LightBakedModel(ring[0], ring[1], ring[2],
                     sprites.apply(STORAGE_BASE), sprites.apply(STORAGE_LIGHT));
