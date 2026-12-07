@@ -29025,6 +29025,30 @@ public final class NeoECOPrototypeGameTests {
         helper.succeed();
     }
 
+    /** The migration drive's spark has its own particle type and its own sprite sheet. */
+    @GameTest(template = "empty", batch = "migration_particle", timeoutTicks = 200,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void migrationSparkParticleIsRegistered(GameTestHelper helper) {
+        var id = NeoECOPrototype.id("migration_spark");
+        var registered = net.minecraft.core.registries.BuiltInRegistries.PARTICLE_TYPE.get(id);
+        if (registered != cn.dancingsnow.neoecoprototype.particle.MigrationParticleType.INSTANCE) {
+            helper.fail("the migration spark particle type is not registered as " + id + ": got " + registered);
+            return;
+        }
+        var options = new cn.dancingsnow.neoecoprototype.particle.MigrationParticleOptions(
+                new org.joml.Vector3f(0.5F, 0.7F, 1.0F), 1.0F);
+        helper.assertTrue(options.getType() == registered,
+                "the particle options must point at our registered type, not vanilla's dust");
+        // Round-trip through the codec: a bad map codec silently drops the particle on the client.
+        var codec = cn.dancingsnow.neoecoprototype.particle.MigrationParticleOptions.CODEC.codec();
+        var encoded = codec.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, options).getOrThrow();
+        var decoded = codec.parse(com.mojang.serialization.JsonOps.INSTANCE, encoded).getOrThrow();
+        helper.assertTrue(decoded.color().equals(options.color())
+                        && decoded.getScale() == options.getScale(),
+                "the migration spark codec did not survive a round trip: " + encoded);
+        helper.succeed();
+    }
+
     /**
      * The all-items cell is a source, not a sink: it lists exactly the entries of our two mods across
      * every key type (items, fluids, our music key), answers unlimited pulls for them, and refuses every

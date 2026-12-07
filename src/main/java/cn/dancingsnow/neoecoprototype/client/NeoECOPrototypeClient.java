@@ -144,6 +144,13 @@ public final class NeoECOPrototypeClient {
     }
 
     @SubscribeEvent
+    public static void registerParticleProviders(
+            net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(cn.dancingsnow.neoecoprototype.particle.MigrationParticleType.INSTANCE,
+                cn.dancingsnow.neoecoprototype.particle.MigrationParticle.Provider::new);
+    }
+
+    @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         // The 4M crafting storage's formed model is built by AE2's public model hook rather than a JSON
         // model: its model provider has to hand AE2's LightBakedModel our own base/light sprites, and

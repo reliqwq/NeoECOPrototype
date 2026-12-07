@@ -23,6 +23,7 @@
 - [配方注册自查](internals/recipe-registration-audit.md) — 代码注册、190 个 JSON、可选依赖条件、加载顺序与命名空间 Hygiene 的核对结果。
 - [升格迁移的外观冻结](internals/migration-appearance-freeze.md) — 晶阵"立刻成型"是哪条主动写入、为什么还要 Mixin 保住、跟 #21 请求的关系。
 - [外来方块高亮](internals/blocked-square-highlight.md) — 升格盘点拒绝时怎么把坐标送到客户端画框，以及方法引用掀翻专用服务端的坑。
+- [升格驱动的粒子](internals/migration-particle.md) — 原版 dust 八帧的原样副本 + 自己的 ParticleType，为什么后期改图不牵连别的粒子，以及服务端守卫为什么照不到客户端资源。
 - [全物品创造元件](internals/all-items-creative-cell.md) — 一份清单跨物品/流体/音乐三种 key 类型，命名空间口径与多类型 cell 的两个声明点。
 - [闪电自产矩阵](internals/lightning-self-supply-matrix.md) — ae2lt 两档闪电按 30 秒补 30，额度持久化与可选依赖隔离。
 
