@@ -149,7 +149,7 @@
   "item.neoecoprototype.backup_drive.desc": "The parts that were swapped out are backed up here - right-click to take them out.",
   "card.neoecoprototype.backup_drive.unresolvable_refusal": "%s entries in here name an item this game no longer knows, so it will not empty itself",
   "card.neoecoprototype.expansion.not_formed": "Found no formed host here that this works on",
-  "card.neoecoprototype.expansion.blocked": "A block that is not part of this machine stands at %1$s, %2$s, %3$s",
+  "card.neoecoprototype.expansion.blocked": "Huh, something odd got mixed in at (%1$s, %2$s, %3$s)?",
   "card.neoecoprototype.expansion.short_of": "Not enough in your inventory. This step needs: %s",
   "card.neoecoprototype.expansion.partly_built": "Ran out halfway through, so part of the structure was placed - check which positions are missing",
   "card.neoecoprototype.expansion.grown": "Length grown to %1$s, %2$s block(s) placed",

@@ -133,7 +133,7 @@
   "item.neoecoprototype.backup_drive.desc": "换下的部分备份在这里，右键可取出",
   "card.neoecoprototype.backup_drive.unresolvable_refusal": "里面有 %s 项现在的游戏认不出来，所以它不会自己清空",
   "card.neoecoprototype.expansion.not_formed": "这台主机还没成型：先用它面板上的一键建造，或把缺的那几格补上",
-  "card.neoecoprototype.expansion.blocked": "那一格站着不属于这台机器的方块：%1$s, %2$s, %3$s",
+  "card.neoecoprototype.expansion.blocked": "诶，(%1$s, %2$s, %3$s) 这里有个奇怪的东西混进来了？",
   "card.neoecoprototype.expansion.short_of": "背包不够。这一档需要：%s",
   "card.neoecoprototype.expansion.partly_built": "放到一半放不下，结构已经改了一部分 —— 请检查还缺哪几格",
   "card.neoecoprototype.expansion.grown": "边长扩到 %1$s，新放了 %2$s 格",
