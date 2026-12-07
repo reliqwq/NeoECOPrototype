@@ -105,7 +105,7 @@
   "item.neoecoprototype.simplify_sky_stone_dust_cell": "ECO - L1 陨石粉矩阵",
   "item.neoecoprototype.simplify_source_growing_cell": "ECO - L1 魔源单元",
   "item.neoecoprototype.simplify_structure_expansion_card": "ECOP - 结构扩容卡",
-  "item.neoecoprototype.simplify_structure_expansion_card.desc": "对已经成型的多方块主机使用。\n【Shift+右键】\n结构未满：一次性搭建至最大长度。\n结构已满：只要背包里有 L9 的料，这台主机就地换成 L9（我们的 L1 与 eco 的 L4/L6 三族通用）。\n【替换规则】\n拆除的旧方块备份进一只备份驱动（右键可取出），新部件从物品栏扣除。\n【消耗】\n成功的点击（换档或沿边扩大）都吃掉这张卡；它留下的驱动随之变回一只空迁移驱动，而空迁移驱动在工作台无序合成就能换回一张卡（1 张卡进出 1 只空盘，不会多出）。被拒的点击不吃卡，只吃 1 张纸与 1 张空白样板，并为当前工单追加一张处理样板。（注：还缺的部件作为输入，产出一张工单）",
+  "item.neoecoprototype.simplify_structure_expansion_card.desc": "用于升级或扩建已成型的多方块主机。\n\n[Shift + 右键]\n- 结构未满：一键扩建至最大长度。\n- 结构已满：自动升档至 L9（需背包材料）。\n\n[升档规则]\n- 旧方块会打包进「备份驱动」（右键可取回）。\n- 新方块材料直接从背包扣除。\n\n[消耗]\n- 成功扩建/升档：消耗此卡，留下一个「空迁移驱动」。\n- 空迁移驱动可合成回本卡（1换1）。\n- 失败（材料不足）：不消耗此卡。",
   "item.neoecoprototype.processor_assembly_workstation_card": "L1装配室集成工作站升级卡",
   "item.neoecoprototype.ae2_pattern_provider_to_l1_card": "L1 样板供应器升级卡",
   "item.neoecoprototype.ae2_interface_to_l1_powered_card": "L1 供能接口升级卡",

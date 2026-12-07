@@ -65,6 +65,14 @@ public final class SimplifyTooltipHandler {
         } else if (CRAFTING_UNIT_KEY.equals(key)) {
             // Same blue for the plain block's thread count, so both CPU blocks read the same way.
             event.getToolTip().add(Component.translatable(key).withStyle(ChatFormatting.BLUE));
+        } else if (EXPANSION_CARD_KEY.equals(key)) {
+            // § codes in a language file are not parsed in 1.21 - translatable routes through
+            // FormattedText.of(String), which keeps them as glyphs. Colour by line shape instead:
+            // a [Group] header in yellow, the body in grey. Keeps the card readable as short rows.
+            for (String line : TooltipLines.split(Component.translatable(key).getString())) {
+                ChatFormatting colour = line.startsWith("[") ? ChatFormatting.YELLOW : ChatFormatting.GRAY;
+                event.getToolTip().add(Component.literal(line).withStyle(colour));
+            }
         } else if (key != null) {
             // One component per line: the renderer draws a newline inside a component as a glyph box
             // instead of breaking the row. getString() resolves through the client language, which is
