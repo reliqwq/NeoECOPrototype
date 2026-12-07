@@ -25,6 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -60,8 +61,8 @@ public final class AllItemsCreativeCellHandler implements IECOCellHandler {
 
     /**
      * Every key our two mods put in a registry, in registry order: items, fluids, and our own music key.
-     * A LinkedHashSet keeps the registry order while dropping the source/flowing duplicate AE2 produces
-     * for a fluid pair.
+     * Each fluid pair is folded onto its source before the AEFluidKey is made; AE2 keeps the exact Fluid
+     * object, so the registry's flowing entry would otherwise show up as a second key.
      */
     static List<AEKey> keys() {
         List<AEKey> keys = cachedKeys;
@@ -86,8 +87,8 @@ public final class AllItemsCreativeCellHandler implements IECOCellHandler {
             if (!NAMESPACES.contains(id.getNamespace())) {
                 continue;
             }
-            Fluid fluid = BuiltInRegistries.FLUID.get(id);
-            if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) {
+            Fluid fluid = canonicalFluid(BuiltInRegistries.FLUID.get(id));
+            if (fluid == null || fluid == net.minecraft.world.level.material.Fluids.EMPTY) {
                 continue;
             }
             AEFluidKey key = AEFluidKey.of(new FluidStack(fluid, 1));
@@ -103,6 +104,11 @@ public final class AllItemsCreativeCellHandler implements IECOCellHandler {
         keys = List.copyOf(built);
         cachedKeys = keys;
         return keys;
+    }
+
+    /** Source and Flowing are two registry entries of one fluid; only the source becomes an AE2 key. */
+    public static Fluid canonicalFluid(Fluid fluid) {
+        return fluid instanceof BaseFlowingFluid flowing ? flowing.getSource() : fluid;
     }
 
     @Override

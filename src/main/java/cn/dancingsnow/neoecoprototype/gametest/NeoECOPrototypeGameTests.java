@@ -68,6 +68,7 @@ import cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig;
 import cn.dancingsnow.neoecoprototype.event.WirelessLinks;
 import cn.dancingsnow.neoecoprototype.integration.ae2.OversizeInterfaceLogic;
 import cn.dancingsnow.neoecoprototype.integration.ae2.SimplifyGridFacade;
+import cn.dancingsnow.neoecoprototype.items.AllItemsCreativeCellHandler;
 import cn.dancingsnow.neoecoprototype.items.AllItemsCreativeCellItem;
 import cn.dancingsnow.neoecoprototype.items.MusicDataDiscItem;
 import cn.dancingsnow.neoecoprototype.items.MusicPlaylist;
@@ -28988,8 +28989,8 @@ public final class NeoECOPrototypeGameTests {
         }
 
         // Build the expected set the same way the handler does: items, fluids and the music key, all
-        // in our two namespaces. A Set collapses source/flowing fluid pairs into one AEFluidKey, so the
-        // count matches regardless of how many fluid ids a mod registered for the same fluid.
+        // in our two namespaces. Each fluid pair is folded onto its source before the AEFluidKey is
+        // made, because AE2 keys carry the exact Fluid object and would otherwise list it twice.
         var missing = new ArrayList<String>();
         var expectedKeys = new java.util.LinkedHashSet<appeng.api.stacks.AEKey>();
         for (var id : BuiltInRegistries.ITEM.keySet()) {
@@ -29014,13 +29015,12 @@ public final class NeoECOPrototypeGameTests {
             if (!namespace.equals(NeoECOPrototype.MOD_ID) && !namespace.equals("neoecoae")) {
                 continue;
             }
-            var fluid = BuiltInRegistries.FLUID.get(id);
-            if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) {
+            var fluid = AllItemsCreativeCellHandler.canonicalFluid(BuiltInRegistries.FLUID.get(id));
+            if (fluid == null || fluid == net.minecraft.world.level.material.Fluids.EMPTY) {
                 continue;
             }
             var key = AEFluidKey.of(new net.neoforged.neoforge.fluids.FluidStack(fluid, 1));
-            if (key != null) {
-                expectedKeys.add(key);
+            if (key != null && expectedKeys.add(key)) {
                 fluids++;
             }
         }
