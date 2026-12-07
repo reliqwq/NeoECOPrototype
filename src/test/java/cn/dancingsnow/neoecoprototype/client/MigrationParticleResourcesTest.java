@@ -10,6 +10,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 
@@ -91,6 +92,40 @@ final class MigrationParticleResourcesTest {
                     "migration_spark_" + i + " diverged from vanilla generic_" + i
                             + " - intentional art changes are fine, but update this fingerprint then");
         }
+    }
+
+    /** DustParticleBase reads only getScale() from the options. Vanilla's DustParticle subclass is the one
+     * that seeds rCol/gCol/bCol from the colour - forget that and every migration tier renders plain white. */
+    @Test
+    void rendererSeedsRgbFromTheOptions() throws Exception {
+        byte[] bytecode = Files.readAllBytes(Path.of("build/classes/java/main/"
+                + "cn/dancingsnow/neoecoprototype/particle/MigrationParticle.class"));
+        var node = new ClassNode();
+        new ClassReader(bytecode).accept(node, 0);
+        boolean seedsRgb = false;
+        for (MethodNode method : node.methods) {
+            if (!"<init>".equals(method.name)) {
+                continue;
+            }
+            int randomizeCalls = 0;
+            int colourWrites = 0;
+            for (var insn = method.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                if (insn instanceof MethodInsnNode call && "randomizeColor".equals(call.name)) {
+                    randomizeCalls++;
+                }
+                if (insn instanceof FieldInsnNode field
+                        && org.objectweb.asm.Opcodes.PUTFIELD == field.getOpcode()
+                        && List.of("rCol", "gCol", "bCol").contains(field.name)) {
+                    colourWrites++;
+                }
+            }
+            if (randomizeCalls == 3 && colourWrites == 3) {
+                seedsRgb = true;
+                break;
+            }
+        }
+        assertTrue(seedsRgb, "the particle renderer must copy the options' RGB into rCol/gCol/bCol, "
+                + "otherwise every tier is the same colour");
     }
 
     @Test
