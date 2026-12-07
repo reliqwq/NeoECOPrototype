@@ -10,6 +10,11 @@
 - `extract()` 只从额度里扣，`SIMULATE` 不写栈；插入恒返回 0。`getAvailableStacks()` 和 `neoecoae$visitExactAmounts()` 报的是真实额度，不再报 unbounded，`neoecoae$hasSaturatingListing()` 答 false。
 - 活跃 cell 放在 `WeakHashMap` 派生的 Set 里。cell inventory 是驱动挂载时才创建的，所以只有装进驱动器的矩阵参与补货；拆下来不补，额度随栈保留，装回去接着算。
 - 写额度后不能调 `ECOStorageCell.saveChanges()`：那会走 `flushBatchedChanges() → persist()`，而无限资源子类没初始化 `storedAmounts`，实测 GameTest 在第一次 600 tick 补货时抛 NPE。这里只在 `ISaveProvider` 非空时直接通知外层保存；探针用 null provider 建 cell，跳过通知但数据组件仍写在栈上。
+- 状态灯：有额度报 `CellState.NOT_EMPTY`（蓝），两档都空报 `EMPTY`（绿）。不能用 `FULL`——AE2 把 `FULL` 渲染成红色（0xFF0000），语义是"塞满不能再收"，供应盘根本不会满；之前按额度 >0 报 `FULL`，结果第一次补货灯就从绿跳红。项目里其它无限/供应盘（全物品、自定义无限、无限混凝土）恒报 `NOT_EMPTY`，有限供应的奇点盘是 `ready() > 0 ? NOT_EMPTY : EMPTY`，这里跟后者同口径。
+
+## 外观
+
+手持模型 `models/item/lightning_self_supply_matrix.json` 和驱动器模型都走无限家族共用贴图 `creative_cell_housing` + `eco_cell_light_1m` + `eco_cell_status_light`，跟全物品创造元件一致。驱动模型在 `NeoECOPrototypeClient` 用的是 `cellModel("l1_all_items")`——早先图省事挂了 `l1_item`（普通 1M 物品矩阵那张），手持和驱动器外观对不上，已统一。
 
 ## 可选依赖怎么隔
 
@@ -17,6 +22,6 @@
 
 ## 守卫与撤销
 
-`lightningSelfSupplyMatrixRefillsFiniteBudgets` 是 `required=false` 的可选依赖测试：ae2lt 缺席时只断言物品没注册；在场时走 `LightningSelfSupplyProbe`，断言新盘额度为 0、拒收、第一次补货后两档各 30、高压扣 40 只拿 30、高压见底后不能再拿、超高压仍有 20。所有 ae2lt 类型只进探针，主测试文件不出现。
+`lightningSelfSupplyMatrixRefillsFiniteBudgets` 是 `required=false` 的可选依赖测试：ae2lt 缺席时只断言物品没注册；在场时走 `LightningSelfSupplyProbe`，断言新盘额度为 0、拒收、空盘报绿灯、第一次补货后两档各 30 且报蓝灯（不是红 `FULL`）、高压扣 40 只拿 30、高压见底后不能再拿、超高压仍有 20、两档都取光后回到绿灯。所有 ae2lt 类型只进探针，主测试文件不出现。
 
 撤销条件：若上游把 `LightningKey` 常量改名，改 `LightningKeys` 一处即可；若不再需要这个内容族，删物品注册、cell 两个类、tick 监听、数据组件、配方、模型、文档和守卫，同时把 `build.gradle` 的 ae2lt `compileOnly` 撤回。

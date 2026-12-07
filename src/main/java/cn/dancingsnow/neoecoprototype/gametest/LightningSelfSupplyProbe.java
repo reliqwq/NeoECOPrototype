@@ -43,6 +43,10 @@ public final class LightningSelfSupplyProbe {
             helper.fail("the lightning matrix offered lightning before its first refill");
             return;
         }
+        if (cell.getStatus() != appeng.api.storage.cells.CellState.EMPTY) {
+            helper.fail("an empty lightning matrix must show the green EMPTY light, got " + cell.getStatus());
+            return;
+        }
 
         LightningSelfSupplyCells.refillAllForTest();
         var after = new KeyCounter();
@@ -51,6 +55,11 @@ public final class LightningSelfSupplyProbe {
                 || after.get(extreme) != LightningSelfSupplyCells.AMOUNT_PER_REFILL) {
             helper.fail("refill did not give both tiers their own budget: high=" + after.get(high)
                     + " extreme=" + after.get(extreme));
+            return;
+        }
+        if (cell.getStatus() != appeng.api.storage.cells.CellState.NOT_EMPTY) {
+            helper.fail("a stocked lightning matrix must show the blue NOT_EMPTY light, never red FULL, got "
+                    + cell.getStatus());
             return;
         }
         if (cell.extract(high, LightningSelfSupplyCells.AMOUNT_PER_REFILL + 10L,
@@ -72,6 +81,16 @@ public final class LightningSelfSupplyProbe {
                 || finalStacks.get(extreme) != LightningSelfSupplyCells.AMOUNT_PER_REFILL - 10L) {
             helper.fail("budget bookkeeping is wrong: high=" + finalStacks.get(high)
                     + " extreme=" + finalStacks.get(extreme));
+            return;
+        }
+        long rest = LightningSelfSupplyCells.AMOUNT_PER_REFILL - 10L;
+        if (cell.extract(extreme, rest, Actionable.MODULATE, source) != rest) {
+            helper.fail("could not drain the last of the extreme-high-voltage budget");
+            return;
+        }
+        if (cell.getStatus() != appeng.api.storage.cells.CellState.EMPTY) {
+            helper.fail("a drained lightning matrix must go back to the green EMPTY light, got "
+                    + cell.getStatus());
             return;
         }
         helper.succeed();

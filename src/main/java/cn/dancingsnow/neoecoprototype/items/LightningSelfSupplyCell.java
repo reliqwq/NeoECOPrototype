@@ -109,8 +109,11 @@ public final class LightningSelfSupplyCell extends ECOInfiniteResourceCell
 
     @Override
     public CellState getStatus() {
+        // FULL means "stuffed and cannot take more" and AE2 paints it red. A supply cell never fills up —
+        // it just has a budget that refills — so mirror the finite singularity cells: blue while there is
+        // something to hand out, green when both tiers are spent.
         Budget current = budget();
-        return current.high() > 0L || current.extreme() > 0L ? CellState.FULL : CellState.EMPTY;
+        return current.high() > 0L || current.extreme() > 0L ? CellState.NOT_EMPTY : CellState.EMPTY;
     }
 
     @Override
