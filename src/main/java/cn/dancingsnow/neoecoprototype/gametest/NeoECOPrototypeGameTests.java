@@ -28950,9 +28950,10 @@ public final class NeoECOPrototypeGameTests {
     }
 
     /**
-     * The all-items cell is a source, not a sink: it lists exactly the registry entries of our two mods,
-     * answers unlimited pulls for them, and refuses every deposit. The refusal is the important half - a
-     * cell that accepted stores would swallow the network's items and starve every real cell beside it.
+     * The all-items cell is a source, not a sink: it lists exactly the entries of our two mods across
+     * every key type (items, fluids, our music key), answers unlimited pulls for them, and refuses every
+     * deposit. The refusal is the important half - a cell that accepted stores would swallow the
+     * network's contents and starve every real cell beside it.
      */
     @GameTest(template = "empty", batch = "creative_tools", timeoutTicks = 200,
             templateNamespace = NeoECOPrototype.MOD_ID)
@@ -28969,29 +28970,28 @@ public final class NeoECOPrototypeGameTests {
         int ours = 0;
         int eco = 0;
         for (var key : listed.keySet()) {
-            if (!(key instanceof AEItemKey item)) {
-                helper.fail("the all-items cell lists a non-item key: " + key);
-                return;
-            }
-            var namespace = item.getId().getNamespace();
+            var namespace = key.getId().getNamespace();
             if (namespace.equals(NeoECOPrototype.MOD_ID)) {
                 ours++;
             } else if (namespace.equals("neoecoae")) {
                 eco++;
             } else {
-                helper.fail("the all-items cell lists " + item.getId()
+                helper.fail("the all-items cell lists " + key.getId()
                         + ", which belongs to neither of these two mods");
                 return;
             }
         }
         if (ours < 50 || eco < 50) {
-            helper.fail("the cell lists " + ours + " of our items and " + eco
-                    + " eco items; both families supply dozens, so one namespace is missing");
+            helper.fail("the cell lists " + ours + " of our keys and " + eco
+                    + " eco keys; both families supply dozens, so one namespace is missing");
             return;
         }
 
-        int expected = 0;
+        // Build the expected set the same way the handler does: items, fluids and the music key, all
+        // in our two namespaces. A Set collapses source/flowing fluid pairs into one AEFluidKey, so the
+        // count matches regardless of how many fluid ids a mod registered for the same fluid.
         var missing = new ArrayList<String>();
+        var expectedKeys = new java.util.LinkedHashSet<appeng.api.stacks.AEKey>();
         for (var id : BuiltInRegistries.ITEM.keySet()) {
             var namespace = id.getNamespace();
             if (!namespace.equals(NeoECOPrototype.MOD_ID) && !namespace.equals("neoecoae")) {
@@ -29001,19 +29001,43 @@ public final class NeoECOPrototypeGameTests {
             if (item == Items.AIR) {
                 continue;
             }
-            expected++;
             var key = AEItemKey.of(item);
             if (key == null || listed.get(key) <= 0) {
                 missing.add(id.toString());
+            } else {
+                expectedKeys.add(key);
             }
+        }
+        int fluids = 0;
+        for (var id : BuiltInRegistries.FLUID.keySet()) {
+            var namespace = id.getNamespace();
+            if (!namespace.equals(NeoECOPrototype.MOD_ID) && !namespace.equals("neoecoae")) {
+                continue;
+            }
+            var fluid = BuiltInRegistries.FLUID.get(id);
+            if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) {
+                continue;
+            }
+            var key = AEFluidKey.of(new net.neoforged.neoforge.fluids.FluidStack(fluid, 1));
+            if (key != null) {
+                expectedKeys.add(key);
+                fluids++;
+            }
+        }
+        if (fluids < 1) {
+            helper.fail("neither of the two mods registered a fluid; the fluid path is untested");
+            return;
+        }
+        if (net.neoforged.fml.ModList.get().isLoaded("data_energistics")) {
+            expectedKeys.add(cn.dancingsnow.neoecoprototype.integration.dataenergistics.MusicKey.INSTANCE);
         }
         if (!missing.isEmpty()) {
             helper.fail(missing.size() + " registered items are not listed, first: " + missing.get(0));
             return;
         }
-        if (listed.size() != expected) {
-            helper.fail("the cell lists " + listed.size() + " keys, but the two namespaces hold "
-                    + expected + " items");
+        if (listed.size() != expectedKeys.size() || !expectedKeys.stream().allMatch(k -> listed.get(k) > 0)) {
+            helper.fail("the cell lists " + listed.size() + " keys, expected " + expectedKeys.size()
+                    + " (items + fluids + music in the two namespaces)");
             return;
         }
 

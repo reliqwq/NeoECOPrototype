@@ -2,6 +2,7 @@ package cn.dancingsnow.neoecoprototype.items;
 
 import appeng.api.config.Actionable;
 import appeng.api.networking.security.IActionSource;
+import appeng.api.stacks.AEFluidKey;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
 import appeng.api.stacks.KeyCounter;
@@ -15,25 +16,33 @@ import com.y271727uy.computatio.api.amount.ExactAmount;
 import cn.dancingsnow.neoecoae.grid.crafting.display.terminal.ExactAmountSource;
 import cn.dancingsnow.neoecoprototype.NeoECOPrototype;
 import cn.dancingsnow.neoecoprototype.api.SimplifyTier;
+import cn.dancingsnow.neoecoprototype.integration.dataenergistics.MusicKey;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.material.Fluid;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
 
 /**
  * 全物品创造元件的接入：与 {@link InfiniteConcreteCellHandler} 同一套"无限仓库"行为，清单是
- * 本模组与 eco 两个命名空间下的全部物品。格子无状态、无需持久化，也不收存入——否则它一挂上去，
- * 网络上任何物品都会被它"吸收"，别的存储矩阵永远存不进东西。
+ * 本模组与 eco 两个命名空间下的全部 key——物品、流体，以及我们自己的音乐数据 key。格子无状态、
+ * 无需持久化，也不收存入——否则它一挂上去，网络上任何东西都会被它"吸收"，别的存储矩阵永远存不进。
  *
- * <p>只在第一次被查询时扫注册表（物品在那之前已经注册完），之后复用同一份不可变清单。</p>
+ * <p>只列这两个命名空间的条目：物品/流体按注册 id 过滤，音乐 key 由我们自己的 {@link MusicKey} 提供，
+ * 它的 id 也是 neoecoprototype 命名空间。源质、化学品等第三方命名空间的 key 一律不列。</p>
+ *
+ * <p>只在第一次被查询时扫注册表（条目在那之前已经注册完），之后复用同一份不可变清单。</p>
  */
 public final class AllItemsCreativeCellHandler implements IECOCellHandler {
 
@@ -43,19 +52,23 @@ public final class AllItemsCreativeCellHandler implements IECOCellHandler {
     private static final AllItemsCreativeCellHandler INSTANCE = new AllItemsCreativeCellHandler();
 
     @Nullable
-    private static volatile List<AEItemKey> cachedKeys;
+    private static volatile List<AEKey> cachedKeys;
 
     public static void register() {
         ECOStorageCells.register(INSTANCE);
     }
 
-    /** Every item our two mods put in the registry, in registry order. */
-    static List<AEItemKey> keys() {
-        List<AEItemKey> keys = cachedKeys;
+    /**
+     * Every key our two mods put in a registry, in registry order: items, fluids, and our own music key.
+     * A LinkedHashSet keeps the registry order while dropping the source/flowing duplicate AE2 produces
+     * for a fluid pair.
+     */
+    static List<AEKey> keys() {
+        List<AEKey> keys = cachedKeys;
         if (keys != null) {
             return keys;
         }
-        List<AEItemKey> built = new ArrayList<>();
+        Set<AEKey> built = new LinkedHashSet<>();
         for (ResourceLocation id : BuiltInRegistries.ITEM.keySet()) {
             if (!NAMESPACES.contains(id.getNamespace())) {
                 continue;
@@ -68,6 +81,24 @@ public final class AllItemsCreativeCellHandler implements IECOCellHandler {
             if (key != null) {
                 built.add(key);
             }
+        }
+        for (ResourceLocation id : BuiltInRegistries.FLUID.keySet()) {
+            if (!NAMESPACES.contains(id.getNamespace())) {
+                continue;
+            }
+            Fluid fluid = BuiltInRegistries.FLUID.get(id);
+            if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) {
+                continue;
+            }
+            AEFluidKey key = AEFluidKey.of(new FluidStack(fluid, 1));
+            if (key != null) {
+                built.add(key);
+            }
+        }
+        // The music key type is only installed into AE2 by data_energistics. Listing it without the
+        // type registered would hand the storage view a key nothing can render or resolve.
+        if (ModList.get().isLoaded("data_energistics")) {
+            built.add(MusicKey.INSTANCE);
         }
         keys = List.copyOf(built);
         cachedKeys = keys;
@@ -85,8 +116,9 @@ public final class AllItemsCreativeCellHandler implements IECOCellHandler {
         return isCell(stack) ? new Cell() : null;
     }
 
+    /** Any AE key whose id belongs to our two mods: items, fluids, and the music key all qualify. */
     private static boolean isListed(AEKey what) {
-        return what instanceof AEItemKey && NAMESPACES.contains(what.getId().getNamespace());
+        return what != null && NAMESPACES.contains(what.getId().getNamespace());
     }
 
     /** A stateless endless source listing both mods' items. */
@@ -134,7 +166,7 @@ public final class AllItemsCreativeCellHandler implements IECOCellHandler {
 
         @Override
         public void getAvailableStacks(KeyCounter out) {
-            for (AEItemKey key : keys()) {
+            for (AEKey key : keys()) {
                 out.add(key, AllItemsCreativeCellItem.REPORTED_AMOUNT_PER_TYPE);
             }
         }
@@ -190,7 +222,7 @@ public final class AllItemsCreativeCellHandler implements IECOCellHandler {
          */
         @Override
         public void neoecoae$visitExactAmounts(BiConsumer<AEKey, ExactAmount> visitor) {
-            for (AEItemKey key : keys()) {
+            for (AEKey key : keys()) {
                 visitor.accept(key, ExactAmount.unbounded());
             }
         }

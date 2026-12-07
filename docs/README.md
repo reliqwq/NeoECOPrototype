@@ -23,6 +23,7 @@
 - [配方注册自查](internals/recipe-registration-audit.md) — 代码注册、190 个 JSON、可选依赖条件、加载顺序与命名空间 Hygiene 的核对结果。
 - [升格迁移的外观冻结](internals/migration-appearance-freeze.md) — 晶阵"立刻成型"是哪条主动写入、为什么还要 Mixin 保住、跟 #21 请求的关系。
 - [外来方块高亮](internals/blocked-square-highlight.md) — 升格盘点拒绝时怎么把坐标送到客户端画框，以及方法引用掀翻专用服务端的坑。
+- [全物品创造元件](internals/all-items-creative-cell.md) — 一份清单跨物品/流体/音乐三种 key 类型，命名空间口径与多类型 cell 的两个声明点。
 
 ## 项目编年史（内部）
 

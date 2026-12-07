@@ -1,6 +1,5 @@
 package cn.dancingsnow.neoecoprototype.items;
 
-import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKeyType;
 import appeng.api.stacks.GenericStack;
 import appeng.core.AEConfig;
@@ -64,6 +63,20 @@ public final class AllItemsCreativeCellItem extends Item implements IBasicECOCel
         return AEKeyType.items();
     }
 
+    /**
+     * The cell lists items, fluids and the music key, so it must declare every one of those types to eco.
+     * Derive the set from the actual keys rather than hard-coding it: a pack without data_energistics has
+     * no music key, and a host that sees an undeclared type would reject the key on install.
+     */
+    @Override
+    public java.util.Set<AEKeyType> getKeyTypes() {
+        java.util.Set<AEKeyType> types = new java.util.LinkedHashSet<>();
+        for (appeng.api.stacks.AEKey key : AllItemsCreativeCellHandler.keys()) {
+            types.add(key.getType());
+        }
+        return java.util.Set.copyOf(types);
+    }
+
     @Override
     public long getBytes() {
         return REPORTED_BYTES;
@@ -118,7 +131,7 @@ public final class AllItemsCreativeCellItem extends Item implements IBasicECOCel
             return Optional.empty();
         }
         List<GenericStack> content = new ArrayList<>();
-        for (AEItemKey key : AllItemsCreativeCellHandler.keys()) {
+        for (appeng.api.stacks.AEKey key : AllItemsCreativeCellHandler.keys()) {
             content.add(new GenericStack(key, REPORTED_AMOUNT_PER_TYPE));
         }
         int maxShown = AEConfig.instance().getTooltipMaxCellContentShown();
