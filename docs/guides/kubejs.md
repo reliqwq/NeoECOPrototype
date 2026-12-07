@@ -143,42 +143,6 @@ StartupEvents.registry('block', event => {
 
 造出来的核心跟内置核心是同一族方块类，能直接装进 L1 面板成型；升级卡也认它是自己人，不会当成外来块拒绝。外观自动指向对应档位的真实核心模型——L1 用我们的 L1 那套，4/6/9 用 eco 的；背包图标同理。想换成自己的贴图，用资源包覆盖 `neoecoprototype:block/computation_core/...` 或 `neoecoae:...` 那条模型路径，不用动脚本。
 
-## 自定义合成核心
-
-两个 builder 造合成子系统的核心方块，脚本能定数值：
-
-- `neoecoprototype:crafting_worker` — 工作核心，占机器里的工作位，决定同时跑几个工作线程
-- `neoecoprototype:crafting_parallel_core` — 并行核心，占上下两排，往 CPU 的并行池里加数
-
-```js
-StartupEvents.registry('block', event => {
-  event.create('fast_worker', 'neoecoprototype:crafting_worker')
-    .tier(1)
-    .idlePower(2.5)
-    .displayName('低功耗工作核心')
-
-  event.create('big_parallel', 'neoecoprototype:crafting_parallel_core')
-    .tier(1)
-    .parallel(64)
-    .overclocked(128)
-    .idlePower(6)
-    .displayName('大并行核心')
-})
-```
-
-| 方法 | 改什么 | 适用 |
-|---|---|---|
-| `.tier(1/4/6/9)` | 档位锚点，决定哪档主机肯收 | 两者 |
-| `.idlePower(n)` | 待机 AE/t，有限非负数 | 两者 |
-| `.parallel(n)` | 每块加多少基础并行 | 仅并行核心 |
-| `.overclocked(n)` | 超频开关打开时额外叠加的并行 | 仅并行核心 |
-
-eco 读并行的方式是**相加**：`crafterParallel` 常驻，网络超频开关打开时再把 `overclockedCrafterParallel` 叠上去，不是替换。锚点决定身份与面板外观，其余字段（CPU 线程、存储字节、贴图）都跟着锚点走。数值是造方块时定死的。
-
-造出来的方块是 eco 核心的同类，算进 CPU 的并行池和耗电——我们的 L1 calculator 判据已扩展成认脚本核心，不用改判定表。外观自动指向现成的 L1 模型，想换贴图用资源包覆盖对应模型路径。
-
-注意 `.parallel()` 跟你熟悉的 AE2 crafting unit 协处理器不是一回事：那套每块硬上限 16，走的是 AE2 原生 CPU；这里走 eco 的合成子系统，并行数不受 16 限制，档位决定量级。
-
 ## 冷却液注册
 
 `Coolants` 是 startup 脚本里的全局对象，薄封装 eco 的 `ECOVirtualCraftingCoolantRegistry`：
