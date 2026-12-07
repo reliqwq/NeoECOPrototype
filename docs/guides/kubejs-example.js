@@ -129,16 +129,20 @@ StartupEvents.registry('block', event => {
     .displayName('低功耗冷却控制器')
 })
 
-// 自定义合成单元：bytes 是给 CPU 加的存储，threads 是协处理器线程（0-16，AE2 单块硬上限）。
+// 自定义合成核心：worker 占工作位，parallel_core 往并行池加数。
+// tier 是档位锚点（1/4/6/9）；parallel 常驻，overclocked 在超频开关打开时叠加。
 StartupEvents.registry('block', event => {
-  event.create('mega_storage', 'neoecoprototype:crafting_unit')
-    .bytes(1 << 30)
-    .threads(0)
-    .displayName('1G 合成存储')
+  event.create('fast_worker', 'neoecoprototype:crafting_worker')
+    .tier(1)
+    .idlePower(2.5)
+    .displayName('低功耗工作核心')
 
-  event.create('fast_cpu', 'neoecoprototype:crafting_unit')
-    .threads(16)
-    .displayName('满速协处理器')
+  event.create('big_parallel', 'neoecoprototype:crafting_parallel_core')
+    .tier(1)
+    .parallel(64)
+    .overclocked(128)
+    .idlePower(6)
+    .displayName('大并行核心')
 })
 
 // 冷却液白名单：eco 的主机只认这里注册过的流体（凛冰溶液本来就在里面）。

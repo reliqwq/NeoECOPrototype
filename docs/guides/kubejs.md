@@ -143,32 +143,41 @@ StartupEvents.registry('block', event => {
 
 造出来的核心跟内置核心是同一族方块类，能直接装进 L1 面板成型；升级卡也认它是自己人，不会当成外来块拒绝。外观自动指向对应档位的真实核心模型——L1 用我们的 L1 那套，4/6/9 用 eco 的；背包图标同理。想换成自己的贴图，用资源包覆盖 `neoecoprototype:block/computation_core/...` 或 `neoecoae:...` 那条模型路径，不用动脚本。
 
-## 自定义合成单元（CPU 部件）
+## 自定义合成核心
 
-`neoecoprototype:crafting_unit` 造 AE2 原生的合成 CPU 单元，脚本能定字节数和协处理器线程数：
+两个 builder 造合成子系统的核心方块，脚本能定数值：
+
+- `neoecoprototype:crafting_worker` — 工作核心，占机器里的工作位，决定同时跑几个工作线程
+- `neoecoprototype:crafting_parallel_core` — 并行核心，占上下两排，往 CPU 的并行池里加数
 
 ```js
 StartupEvents.registry('block', event => {
-  event.create('mega_storage', 'neoecoprototype:crafting_unit')
-    .bytes(1 << 30)
-    .threads(0)
-    .displayName('1G 合成存储')
+  event.create('fast_worker', 'neoecoprototype:crafting_worker')
+    .tier(1)
+    .idlePower(2.5)
+    .displayName('低功耗工作核心')
 
-  event.create('fast_cpu', 'neoecoprototype:crafting_unit')
-    .bytes(0)
-    .threads(16)
-    .displayName('满速协处理器')
+  event.create('big_parallel', 'neoecoprototype:crafting_parallel_core')
+    .tier(1)
+    .parallel(64)
+    .overclocked(128)
+    .idlePower(6)
+    .displayName('大并行核心')
 })
 ```
 
-| 方法 | 改什么 | 边界 |
+| 方法 | 改什么 | 适用 |
 |---|---|---|
-| `.bytes(n)` | 这个单元给 CPU 加多少计算存储字节 | 非负，0 表示纯协处理器 |
-| `.threads(n)` | 协处理器线程数 | **0–16**。AE2 每块硬上限 16，超了会在成型时直接抛异常，所以 builder 在注册时就挡住 |
+| `.tier(1/4/6/9)` | 档位锚点，决定哪档主机肯收 | 两者 |
+| `.idlePower(n)` | 待机 AE/t，有限非负数 | 两者 |
+| `.parallel(n)` | 每块加多少基础并行 | 仅并行核心 |
+| `.overclocked(n)` | 超频开关打开时额外叠加的并行 | 仅并行核心 |
 
-造出来的方块用 AE2 原生的 `CraftingBlockEntity`，CPU calculator 直接读这两个数汇总——不用改 calculator，摆进 CPU 结构就能生效。字节为 0 显示普通单元外观，大于 0 显示 4M 存储那套发光外观；背包图标也跟着分。外观同样自动指向现成模型，想换贴图用资源包覆盖 `neoecoprototype:block/crafting/simplify_crafting_unit*` 或 `simplify_crafting_storage_4m*`。
+eco 读并行的方式是**相加**：`crafterParallel` 常驻，网络超频开关打开时再把 `overclockedCrafterParallel` 叠上去，不是替换。锚点决定身份与面板外观，其余字段（CPU 线程、存储字节、贴图）都跟着锚点走。数值是造方块时定死的。
 
-注意线程数是**单块**上限，不是 CPU 总并行——想堆并行就多摆几块。这跟计算核心那边的 `.accelerators()` 不是一回事，那边走的是 eco 的虚拟线程，不受 16 限制。
+造出来的方块是 eco 核心的同类，算进 CPU 的并行池和耗电——我们的 L1 calculator 判据已扩展成认脚本核心，不用改判定表。外观自动指向现成的 L1 模型，想换贴图用资源包覆盖对应模型路径。
+
+注意 `.parallel()` 跟你熟悉的 AE2 crafting unit 协处理器不是一回事：那套每块硬上限 16，走的是 AE2 原生 CPU；这里走 eco 的合成子系统，并行数不受 16 限制，档位决定量级。
 
 ## 冷却液注册
 

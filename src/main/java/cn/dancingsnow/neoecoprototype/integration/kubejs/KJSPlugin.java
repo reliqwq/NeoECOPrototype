@@ -1,6 +1,7 @@
 package cn.dancingsnow.neoecoprototype.integration.kubejs;
 
 import cn.dancingsnow.neoecoprototype.api.ScriptedComputationCores;
+import cn.dancingsnow.neoecoprototype.api.ScriptedCraftingCores;
 import dev.latvian.mods.kubejs.plugin.KubeJSPlugin;
 import dev.latvian.mods.kubejs.recipe.schema.RecipeSchemaRegistry;
 import dev.latvian.mods.kubejs.registry.BuilderTypeRegistry;
@@ -58,6 +59,10 @@ public class KJSPlugin implements KubeJSPlugin {
             r.add("computation_cooling_controller", ComputationCoreBuilder.class,
                     id -> new ComputationCoreBuilder(id, ScriptedComputationCores.Kind.COOLING));
             r.add("crafting_unit", CraftingUnitBuilder.class, CraftingUnitBuilder::new);
+            r.add("crafting_worker", CraftingCoreBuilder.class,
+                    id -> new CraftingCoreBuilder(id, ScriptedCraftingCores.Kind.WORKER));
+            r.add("crafting_parallel_core", CraftingCoreBuilder.class,
+                    id -> new CraftingCoreBuilder(id, ScriptedCraftingCores.Kind.PARALLEL));
         });
     }
 }

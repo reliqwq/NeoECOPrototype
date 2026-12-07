@@ -142,7 +142,7 @@ public class SimplifyCraftingClusterCalculator extends NECraftingClusterCalculat
 
         BlockPos workerStart = controllerPos.relative(expandSide).relative(expandSide);
         Optional<BlockPos> workerEnd = validateBlockLine(level, expandSide, workerStart,
-                matchingFacing(holder(ModRegistration.SIMPLIFY_CRAFTING_WORKER_BLOCK.get()), front));
+                matchingWorker(front));
         Optional<BlockPos> upperCoreEnd = validateBlockLine(level, expandSide, workerStart.relative(top),
                 matchingOwnParallelCore(level, tier, front));
         Optional<BlockPos> lowerCoreEnd = validateBlockLine(level, expandSide, workerStart.relative(down),
@@ -178,12 +178,22 @@ public class SimplifyCraftingClusterCalculator extends NECraftingClusterCalculat
                 && state.getValue(BlockStateProperties.HORIZONTAL_FACING) == facing;
     }
 
+    /** The built-in worker plus any script-made one; both must still face the machine the same way. */
+    private static BiPredicate<BlockState, BlockPos> matchingWorker(Direction facing) {
+        return matchingFacing(holder(ModRegistration.SIMPLIFY_CRAFTING_WORKER_BLOCK.get()), facing)
+                .or((state, pos) -> cn.dancingsnow.neoecoprototype.api.ScriptedCraftingCores.is(
+                        state.getBlock(), cn.dancingsnow.neoecoprototype.api.ScriptedCraftingCores.Kind.WORKER)
+                        && state.getValue(BlockStateProperties.HORIZONTAL_FACING) == facing);
+    }
+
     // Not an override of NECraftingClusterCalculator.matchingParallelCore: that one went from private to
     // protected in eco 21.2.10 and matches its own core family, while this predicate matches ours. Same
     // signature would make a static method hide an instance one, which javac rejects.
     private static BiPredicate<BlockState, BlockPos> matchingOwnParallelCore(
             Level level, IECOTier tier, Direction facing) {
-        return (state, pos) -> state.is(holder(ModRegistration.SIMPLIFY_CRAFTING_PARALLEL_CORE_BLOCK.get()))
+        return (state, pos) -> (state.is(holder(ModRegistration.SIMPLIFY_CRAFTING_PARALLEL_CORE_BLOCK.get()))
+                || cn.dancingsnow.neoecoprototype.api.ScriptedCraftingCores.is(state.getBlock(),
+                        cn.dancingsnow.neoecoprototype.api.ScriptedCraftingCores.Kind.PARALLEL))
                 && level.getBlockEntity(pos) instanceof ECOCraftingParallelCoreBlockEntity core
                 && tier.supportsComponentTier(core.getTier())
                 && state.getValue(BlockStateProperties.HORIZONTAL_FACING) == facing;
