@@ -100,6 +100,13 @@ public class NeoECOPrototype {
             LOGGER.info("published {} tiers into eco's tier registry so the crafting badge can resolve them",
                     published);
         });
+        modBus.addListener((net.neoforged.neoforge.registries.RegisterEvent event) -> {
+            if (event.getRegistryKey().equals(net.minecraft.core.registries.Registries.PARTICLE_TYPE)) {
+                event.register(net.minecraft.core.registries.Registries.PARTICLE_TYPE,
+                        id("migration_spark"),
+                        () -> cn.dancingsnow.neoecoprototype.particle.MigrationParticleType.INSTANCE);
+            }
+        });
         ModRegistration.RECIPE_TYPES.register(modBus);
         ModRegistration.RECIPE_SERIALIZERS.register(modBus);
         ModRegistration.ATTACHMENT_TYPES.register(modBus);

@@ -13,7 +13,6 @@ import cn.dancingsnow.neoecoae.multiblock.placement.MultiBlockBuildController;
 import cn.dancingsnow.neoecoae.multiblock.placement.WorldPlannedBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
@@ -515,10 +514,11 @@ public final class MigrationManager {
 
         private void particles(ServerLevel level, BlockPos pos, int count) {
             int rgb = particleColour == 0 ? 0x79D9FF : particleColour;
-            var options = new DustParticleOptions(new Vector3f(
-                    ((rgb >> 16) & 255) / 255.0F,
-                    ((rgb >> 8) & 255) / 255.0F,
-                    (rgb & 255) / 255.0F), 1.0F);
+            var options = new cn.dancingsnow.neoecoprototype.particle.MigrationParticleOptions(
+                    new Vector3f(
+                            ((rgb >> 16) & 255) / 255.0F,
+                            ((rgb >> 8) & 255) / 255.0F,
+                            (rgb & 255) / 255.0F), 1.0F);
             level.sendParticles(options, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D,
                     count, 0.35D, 0.35D, 0.35D, 0.12D);
             BlockState hostState = level.getBlockState(anchor);
