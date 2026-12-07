@@ -105,6 +105,15 @@ public final class NeoECOPrototypeClient {
                 cn.dancingsnow.neoecoprototype.client.render.LinkOutline::onStage);
     }
 
+    /** Client half of the expansion card's "this block is in the way" hint. */
+    public static void handleHighlightBlock(
+            cn.dancingsnow.neoecoprototype.network.HighlightBlockPayload payload,
+            net.neoforged.neoforge.network.handling.IPayloadContext context) {
+        context.enqueueWork(() -> cn.dancingsnow.neoecoprototype.client.render.LinkOutline.highlight(
+                payload.dimension(), payload.position(),
+                cn.dancingsnow.neoecoprototype.client.render.LinkOutline.DEFAULT_TICKS));
+    }
+
     /**
      * Every in-drive cell model we hand to eco. The same list must be registered as an additional
      * model or the item renders nothing, so it lives here once instead of in two places.

@@ -1311,6 +1311,9 @@ public class SimplifyStructureExpansionCardItem extends Item {
     private void reportBlocked(ServerPlayer player, BlockPos where) {
         say(player, Component.translatable("card.neoecoprototype.expansion.blocked", where.getX(),
                 where.getY(), where.getZ()));
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                new cn.dancingsnow.neoecoprototype.network.HighlightBlockPayload(
+                        player.serverLevel().dimension(), where.immutable()));
     }
 
     /**

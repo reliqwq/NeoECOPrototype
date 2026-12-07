@@ -22,6 +22,7 @@
 - [标签守卫清单](internals/tag-guard-inventory.md) — 哪些标签成员表被守卫钉住、哪些只是包含式检查，以及它们拦的是谁。
 - [配方注册自查](internals/recipe-registration-audit.md) — 代码注册、190 个 JSON、可选依赖条件、加载顺序与命名空间 Hygiene 的核对结果。
 - [升格迁移的外观冻结](internals/migration-appearance-freeze.md) — 晶阵"立刻成型"是哪条主动写入、为什么还要 Mixin 保住、跟 #21 请求的关系。
+- [外来方块高亮](internals/blocked-square-highlight.md) — 升格盘点拒绝时怎么把坐标送到客户端画框，以及方法引用掀翻专用服务端的坑。
 
 ## 项目编年史（内部）
 

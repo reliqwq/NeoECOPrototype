@@ -110,6 +110,17 @@ public class NeoECOPrototype {
         ModRegistration.DATA_COMPONENTS.register(modBus);
         ModRegistration.MENU_TYPES.register(modBus);
 
+        // One S2C packet: the expansion card names the coordinate of a foreign block when a click is
+        // refused, and this lets the client put a box on that square instead of leaving the player to
+        // hunt for it. Registered on both sides; the handler is a client method reached only when a
+        // client actually receives the packet.
+        modBus.addListener((net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent event) -> {
+            event.registrar("1").playToClient(
+                    cn.dancingsnow.neoecoprototype.network.HighlightBlockPayload.TYPE,
+                    cn.dancingsnow.neoecoprototype.network.HighlightBlockPayload.STREAM_CODEC,
+                    cn.dancingsnow.neoecoprototype.network.HighlightBlockPayload::handle);
+        });
+
         // eco registers its ECO cell handler during its own construction; since we are a
         // mandatory dependency of nothing, but eco is our mandatory dependency, its
         // constructor runs before ours, so our cells (subclasses of eco's ECOStorageCellItem)

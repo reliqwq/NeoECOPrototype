@@ -30887,4 +30887,24 @@ public final class NeoECOPrototypeGameTests {
                 + name(state.getBlock()));
         return false;
     }
+
+    /** The refusal hint has to carry the exact dimension and square the card named in chat. */
+    @GameTest(template = "empty", templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void blockedSquareHintSurvivesTheWire(GameTestHelper helper) {
+        var sent = new cn.dancingsnow.neoecoprototype.network.HighlightBlockPayload(
+                helper.getLevel().dimension(), new BlockPos(13, -7, 29));
+        var buffer = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        try {
+            cn.dancingsnow.neoecoprototype.network.HighlightBlockPayload.STREAM_CODEC.encode(buffer, sent);
+            var received = cn.dancingsnow.neoecoprototype.network.HighlightBlockPayload.STREAM_CODEC
+                    .decode(buffer);
+            helper.assertTrue(received.equals(sent), "the hint lost its dimension or position: "
+                    + received + " instead of " + sent);
+            helper.assertTrue(received.type() == cn.dancingsnow.neoecoprototype.network
+                    .HighlightBlockPayload.TYPE, "the hint came back under the wrong packet type");
+        } finally {
+            buffer.release();
+        }
+        helper.succeed();
+    }
 }
