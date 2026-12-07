@@ -4061,14 +4061,13 @@ public final class NeoECOPrototypeGameTests {
     }
 
     /**
-     * The family split at the machine level, driven by a real derived holder straight out of the recipe
-     * manager: the same derived pattern is refused at the L1 assembler (zero consumption) and accepted at
-     * the EC9, whose resolve answers it only when the derived family is included. A declared pattern is
-     * the control that both machines still answer.
+     * Both machine families run the inscriber-derived recipes. The remaining split is batch size: the L1
+     * accepts a one-run derived pattern but refuses a batched one, while the EC9 batches up to its cap.
+     * Driven by a real derived holder straight out of the recipe manager.
      */
     @GameTest(template = "empty", batch = "processor_assembler", timeoutTicks = 100,
             templateNamespace = NeoECOPrototype.MOD_ID)
-    public static void derivedRecipesRunOnTheEc9Only(GameTestHelper helper) {
+    public static void derivedRecipesRunOnBothFamilies(GameTestHelper helper) {
         var derived = helper.getLevel().getRecipeManager()
                 .getAllRecipesFor(ModRegistration.PROCESSOR_ASSEMBLER_RECIPE_TYPE.get())
                 .stream()
@@ -4099,10 +4098,10 @@ public final class NeoECOPrototypeGameTests {
         for (var slot : inputs) supplies[0].add(slot.getPossibleInputs()[0].what(),
                 slot.getPossibleInputs()[0].amount() * slot.getMultiplier());
 
-        // resolve-level split, on the same pattern
+        // both families answer the same derived pattern at resolve level
         if (cn.dancingsnow.neoecoprototype.recipe.ProcessorAssemblerRecipes
-                .resolve(helper.getLevel(), pattern, false) != null) {
-            helper.fail("the L1 family resolve answered a derived recipe " + derived.id());
+                .resolve(helper.getLevel(), pattern, false) == null) {
+            helper.fail("the L1 family resolve refused a derived recipe " + derived.id());
             return;
         }
         if (cn.dancingsnow.neoecoprototype.recipe.ProcessorAssemblerRecipes
@@ -4126,21 +4125,20 @@ public final class NeoECOPrototypeGameTests {
         var push = new KeyCounter[] {new KeyCounter()};
         for (var slot : inputs) push[0].add(slot.getPossibleInputs()[0].what(),
                 slot.getPossibleInputs()[0].amount() * slot.getMultiplier());
-        if (l1.pushPattern(pattern, push, net.minecraft.core.Direction.UP)) {
-            helper.fail("the L1 assembler accepted a derived recipe " + derived.id()
-                    + " - derivation belongs to the EC9");
+        if (!l1.pushPattern(pattern, push, net.minecraft.core.Direction.UP)) {
+            helper.fail("the L1 assembler refused a derived recipe " + derived.id()
+                    + " - derivation is back on the basic machine");
             return;
         }
-        long left = 0;
-        for (var entry : push[0]) left += entry.getLongValue();
-        long demanded = 0;
-        for (var slot : inputs) demanded += slot.getPossibleInputs()[0].amount() * slot.getMultiplier();
-        if (left != demanded) {
-            helper.fail("the L1 refusal of the derived recipe consumed material: " + left + " left");
+        if (l1.getCurrentPattern() != pattern) {
+            helper.fail("the L1 accepted the derived job without installing it");
             return;
         }
-        if (!ec9.pushPattern(pattern, push, net.minecraft.core.Direction.UP)) {
-            helper.fail("the EC9 refused the derived recipe the L1 rejected - the split is inverted");
+        var ec9Push = new KeyCounter[] {new KeyCounter()};
+        for (var slot : inputs) ec9Push[0].add(slot.getPossibleInputs()[0].what(),
+                slot.getPossibleInputs()[0].amount() * slot.getMultiplier());
+        if (!ec9.pushPattern(pattern, ec9Push, net.minecraft.core.Direction.UP)) {
+            helper.fail("the EC9 refused a derived recipe the L1 accepted");
             return;
         }
         if (ec9.getCurrentPattern() != pattern) {

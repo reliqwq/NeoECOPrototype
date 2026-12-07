@@ -75,6 +75,8 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
     /** Progress per tick and its energy tax for zero through six speed cards - AE2's own assembler curve. */
     private static final int[] SPEED_RATE = {10, 13, 17, 20, 25, 50, 100};
     private static final double[] SPEED_TAX = {1.0, 1.3, 1.7, 2.0, 2.5, 5.0, 10.0};
+    /** L1's cycle is 200% longer than the EC9's, so its progress bar advances a third as fast per tick. */
+    private static final double L1_PROGRESS_FACTOR = 1.0D / 3.0D;
 
     private final AppEngInternalInventory outputInventory = new AppEngInternalInventory(this, 1);
     private final AppEngInternalInventory previewInventory = new AppEngInternalInventory(this, 9);
@@ -101,10 +103,10 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
     private AEItemKey refusedOutput;
 
     /**
-     * Which half of the split recipe family this machine answers. {@code L1} is the basic machine: curated
-     * declared recipes only, one run per push (a batched pattern is refused whole). {@code EC9} is the
-     * advanced machine: declared recipes plus everything the inscriber derivation contributed, batched up
-     * to the server config's per-cycle cap.
+     * Which half of the split recipe family this machine answers. Both read declared and inscriber-derived
+     * recipes; {@code L1} stays the basic machine - one run per push (a batched pattern is refused whole) and
+     * a cycle three times as long. {@code EC9} is the advanced machine: the EC9-only folder too, batched up
+     * to the server config's per-cycle cap, at AE2's original speed.
      */
     public enum Family {
         L1, EC9
@@ -147,7 +149,10 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
         int cards = upgrades.getInstalledUpgrades(appeng.core.definitions.AEItems.SPEED_CARD);
         int rate = SPEED_RATE[Math.min(cards, SPEED_RATE.length - 1)];
         double tax = SPEED_TAX[Math.min(cards, SPEED_TAX.length - 1)];
-        progress += userPower(ticksSinceLastCall, rate, tax);
+        // L1 takes three times as long per batch: the energy service still draws the same AE per tick,
+        // only the progress bar fills at a third of the rate. The EC9 keeps AE2's original curve.
+        int earned = userPower(ticksSinceLastCall, rate, tax);
+        progress += family == Family.L1 ? earned * L1_PROGRESS_FACTOR : earned;
         // Let a full bar reach the client before clearing it; six cards otherwise finish in the starting tick.
         if (progress > 100) {
             completeJob();

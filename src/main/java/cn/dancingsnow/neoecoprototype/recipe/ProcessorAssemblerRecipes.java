@@ -106,16 +106,17 @@ public final class ProcessorAssemblerRecipes {
     }
 
 
-    /** Recipe id folders select the machine family; the EC9 accepts every declared recipe. */
+    /** Recipe id folders select the machine family. Both machines take the inscriber-derived family again;
+     * only the EC9-specific folder stays exclusive. */
     public static boolean isL1Recipe(ResourceLocation id) {
-        String path = id.getPath();
-        return !path.startsWith("derived/inscriber/") && !path.startsWith("ec9_processor_assembler/");
+        return !id.getPath().startsWith("ec9_processor_assembler/");
     }
 
     /**
      * The addon recipe an AE2 processing pattern asks for, or null when no registered output set and item
-     * inputs cover it. All outputs must describe the same positive integral run count. {@code ec9} includes
-     * both the inscriber-derived family and recipes filed under {@code ec9_processor_assembler/}.
+     * inputs cover it. All outputs must describe the same positive integral run count. Both families see
+     * the inscriber-derived recipes; {@code ec9} additionally includes recipes filed under
+     * {@code ec9_processor_assembler/}.
      */
     @Nullable
     public static ProcessorAssemblerRecipe resolve(Level level, IPatternDetails pattern, boolean ec9) {
