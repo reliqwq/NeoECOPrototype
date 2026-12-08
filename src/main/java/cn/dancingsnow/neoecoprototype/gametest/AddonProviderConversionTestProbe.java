@@ -42,6 +42,55 @@ public final class AddonProviderConversionTestProbe {
                 ModRegistration.AE2_PATTERN_PROVIDER_TO_L1_CARD.get(), "AE2 pattern provider");
     }
 
+    /**
+     * Upgrading an AE2 pattern provider used to copy its patterns: the NBT was written into the new BE
+     * while AE2 also dropped the source's inventory on removal, so the player ended up with one encoded
+     * pattern in the block and a second one on the ground. Install one, convert, and require exactly one
+     * copy to survive - inside the new BE, not lying around.
+     */
+    public static String checkAe2PatternUpgradeDoesNotDuplicatePatterns(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(new BlockPos(2, 2, 2));
+        level.setBlock(pos, appeng.core.definitions.AEBlocks.PATTERN_PROVIDER.block().defaultBlockState(), 3);
+        BlockEntity before = level.getBlockEntity(pos);
+        if (!(before instanceof appeng.blockentity.crafting.PatternProviderBlockEntity source)) {
+            return "fixture did not create the AE2 pattern provider";
+        }
+        var logic = source.getLogic();
+        ItemStack encoded = appeng.api.crafting.PatternDetailsHelper.encodeProcessingPattern(
+                List.of(new GenericStack(AEItemKey.of(net.minecraft.world.item.Items.IRON_INGOT), 3)),
+                List.of(new GenericStack(AEItemKey.of(net.minecraft.world.item.Items.GOLD_INGOT), 1)));
+        logic.getPatternInv().setItemDirect(0, encoded.copy());
+        var player = FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(UUID.randomUUID(), "pattern-upgrade"));
+        player.setGameMode(GameType.SURVIVAL);
+        player.setPos(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
+        ItemStack card = new ItemStack(ModRegistration.AE2_PATTERN_PROVIDER_TO_L1_CARD.get());
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        card.getItem().useOn(new net.minecraft.world.item.context.UseOnContext(
+                level, player, InteractionHand.MAIN_HAND, card, hit));
+        BlockEntity after = level.getBlockEntity(pos);
+        int inBe = 0;
+        if (after instanceof appeng.blockentity.crafting.PatternProviderBlockEntity converted) {
+            var inv = converted.getLogic().getPatternInv();
+            for (int i = 0; i < inv.size(); i++) {
+                if (!inv.getStackInSlot(i).isEmpty()) inBe++;
+            }
+        }
+        var box = net.minecraft.world.phys.AABB.ofSize(Vec3.atCenterOf(pos), 6, 6, 6);
+        var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box);
+        int onGround = 0;
+        for (var drop : drops) {
+            if (java.util.Objects.equals(drop.getItem().getItem(), encoded.getItem())) onGround++;
+        }
+        if (inBe != 1) {
+            return "pattern upgrade kept " + inBe + " encoded patterns in the new provider, expected 1";
+        }
+        if (onGround != 0) {
+            return "pattern upgrade dropped " + onGround + " encoded pattern(s) on the ground, expected 0";
+        }
+        return null;
+    }
+
     public static String checkAe2InterfaceBecomesL1(GameTestHelper helper, boolean superconductive) {
         return checkAe2BlockUpgrade(helper, appeng.core.definitions.AEBlocks.INTERFACE.block(),
                 (superconductive ? ModRegistration.SUPERCONDUCTIVE_INTERFACE_BLOCK.get()

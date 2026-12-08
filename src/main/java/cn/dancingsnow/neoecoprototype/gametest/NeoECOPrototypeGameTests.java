@@ -7559,6 +7559,16 @@ public final class NeoECOPrototypeGameTests {
     }
 
     @GameTest(template = "empty", batch = "ae2_to_l1_provider_card", templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void ae2PatternProviderCardKeepsOnePatternCopy(GameTestHelper helper) {
+        String problem = AddonProviderConversionTestProbe.checkAe2PatternUpgradeDoesNotDuplicatePatterns(helper);
+        if (problem != null) {
+            helper.fail(problem);
+            return;
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "ae2_to_l1_provider_card", templateNamespace = NeoECOPrototype.MOD_ID)
     public static void ae2InterfaceCardsConvertBlockToBothL1Kinds(GameTestHelper helper) {
         String powered = AddonProviderConversionTestProbe.checkAe2InterfaceBecomesL1(helper, false);
         if (powered != null) {

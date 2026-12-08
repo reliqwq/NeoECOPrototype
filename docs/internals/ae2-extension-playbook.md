@@ -34,6 +34,12 @@ Upgrades.add(AEItems.CRAFTING_CARD.asItem(), myBlockItem, 1, group);
 
 解法是 `@Pseudo` Mixin 注入它的 `supportsSource(ResourceLocation)` RETURN，放行 `neoecoprototype:simplify_pattern_provider`。`@Pseudo` 是必须的：闪电科技是可选依赖，没装它的环境里目标类不存在，Mixin 会静默跳过而不是崩启动。升级本身仍由 ae2lt 的 `replaceBlockEntity` 完成：旧 BE `saveWithFullMetadata` → 换块 → 新 BE `loadWithComponents`，样板、优先级、推出方向按 NBT 平移；目标 `OverloadedPatternProviderBlockEntity` 也继承同一个 AE2 父类，所以布局兼容。Mixin 只扩白名单，不碰替换过程。
 
+**NBT 搬运会把样板复制一份。** 我们自己的 `Ae2ToL1UpgradeCardItem.upgradeBlock` 用了同样的 `saveWithFullMetadata` → `setBlock` → `loadWithComponents` 三步，实机发现样板既留在升级后的方块里、又掉了一份在地上。根因是 AE2 的 `AEBaseBlockEntity` 在旧块离场时走 `addAdditionalDrops`，`PatternProviderBlockEntity` 覆写它并调 `PatternProviderLogic.addDrops` 把 patternInventory 全倒进掉落列表；而那份 NBT 又被写进了新 BE，于是两份。关键点：`addAdditionalDrops` 只在 `disassembleWithWrench`（扳手拆卸）那条路径被调用，但 `setBlock` 替换同样会触发内容离场，别以为不是扳手就没事。
+
+修法是在 `saveWithFullMetadata` **之后**、`setBlock` **之前**对旧 BE 调 `clearContent()`（public，`PatternProviderBlockEntity` 覆写后清 patternInventory + sendList + returnInv）。数据已经在 NBT 里，清空旧内容不丢状态，但掉落路径再也拿不到东西。守卫 `ae2PatternProviderCardKeepsOnePatternCopy` 装一张编码样板升级后要求 BE 里恰好 1 张、地上 0 张；控制组去掉 `clearContent` 会红在 `dropped 1 encoded pattern(s) on the ground`。
+
+Part 路径（`upgradePart`）没有这个坑：`replacePart` 内部是 `removePartWithoutUpdates` + `addPart`，不走掉落，`AEBasePart` 也没有额外的 drop 方法，所以这边不需要清空。接口卡的方块升级同样加了 `clearContent`，config/storage 走 NBT 平移，GameTest 钉住了内容与升级卡消耗。
+
 ## 4. 被动发电竞争
 
 AE2 网络通常只选择一个被动发电源。如果被设置为 suppressed，getRate() 必须返回 0。这是运行时选择，不代表机器坏了。

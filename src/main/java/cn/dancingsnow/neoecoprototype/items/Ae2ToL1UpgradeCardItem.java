@@ -74,6 +74,13 @@ public final class Ae2ToL1UpgradeCardItem extends Item {
             newState = copyProperty(newState, property.getKey(), property.getValue());
         }
         CompoundTag data = source.saveWithFullMetadata(level.registryAccess());
+        // AE2 block entities drop their inventory when the old block goes away (PatternProviderLogic
+        // adds every encoded pattern to the drop list). The data is already captured above and is
+        // written into the new BE below, so emptying the source here prevents the upgrade from both
+        // scattering a second copy on the ground and keeping one in the replacement.
+        if (source instanceof AEBaseBlockEntity aeSource) {
+            aeSource.clearContent();
+        }
         if (!level.setBlock(pos, newState, Block.UPDATE_ALL)) {
             return InteractionResult.PASS;
         }
