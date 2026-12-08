@@ -22,7 +22,6 @@ import cn.dancingsnow.neoecoprototype.client.render.SimplifyAssemblerTESR;
 import cn.dancingsnow.neoecoprototype.menu.ProcessorAssemblerMenu;
 import cn.dancingsnow.neoecoprototype.registration.ModRegistration;
 import cn.dancingsnow.neoecoprototype.registration.ProcessorAssemblyWorkstationSupport;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -31,7 +30,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
-import net.minecraft.server.packs.resources.ReloadableResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
@@ -325,12 +323,19 @@ public final class NeoECOPrototypeClient {
         // registering here and wrapping its own models below, not by waiting for that list to open.
         FixedBlockEntityRenderers.register(ModRegistration.SIMPLIFY_COMPUTATION_COOLING_CONTROLLER_BE.get(),
                 new SimplifyCoolingControllerRenderer());
-        // Same hook AE2's StyleManager uses for its style cache: reloads must discard the parsed copy
-        // or a resource pack could never override our assembler layout.
-        if (Minecraft.getInstance().getResourceManager() instanceof ReloadableResourceManager resourceManager) {
-            resourceManager.registerReloadListener((ResourceManagerReloadListener) manager ->
-                    ProcessorAssemblerScreen.forgetStyle());
-        }
+    }
+
+    /**
+     * Reloads must discard the parsed assembler style copy or a resource pack could never override
+     * our layout. Register through NeoForge's event rather than calling
+     * {@code ReloadableResourceManager.registerReloadListener} from client setup: ModernFix reports
+     * that path as the wrong thread and it can race without ModernFix installed. This method runs on
+     * the game bus (see NeoECOPrototype's registration), so it cannot be an @SubscribeEvent here —
+     * this class subscribes to the mod bus only.
+     */
+    public static void registerAssemblerStyleReloadListener(
+            net.neoforged.neoforge.event.AddReloadListenerEvent event) {
+        event.addListener((ResourceManagerReloadListener) manager -> ProcessorAssemblerScreen.forgetStyle());
     }
 
     static void registerChemicalCellModels(
