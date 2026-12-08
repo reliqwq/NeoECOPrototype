@@ -329,9 +329,9 @@ public final class NeoECOPrototypeClient {
      * Reloads must discard the parsed assembler style copy or a resource pack could never override
      * our layout. Register through NeoForge's event rather than calling
      * {@code ReloadableResourceManager.registerReloadListener} from client setup: ModernFix reports
-     * that path as the wrong thread and it can race without ModernFix installed. This method runs on
-     * the game bus (see NeoECOPrototype's registration), so it cannot be an @SubscribeEvent here —
-     * this class subscribes to the mod bus only.
+     * that path as the wrong thread and it can race without ModernFix installed. AddReloadListenerEvent
+     * fires on NeoForge.EVENT_BUS, so this is registered there (see NeoECOPrototype's registration), not
+     * via @SubscribeEvent — this class subscribes to the mod bus only.
      */
     public static void registerAssemblerStyleReloadListener(
             net.neoforged.neoforge.event.AddReloadListenerEvent event) {
