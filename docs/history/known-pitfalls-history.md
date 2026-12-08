@@ -119,3 +119,7 @@ L1 装配室的「显示用」格子：已修，勿动。
 「配置（元件工作台）」点了没反应：已接（#156），用 IECOConfigurableCellHost。注意：openMenu 不会把窗口换进假玩家，只能客户端眼验。
 
 「工作站」模块卡的外观停在 21.2.15：eco 21.2.16 重画了，我们的是照旧代复制/改色的。待决：需要美术按新分层重画，不是改常量。
+
+KubeJS 合成子系统的 worker / parallel core 自定义数值：已结案，不恢复。12-07 实现过（`33ae29bd3`）又按三步进撤干净（`f204eeeb` 撤守卫、`8f9294885` 撤功能）。硬障碍有两条：全包只注册一台 `SimplifyCraftingSystemBlockEntity`、档位写死 `SimplifyCraftingTier.L1`（内部 0），eco 的 L4/L6/L9 合成主机没在本包注册，`.tier(4/6/9)` 填了也没机器收；而且 eco calculator 的 `matchingWorker` 写死 `NEBlocks.CRAFTING_WORKER` 方块身份、没有 Role 兜底，脚本 worker 进不了成型判定，parallel 倒是能靠 BE 类兜底过。恢复 builder 前得先做"注册 eco L4/L6/L9 合成主机 + calculator 认脚本 worker"这一摊，不是把旧代码捡回来就行。KJS block builder 现在只剩计算核心三个（线程/并行/冷却），它们的 tier/threads/accelerators/bytes/idlePower 自定义是好的、留着。
+
+合成树可视化（`ECOCraftingGraphClient` / `ECOCraftingGraphPlan`）：目前不接。21.3.1 把这条链公开了，但全 jar 只有 `CraftingGraphSnapshotFactory` 产出、`integration/thunderbolt/ThunderboltCraftingGraph` 消费，现成用户是时轮 CPU 执行链；我们不用那条，闪电自产矩阵只是苍穹转换配方。`ECOPlanningService.begin` 返回 AE2 标准 `ICraftingPlan`，不直接给 graph plan。哪天要做合成树可视化，先确认目标是不是"接时轮那套"，再谈实现。日志里合成树那三条修复都在 eco 求解器内部，我们直接受益。

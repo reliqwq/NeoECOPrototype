@@ -88,6 +88,18 @@
 
 **要记住**：我们真正接上的三片（#154 每盘优先级、#153 档位角标、#155 方块名标题）一个都不在 `FEATURES` 清单里。所以"这颗 eco 有没有那个口子"只能靠**版本地板 + 对着发布件的字节码尺**判，`ECOAddonApi.supports(...)` 帮不上忙——它记的是 eco 自己的扩展注册表形状，不是"给附属的接口"。反过来说 `ECOExtensionRegistry<T>`（`register(ResourceLocation, int, T)` / `unregister` / `entries()` / `revision()`）确实是 eco 那 10 个注册表共同的底座，用旗标描述准确。
 
+## 21.3.1 新增 API 的取舍（2026-12-08）
+
+21.3.1 相对 21.3.0 在 `api/` 下新增的面，逐类判过一遍，结论分三种：
+
+| 新增类 | 我们怎么用 | 判据 |
+|---|---|---|
+| `api/multiblock/ECOMultiblockReplacement` | **已接**，替掉三只迁移冻结 Mixin | `begin` 要 idle host、内部 destroy cluster；`close` 做 rebuild + buildStateChanged + updateCluster(null)。签名和守卫在 21.3.1 正式版与验证用的补丁 jar 一致。详见 `migration-appearance-freeze.md` |
+| `api/client/ECOCraftingGraphClient` + `api/me/planning/ECOCraftingGraphPlan` | **不接**，维持只探规划路由 | `open(Screen, CraftingGraphSnapshot, Component)` 和 `openThunderboltGraph(Screen, CraftConfirmMenu)` 是合成树可视化的入口；全 jar 只有三处引用 `ECOCraftingGraphPlan`：`CraftingGraphSnapshotFactory`（产出）和 `integration/thunderbolt/ThunderboltCraftingGraph`（消费）。也就是说这条链的现消费者是时轮 CPU 执行链，我们不用它（闪电自产矩阵只是苍穹转换配方），没有调用点。`ECOPlanningService.begin` 返回的仍是 AE2 标准 `ICraftingPlan`，不直接给 graph plan。日志里合成树那三条修复都在 eco 求解器内部，我们直接受益无需改码 |
+| `api/client` 之外的 `ECONetworkIdHost`（返回 long network id）、`ECOTierValues` / `ECOTierValueProfiles` | **不接** | 前者是 `neoecoae$getNetworkId()` 给确认菜单用的宿主口，我们没有要显示 network id 的菜单；后者服务 21.3.1 新的温度档位参数覆盖，我们代码零 `getTemperature` / `ThermalDifficulty` 引用 |
+
+**Cloth Config 那条更新日志对我们无效**，别再被勾起来重复查：eco 的 `integration/clothconfig/ClothConfigIntegration.applyClient()` 只给 **`neoecoae` 自己的 ModContainer** 注册 `IConfigScreenFactory`，`ClothConfigScreen.create` 里写死 `neoecoae.configuration.cloth.title` 和 `ModConfigs.getModConfigs("neoecoae")`，扫不到注册在 `neoecoprototype` 容器下的我们的配置。它也没写进 eco 的 `mods.toml` 依赖表，纯可选客户端增强。我们从头到尾没引用 cloth，`run/mods` 里也没那颗 jar。参考整合包放不放都一样。
+
 ## 下一步（按性价比）
 
 1. ~~删 `TrinityFastPathCompatibility`~~ **2026-12-03 已删**。
