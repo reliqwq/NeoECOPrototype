@@ -105,15 +105,16 @@ class ServerConfigBeforeLoadedTest {
     }
 
     /**
-     * The assembler's per-cycle batch ceiling ships at 128 runs, matching the batch eco 21.3.1's fastpath
-     * hands an assembler in one dispatch. A cycle ejects one full stack of a one-per-craft processor and
-     * routes the rest into the network, so the wider default needs no new output path. A pack that wants a
-     * different batch changes it, up to the recipes' own ceiling of 192 runs or down to one.
+     * The assembler's per-cycle batch ceiling ships at 64 runs: one full stack of a one-per-craft
+     * processor, which is exactly what a single cycle ejects without routing anything into the network.
+     * A pack that wants the wider batch raises it, up to the recipes' own ceiling of 192 runs; one that
+     * wants the machine stricter turns it down, as far as one run. Matching eco's batched push at 128 was
+     * tried and reverted -- that path's five-tick throttle made throughput worse, not better.
      */
     @Test
-    void theAssemblerBatchCeilingShipsAtEcFastpathBatch() {
-        assertEquals(128, NeoECOPrototypeServerConfig.PROCESSOR_ASSEMBLER_MAX_RUNS_PER_CYCLE_DEFAULT,
-                "the ceiling ships at 128 runs - eco 21.3.1's fastpath dispatch batch");
+    void theAssemblerBatchCeilingShipsAtOneOutputStack() {
+        assertEquals(64, NeoECOPrototypeServerConfig.PROCESSOR_ASSEMBLER_MAX_RUNS_PER_CYCLE_DEFAULT,
+                "the ceiling ships at 64 runs - one full stack of a one-per-craft processor");
         assertEquals(192, NeoECOPrototypeServerConfig.PROCESSOR_ASSEMBLER_MAX_RUNS_PER_CYCLE_LIMIT,
                 "the range top is what the recipes themselves allow: 576 items in the grid / 3 per run");
         assertTrue(NeoECOPrototypeServerConfig.PROCESSOR_ASSEMBLER_MAX_RUNS_PER_CYCLE_DEFAULT

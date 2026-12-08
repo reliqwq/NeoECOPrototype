@@ -40,18 +40,24 @@ eco 21.3.0 没有这个类，所以是升级到 21.3.1 之后才出现的。注�
 
 `refusalReason` 的字符串文案（"本机一次只能做一份""超过每周期上限"等）也随之消失。游戏内 tooltip 和指南里说明机器边界的文字不依赖它们。
 
-## 顺带把 EC9 默认上限提到 128
+## 上限提到 128 的尝试与回退
 
-删日志只消除了噪音，eco 推来的 128 份仍会被 EC9 整批拒收、退回，只能走逐次推料的慢路。用户选了"抬高自己上限"这条路，所以把 `PROCESSOR_ASSEMBLER_MAX_RUNS_PER_CYCLE_DEFAULT` 从 64 改成 128：
+一度把 `PROCESSOR_ASSEMBLER_MAX_RUNS_PER_CYCLE_DEFAULT` 从 64 提到 128，想让 EC9 整批接住 eco 推来的 128 份，免得拒收。改完实测吞吐反而从 1543/s 掉到 512/s，已回退到 64。这一节的结论留住，省得下次再走一遍。
 
-- 128 对齐 eco 21.3.1 一次 dispatch 推来的批量，EC9 默认就能整批接住；上限硬顶 192 不动，配方形状决定的那个边界没变。
-- 一次周期做 128 份不需要新的产出路径：一组（64 个）弹出，剩下的走 `deliverSurplus` 进 ME 网络。这条 surplus 路径本来就在，注释里也一直写着"调大后超出组数的部分进网络"。
-- L1 写死 1 份、周期 3 倍，没动。它和 EC9 的分工还是"单份慢速 / 批量快速"。
-- eco 的批量不总是 128——它按任务数、库存、provider 容量、能量算，接住 128 只是覆盖观测到的那一档；更大的批量仍会被上限挡回。要完全不看批量得让机器收下整批自己拆周期做，那是另一档改动，没做。
+**吞吐账**：满卡 `SPEED_RATE=100`、一 tick 抽 1000 AE、进度一次加满，机器本身一 tick 做完一批，理论 20 批/秒。128 份那档只有 4 批/秒，因为 eco 的 `ECOProcessingPatternDispatcher` 用 `ProbeState.beginRun(tick, 5)` 做五刻一次的探测，批量还按 `doubled(remembered)` 往上翻；机器一 tick 空闲四 tick，4 × 128 = 512。64 份那档没触发这条节流，走的是逐次推料，实测 1543/s。**批量越大反而越慢，瓶颈在推料节奏，不在机器上限。**
 
-**发布要注意**：改的是代码里的出厂默认值，只对**新生成**的配置生效。NeoForge 不覆盖已存在的 `neoecoprototype-server.toml`，老整合包里那个条目还是 64，得手动改成 128 或删掉让新默认生效。指南 §5 写了这条提醒。本地 dev 实例那份（gitignore）也已改，方便当场验证。
+**eco 侧没有可用口子**（21.3.1 逐个反编译确认，全 jar 搜过引用者）：
 
-为什么不让 eco 按机器能力推：查了 21.3.1 的分发器，`ECOProcessingPatternDispatcher` 的批量来自 `ECOBatchLimits`（remainingTasks / inventory / providerCapacity / energyCapacity 等），没有问 `ICraftingMachine` 收几份的口子；它那个 `Contract.forProvider` 只认 Mekanism 的 provider；21.3.1 新增的 `ECOExecutionOptimizationRegistry` 只管 fastpath 那一层，不碰推料批量。公开 API 走不通，Mixin 分发器又会踩"不改 eco 源码"的边界，所以走抬高自己上限这条路。
+- `ECOExecutionOptimizationRegistry` / `verifiedAssemblerFastPath` 只管 `fastPath` 通道（`ECOCraftingFastPathDispatcher`、`ECOCraftingPatternBusDispatcher.prepareFastPath`），那是给 eco 自建 pattern bus 用的。推给我们装配室的是独立的 `processing` 通道，`ECOProcessingPatternDispatcher` 全类不引用 registry，128 份的 `ECOProcessingExecutionPattern` 在 1121 行无条件构造。注册 adapter 判 NONE 无效，还可能把样板赶进 processing 通道。
+- `ECOBatchCapacityProvider` 是空接口，全 jar 无人实现、无人查询。
+- `ECOExternalProviderBlocking` 按 provider 类型硬编码（AE2 `PatternProviderLogic` / advanced_ae / eco 大工作站），没有注册口。
+- 批量来自 `ECOBatchLimits`（remainingTasks / inventory / providerCapacity / energyCapacity 等）运行时计算，没有单一配置旋钮；`NEConfig` 里也没有批量上限项。
+
+再往下只剩 Mixin `ECOProcessingPatternDispatcher`，踩"不改 eco 源码、只走公开 API"的边界，不做。
+
+**结论**：上限保持 64。超过上限的批量整批拒收、退回网络是设计行为，随后请求走逐次推料照常完成，吞吐反而最高。L1 写死 1 份、周期 3 倍，没动。
+
+**配置生效**：NeoForge 不覆盖已存在的 `neoecoprototype-server.toml`，整合包若沿用旧文件且里面是 128，得手动改回 64 或删掉该条目。指南 §5 写了提醒。本地 dev 实例那份（gitignore）已改回 64。
 
 ## 同类日志怎么判
 
