@@ -37,7 +37,7 @@ A separate [1.20.1 + Forge 47.4.20 port](https://github.com/reliqwq/NeoECOProtot
 | Minecraft | 1.21.1 |
 | NeoForge | 21.1.x — built against 21.1.251 |
 | Applied Energistics 2 | 19.2.17 or newer |
-| Neo ECO AE Extension | **21.3.0 or newer** |
+| Neo ECO AE Extension | **21.3.1 or newer** |
 | LDLib2 | 2.2.40 or newer |
 | Java | 21 |
 

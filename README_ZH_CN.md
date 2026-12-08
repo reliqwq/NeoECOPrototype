@@ -37,7 +37,7 @@ Neo ECO Prototype 是 Neo ECO AE Extension 与 Applied Energistics 2 的非官�
 | Minecraft | 1.21.1 |
 | NeoForge | 21.1.x —— 编译基线为 21.1.251 |
 | Applied Energistics 2 | 19.2.17 或更高 |
-| Neo ECO AE Extension | **21.3.0 或更高** |
+| Neo ECO AE Extension | **21.3.1 或更高** |
 | LDLib2 | 2.2.40 或更高 |
 | Java | 21 |
 
