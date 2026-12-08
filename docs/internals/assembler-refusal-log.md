@@ -40,6 +40,19 @@ eco 21.3.0 没有这个类，所以是升级到 21.3.1 之后才出现的。注�
 
 `refusalReason` 的字符串文案（"本机一次只能做一份""超过每周期上限"等）也随之消失。游戏内 tooltip 和指南里说明机器边界的文字不依赖它们。
 
+## 顺带把 EC9 默认上限提到 128
+
+删日志只消除了噪音，eco 推来的 128 份仍会被 EC9 整批拒收、退回，只能走逐次推料的慢路。用户选了"抬高自己上限"这条路，所以把 `PROCESSOR_ASSEMBLER_MAX_RUNS_PER_CYCLE_DEFAULT` 从 64 改成 128：
+
+- 128 对齐 eco 21.3.1 一次 dispatch 推来的批量，EC9 默认就能整批接住；上限硬顶 192 不动，配方形状决定的那个边界没变。
+- 一次周期做 128 份不需要新的产出路径：一组（64 个）弹出，剩下的走 `deliverSurplus` 进 ME 网络。这条 surplus 路径本来就在，注释里也一直写着"调大后超出组数的部分进网络"。
+- L1 写死 1 份、周期 3 倍，没动。它和 EC9 的分工还是"单份慢速 / 批量快速"。
+- eco 的批量不总是 128——它按任务数、库存、provider 容量、能量算，接住 128 只是覆盖观测到的那一档；更大的批量仍会被上限挡回。要完全不看批量得让机器收下整批自己拆周期做，那是另一档改动，没做。
+
+**发布要注意**：改的是代码里的出厂默认值，只对**新生成**的配置生效。NeoForge 不覆盖已存在的 `neoecoprototype-server.toml`，老整合包里那个条目还是 64，得手动改成 128 或删掉让新默认生效。指南 §5 写了这条提醒。本地 dev 实例那份（gitignore）也已改，方便当场验证。
+
+为什么不让 eco 按机器能力推：查了 21.3.1 的分发器，`ECOProcessingPatternDispatcher` 的批量来自 `ECOBatchLimits`（remainingTasks / inventory / providerCapacity / energyCapacity 等），没有问 `ICraftingMachine` 收几份的口子；它那个 `Contract.forProvider` 只认 Mekanism 的 provider；21.3.1 新增的 `ECOExecutionOptimizationRegistry` 只管 fastpath 那一层，不碰推料批量。公开 API 走不通，Mixin 分发器又会踩"不改 eco 源码"的边界，所以走抬高自己上限这条路。
+
 ## 同类日志怎么判
 
 排查时把主源码所有 `LOGGER.warn/info/error` 过了一遍，判据是**同一次正常执行里会不会再次触发**：

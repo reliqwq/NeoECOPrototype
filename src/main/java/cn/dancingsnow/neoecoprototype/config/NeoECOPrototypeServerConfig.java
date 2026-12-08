@@ -17,12 +17,13 @@ public final class NeoECOPrototypeServerConfig {
     /** Processor outputs the assembler must refuse, from either the JSON recipes or the derivation. */
     public static final ModConfigSpec.ConfigValue<List<? extends String>> DISABLED_PROCESSOR_RECIPES;
     /**
-     * How many runs of one recipe a single assembly cycle may process. The shipped default is 64, which is
-     * one full stack of a one-per-craft processor -- the most a cycle hands over in the single stack it
-     * ejects, with nothing routed through the network. A pack that wants the wider batch raises it up to
+     * How many runs of one recipe a single assembly cycle may process. The shipped default is 128, which is
+     * the batch eco 21.3.1's fastpath hands to an assembler when a crafting request is dispatched in one go.
+     * A cycle ejects one full stack of a one-per-craft processor and routes the rest into the network, so a
+     * batch wider than one stack is already supported. A pack that wants a different batch raises it up to
      * {@link #PROCESSOR_ASSEMBLER_MAX_RUNS_PER_CYCLE_LIMIT}, or turns it down to one.
      */
-    public static final int PROCESSOR_ASSEMBLER_MAX_RUNS_PER_CYCLE_DEFAULT = 64;
+    public static final int PROCESSOR_ASSEMBLER_MAX_RUNS_PER_CYCLE_DEFAULT = 128;
     /**
      * The most a cycle can ever run, which the recipe shape decides: the nine-slot grid holds 576 items
      * and a three-ingredient processor costs three per run, so 192 runs is the widest of the families the
@@ -376,9 +377,9 @@ public final class NeoECOPrototypeServerConfig {
                         && net.minecraft.resources.ResourceLocation.tryParse(id) != null);
         PROCESSOR_ASSEMBLER_MAX_RUNS_PER_CYCLE = builder
                 .comment("Most recipe runs one assembly cycle may process.",
-                        "64 is one full stack of a one-per-craft processor; a bigger pattern's surplus goes to the network. 192 is the recipes' own ceiling: nine slots hold 576 items and a three-ingredient processor costs three per run.",
+                        "The default 128 matches the batch eco 21.3.1's fastpath hands an assembler; one full stack is ejected and the rest goes to the network. 192 is the recipes' own ceiling: nine slots hold 576 items and a three-ingredient processor costs three per run.",
                         "一个装配周期最多处理几份配方。",
-                        "64 = 一次弹出的一整组；更大的样板多出的部分进网络。192 是配方上限：九格摆 576 个物品，三原料每份 3 个。超过本值的样板整张拒收，原料留在网络里。")
+                        "默认 128 对齐 eco 21.3.1 快速路径一次推给装配室的批量；一次弹出一整组，多出的部分进网络。192 是配方上限：九格摆 576 个物品，三原料每份 3 个。超过本值的样板整张拒收，原料留在网络里。")
                 .defineInRange("processor_assembler_max_runs_per_cycle",
                         PROCESSOR_ASSEMBLER_MAX_RUNS_PER_CYCLE_DEFAULT, 1,
                         PROCESSOR_ASSEMBLER_MAX_RUNS_PER_CYCLE_LIMIT);

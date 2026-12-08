@@ -7,7 +7,7 @@ L1 处理器装配器本质上是 AE2 分子装配室的绿色变体。它的界
 这里要先分清两台机器，下面很多行为只属于其中一台：
 
 - **L1 处理器装配器**（`neoecoprototype:simplify_stonecutting_assembler`）：一次只做一份。认 JSON / 数据包配方，也跑压印器推导（2026-12-07 回归）；一次要 N 份（N > 1）的批量样板整张拒收。代价是周期拉长 200%（5 个升级槽：不装卡 30 刻，满 5 张速度卡 6 刻），每刻抽电不变，做一份的总耗电也是原来的 3 倍。
-- **L1-EC9 处理器装配室**（`neoecoprototype:ec9_processor_assembler`）：进阶型号，按批量执行（默认每周期最多 64 份，配置上限 192），保持 AE2 原速（6 个升级槽：不装卡 10 刻，满 6 张速度卡 1 刻）。`ECOP - 结构扩容卡`只由它制作。
+- **L1-EC9 处理器装配室**（`neoecoprototype:ec9_processor_assembler`）：进阶型号，按批量执行（默认每周期最多 128 份，配置上限 192），保持 AE2 原速（6 个升级槽：不装卡 10 刻，满 6 张速度卡 1 刻）。`ECOP - 结构扩容卡`只由它制作。默认 128 对齐 eco 21.3.1 快速路径一次推来的批量，不会整批拒收。
 
 两台机器都只会处理能匹配到装配器配方的样板。对不上的样板（无论是处理样板还是原版合成样板）都会被直接拒收。
 
@@ -126,9 +126,11 @@ ServerEvents.recipes(event => {
 | --- | --- | --- |
 | `derive_processor_recipes_from_inscriber` | `true` | 设为 `false` 关闭压印器自动推导（只影响 L1-EC9） |
 | `disabled_processor_recipes` | `[]` | 按输出物品 ID 禁用，对 JSON 和推导同时生效 |
-| `processor_assembler_max_runs_per_cycle` | `64`（上限 `192`） | L1-EC9 一个周期最多处理的份数；L1 固定一份，不看这项 |
+| `processor_assembler_max_runs_per_cycle` | `128`（上限 `192`） | L1-EC9 一个周期最多处理的份数；L1 固定一份，不看这项 |
 
-`processor_assembler_max_runs_per_cycle` 限的是份数（样板输出量 ÷ 配方 `result.count`），不是原料个数。L1-EC9 请求份数超过此值会整张拒收，并留 WARN 日志。默认 64 是因为一次弹出最多 1 组（64 个）；调大后超出组数的部分会自动塞进 ME 网络。上限 192 来自配方形状：三原料配方每份吃 3 个，九格摆得下 9 × 64 = 576 个，正好 192 份。
+`processor_assembler_max_runs_per_cycle` 限的是份数（样板输出量 ÷ 配方 `result.count`），不是原料个数。L1-EC9 请求份数超过此值会整张拒收，原料退回网络（静默，不留日志）。默认 128 对齐 eco 21.3.1 快速路径一次推给装配室的批量——一次自动合成若请求较多处理器，eco 会把多次请求合并成一批推来，低于 128 时整批拒收、只能走逐次推料。一次弹出最多 1 组（64 个），超出的部分自动塞进 ME 网络。上限 192 来自配方形状：三原料配方每份吃 3 个，九格摆得下 9 × 64 = 576 个，正好 192 份。
+
+老存档注意：NeoForge 不会覆盖已存在的配置文件。整合包若沿用了旧配置，`processor_assembler_max_runs_per_cycle` 仍是 64，需手动改成 128（或删掉该条目让新默认值生效）。
 
 ⚠️ 老存档注意：NeoForge 不会覆盖已存在的配置文件。老整合包里 `derive_processor_recipes_from_inscriber` 若是 `false`，请手动改回 `true`。
 
