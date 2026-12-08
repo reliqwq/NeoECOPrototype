@@ -157,9 +157,11 @@ public class NeoECOPrototype {
         // outlive an integrated server unless something clears them -- and one client process can open
         // several saves in a row.
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
-                (net.neoforged.neoforge.event.server.ServerStoppingEvent event) ->
+                (net.neoforged.neoforge.event.server.ServerStoppingEvent event) -> {
                         cn.dancingsnow.neoecoprototype.block.computation
-                                .SimplifyComputationSystemBlock.clearPendingShapes());
+                                .SimplifyComputationSystemBlock.clearPendingShapes();
+                        cn.dancingsnow.neoecoprototype.items.MigrationManager.clearSessions();
+                });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 (net.neoforged.neoforge.event.tick.LevelTickEvent.Post event) -> {
                     if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel serverLevel) {

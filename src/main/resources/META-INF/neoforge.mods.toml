@@ -70,15 +70,16 @@ side = "BOTH"
 # 21.2.16 added the #156 workbench-host APIs; 21.2.17 added the independent crafting-status glyph hook;
 # 21.2.19 beta2 changed the storage-menu ABI. Each raise was forced by a measured class, member or
 # constructor descriptor, not by a version number alone.
-# 21.3.0 is the current compile baseline and runtime floor. It moves eco's crafting.* and storage.* trees
-# under grid.* and removes ECOInfiniteStorageMember.isMember(ItemStack). The addon now follows the moved
-# descriptors and reads the legacy member marker through Minecraft's public data-component API, so it no
-# longer names that eco implementation class. A version range is not a safety net; the three-axis ABI audit
-# and a rebuild against the target jar are what catch the next surprise.
+# 21.3.0 moved eco's crafting.* and storage.* trees under grid.* and removed
+# ECOInfiniteStorageMember.isMember(ItemStack); we follow the moved descriptors and read the legacy
+# marker through Minecraft's data-component API. 21.3.1 is the current compile baseline and runtime
+# floor: it is where ECOMultiblockReplacement first ships, and MigrationManager names that class
+# directly in a field type, so a 21.3.0 player would take NoClassDefFoundError opening a migration.
+# A version range is not a safety net; the three-axis ABI audit and a rebuild catch the next surprise.
 [[dependencies.neoecoprototype]]
 modId = "neoecoae"
 mandatory = true
-versionRange = "[21.3.0,)"
+versionRange = "[21.3.1,)"
 # AFTER for the same reason as AE2 above: several of our items extend eco's cell items, so binding our
 # registry entry loads eco's class and runs its statics, which read eco's and AE2's registries.
 ordering = "AFTER"

@@ -9,6 +9,7 @@ import cn.dancingsnow.neoecoae.blocks.entity.NEBlockEntity;
 import cn.dancingsnow.neoecoae.blocks.entity.computation.ECOComputationDriveBlockEntity;
 import cn.dancingsnow.neoecoae.blocks.entity.computation.ECOComputationTransmitterBlockEntity;
 import cn.dancingsnow.neoecoae.api.IECOTier;
+import cn.dancingsnow.neoecoae.api.multiblock.ECOMultiblockReplacement;
 import cn.dancingsnow.neoecoae.multiblock.placement.MultiBlockBuildController;
 import cn.dancingsnow.neoecoae.multiblock.placement.WorldPlannedBlock;
 import net.minecraft.core.BlockPos;
@@ -51,7 +52,20 @@ public final class MigrationManager {
     private static final SavedData.Factory<MigrationData> FACTORY =
             new SavedData.Factory<>(MigrationData::new, MigrationData::load);
 
+    // Session is per-run and must survive a SavedData reload mid-migration, so it lives beside the
+    // SavedData instead of inside MigrationTask. begin() is re-entrant-safe only while open.
+    private static final Map<BlockPos, ECOMultiblockReplacement.Session> SESSIONS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
     private MigrationManager() {
+    }
+
+    /**
+     * eco already releases its active sessions on server stop. Drop our references too, so a second save
+     * opened in the same client process cannot inherit a session bound to the previous level.
+     */
+    public static void clearSessions() {
+        SESSIONS.clear();
     }
 
     static void start(ServerLevel level, BlockPos anchor, BlockState anchorState,
@@ -82,7 +96,25 @@ public final class MigrationManager {
                 owed, player.getUUID(), particleColour, upgradedKey, targetLabel);
         created.tasks.add(createdTask);
         created.setDirty();
-        if (level.getBlockEntity(anchor) instanceof NEBlockEntity<?, ?> entity
+        // begin() requires an idle host and destroys its cluster itself. Call it before locking the
+        // host, and reserve the whole displayed footprint so eco's in-tree isActive guards cover
+        // every part we are about to rewrite. An overlap or a busy host must not strand a player who
+        // already paid: fall back to the pre-API manual detach in that case.
+        List<BlockPos> footprint = new ArrayList<>(displayed);
+        for (Step step : ordered) {
+            footprint.add(step.pos());
+        }
+        boolean reserved = false;
+        try {
+            SESSIONS.put(anchor.immutable(),
+                    ECOMultiblockReplacement.begin(level, anchor, footprint, DURATION_TICKS + 60));
+            reserved = true;
+        } catch (IllegalStateException | IllegalArgumentException failure) {
+            cn.dancingsnow.neoecoprototype.NeoECOPrototype.LOGGER.warn(
+                    "ECO replacement session unavailable at {}: {}; using manual detach",
+                    anchor, failure.toString());
+        }
+        if (!reserved && level.getBlockEntity(anchor) instanceof NEBlockEntity<?, ?> entity
                 && entity.getCluster() != null) {
             entity.getCluster().destroy();
         }
@@ -102,6 +134,21 @@ public final class MigrationManager {
     public static boolean isMigratingBlock(Level level, BlockPos pos) {
         MigrationData data = data(level, false);
         return data != null && data.covers(pos);
+    }
+
+    /**
+     * Rewrites one block through the eco session while it is alive. A reload mid-migration leaves the
+     * SavedData task intact but the in-memory session is gone; fall back to a plain setBlock in that case
+     * so the wave can still finish. eco's isActive guards are inert for that remainder, which the API
+     * explicitly allows for resume: the host was already detached when the session began.
+     */
+    private static void replace(ServerLevel level, BlockPos anchor, BlockPos pos,
+                                BlockState expected, BlockState replacement, int flags) {
+        ECOMultiblockReplacement.Session session = SESSIONS.get(anchor);
+        if (session != null && session.isOpen() && session.replace(pos, expected, replacement)) {
+            return;
+        }
+        level.setBlock(pos, replacement, flags);
     }
 
     static BlockState migrationState(BlockState state) {
@@ -340,7 +387,7 @@ public final class MigrationManager {
                 if (anchorReplaced) {
                     SimplifyStructureExpansionCardItem.removeContents(level, anchor);
                 }
-                level.setBlock(anchor, displayedAnchor, Block.UPDATE_CLIENTS);
+                replace(level, anchor, anchor, previous, displayedAnchor, Block.UPDATE_CLIENTS);
                 particles(level, anchor, 28);
                 lockHost(level);
             }
@@ -349,7 +396,7 @@ public final class MigrationManager {
                     BlockState state = level.getBlockState(pos);
                     BlockState complete = migrationState(state);
                     if (!state.equals(complete)) {
-                        level.setBlock(pos, complete, 2);
+                        replace(level, anchor, pos, state, complete, 2);
                     }
                 }
                 if (anchorReplaced) {
@@ -369,7 +416,7 @@ public final class MigrationManager {
                     if (replaced) {
                         SimplifyStructureExpansionCardItem.removeContents(level, step.pos);
                     }
-                    level.setBlock(step.pos, displayed, Block.UPDATE_CLIENTS);
+                    replace(level, anchor, step.pos, previous, displayed, Block.UPDATE_CLIENTS);
                     particles(level, step.pos, 5);
                 }
                 if (replaced) {
@@ -400,7 +447,7 @@ public final class MigrationManager {
                 BlockState state = level.getBlockState(anchor);
                 BlockState displayed = migrationState(state);
                 if (!state.equals(displayed)) {
-                    level.setBlock(anchor, displayed, 2);
+                    replace(level, anchor, anchor, state, displayed, 2);
                 }
             }
         }
@@ -479,7 +526,13 @@ public final class MigrationManager {
 
         private void finish(ServerLevel level, @Nullable ServerPlayer recipient) {
             finished = true;
-            if (level.getBlockEntity(anchor) instanceof MultiBlockBuildController.Host host) {
+            ECOMultiblockReplacement.Session session = SESSIONS.remove(anchor);
+            if (session != null) {
+                // close() reconciles the host (rebuildAfterBuild + buildStateChanged) and every detached
+                // member. If a reload already dropped the session, do the host half here so a finished
+                // migration still leaves a formed, unlocked host.
+                session.close();
+            } else if (level.getBlockEntity(anchor) instanceof MultiBlockBuildController.Host host) {
                 host.rebuildAfterBuild();
             }
             ServerPlayer player = recipient != null ? recipient

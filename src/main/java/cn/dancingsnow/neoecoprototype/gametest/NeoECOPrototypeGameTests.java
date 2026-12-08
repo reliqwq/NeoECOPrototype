@@ -19087,6 +19087,11 @@ public final class NeoECOPrototypeGameTests {
                         helper.fail("the click did not start a migration task");
                         return;
                     }
+                    if (!cn.dancingsnow.neoecoae.api.multiblock.ECOMultiblockReplacement
+                            .isActive(level, anchor)) {
+                        helper.fail("the click did not open an ECO replacement session for the host");
+                        return;
+                    }
                     if (!migrationTick(helper, anchor, null, null)) {
                         return;
                     }
@@ -19139,6 +19144,11 @@ public final class NeoECOPrototypeGameTests {
                     }
                     if (cn.dancingsnow.neoecoprototype.items.MigrationManager.isMigrating(level, anchor)) {
                         helper.fail("the restored migration did not finish on tick 40");
+                        return;
+                    }
+                    if (cn.dancingsnow.neoecoae.api.multiblock.ECOMultiblockReplacement
+                            .isActive(level, anchor)) {
+                        helper.fail("the finished migration left its ECO replacement session open");
                         return;
                     }
                     if (!(level.getBlockEntity(anchor) instanceof MultiBlockBuildController.Host fresh)

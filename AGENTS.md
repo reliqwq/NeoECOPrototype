@@ -36,16 +36,17 @@ Neo ECO AE Extension（下称 eco）的 **L1 超前期扩展**：给 eco 的 L4 
 | Minecraft | 1.21.1 | `[1.21.1,1.22)` | `neoforge.mods.toml` |
 | NeoForge | 21.1.251 | `[21.1.0,)` | `build.gradle`、`neoforge.mods.toml` |
 | AE2 | 19.2.17 | `[19.2.17,)` | `build.gradle`、`neoforge.mods.toml` |
-| Neo ECO AE Extension | **21.3.0** | `[21.3.0,)` | `build.gradle`、`neoforge.mods.toml` |
+| Neo ECO AE Extension | **21.3.1** | `[21.3.1,)` | `build.gradle`、`neoforge.mods.toml` |
 | LDLib2 | 2.2.40，硬依赖 | `[2.2.40,)` | `build.gradle`、`neoforge.mods.toml` |
 | 数据能源 | 3.4.0，`compileOnly`；dev 不装 | 可选 | `build.gradle` |
 | ae2lt / thunderbolt | 2.1.4-beta3 / 2.0.3，ae2lt `compileOnly` + `runtimeOnly`、thunderbolt `runtimeOnly`；Java 引用只在 `integration/lightning/LightningKeys` | 可选 | `build.gradle` |
 
-- eco 基线文件：`neoecobeta/neoecoae-21.3.0.jar`；SHA-256 `f453b62c3676a92682b4487f5f5a87ba738355bc0e51d16bc2ce7e69324e5fbf`。上游 jar 目录 `neoecobeta/`、`libs/` 都被 gitignore，新克隆须按 `build.gradle` 的文件名补齐。
+- eco 基线文件：`neoecobeta/neoecoae-21.3.1.jar`；SHA-256 `0d27a95d1ee584a15b8c14b3916af144fa1f703a9f90843cc6b30f8e8b170bdf`。上游 jar 目录 `neoecobeta/`、`libs/` 都被 gitignore，新克隆须按 `build.gradle` 的文件名补齐。
 - 模组版本号是 `build.gradle` 里的字面量，没有 `gradle.properties`。CI 只跑 `git diff --check` 与 grep，不编译；“CI 绿”不证明能构建或能启动。
 
-**当前地板为什么是 21.3.0**（逐档推演见 [eco-floor-history.md](docs/history/eco-floor-history.md)）：
+**当前地板为什么是 21.3.1**（逐档推演见 [eco-floor-history.md](docs/history/eco-floor-history.md)）：
 
+- **21.3.1**：新增 `api/multiblock/ECOMultiblockReplacement` 及六只 BE 上的 `isMultiblockReplacementInProgress()` 守卫。升格迁移用它的逐格替换会话替掉三只外观冻结 Mixin；`MigrationManager.SESSIONS` 字段类型点名 `ECOMultiblockReplacement.Session`，21.3.0 用户第一次用升格卡就 NoClassDefFoundError。2026-12-08 落地：编译通过、构造子 71 个描述符 0 缺、GameTest 381/381。
 - **21.3.0**：`crafting.*` / `storage.*` 迁到 `grid.crafting.*` / `grid.storage.*`；删除 `ECOInfiniteStorageMember.isMember(ItemStack)`。驱动器灯色改读 MC 公开数据组件 `neoecoae_infinite_member`，保留匿名旧元件的紫色灯语义。
 - **21.2.17**：两只 tier 枚举覆写 `getCraftingStatusCpuTierGlyph()`，返回 eco 的 `api/ECOCpuTierGlyph`，方法描述符必须可解析。
 - **21.2.16**：存储主机 / 驱动器 implements #156 的 `IECOConfigurableCellHost` / `IECOCellWorkbenchDrive`，旧版缺这两个类型会在类加载时断。
@@ -139,7 +140,7 @@ gametest/     测试；探针类单独成文件。
 
 - `WirelessLinks.Data.urgentUntil` + `WAKE_BURST_TICKS` + 主线程 `LevelTickEvent.Post → sweep` 是标准落法；`mayReadBlocks` 同时管 `presence` 与 `node`。守卫 `wirelessLinkWakeFromAnotherThreadNeverReadsBlocks` 的控制组：摘掉闸，6 条里正好 1 条红在“5 秒答不上来”；装上闸 6/6 绿。
 - LDLib2 的 RPC 回调跑在服务端主线程，7 只 BE 的 RPC 路径可以主线程读自己那一格；原始 `PayloadRegistrar` / `PacketRPCBlockEntity` 字节码证据见 [known-pitfalls-history.md](docs/history/known-pitfalls-history.md)。
-- 唯一现存例外是 `SimplifyComputationSystemBlock.PENDING_SHAPE`：`ServerStoppingEvent` 清空，逐位置条目在 `onRemove` 清，残留有界。它不能迁去 BE 实例字段，因为 addon 子类会掉出 AE2 机器表；动它前先量这条。
+- 两处有界例外，都在 `ServerStoppingEvent` 清空：`SimplifyComputationSystemBlock.PENDING_SHAPE` 逐位置条目在 `onRemove` 清，不能迁去 BE 实例字段（addon 子类会掉出 AE2 机器表）；`MigrationManager.SESSIONS` 按 anchor 存 ECO 替换会话，独立于 SavedData 才能跨 reload 续跑，API 自己也在 stop / unload 时 release。动它们前先量这条。
 - `ChunkEvent.Load` 跑在区块工作线程。任何挂在加载期事件、`BE.onReady`、维度进入上的世界查询，GameTest 看不见线程问题，必须起客户端验收；历史互锁证据见 [known-pitfalls-history.md](docs/history/known-pitfalls-history.md)。
 
 ---

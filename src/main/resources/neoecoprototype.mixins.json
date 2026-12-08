@@ -12,10 +12,7 @@
     "ExtendedAEPatternUpgradeMixin",
     "EnergyServiceRequesterReAddMixin",
     "LightningPatternProviderUpgradeMixin",
-    "InterfaceLogicAccess",
-    "MigrationPartAppearanceMixin",
-    "MigrationHostStateMixin",
-    "MigrationHostTickMixin"
+    "InterfaceLogicAccess"
   ],
   "client": [
     "ECOComputationCellFlipMixin",
