@@ -1,6 +1,7 @@
 package cn.dancingsnow.neoecoprototype.client;
 
 import java.io.InputStream;
+import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.tree.ClassNode;
@@ -26,7 +27,7 @@ final class AssemblerStyleReloadContractTest {
                 .filter(method -> method.name.equals("onClientSetup"))
                 .findFirst()
                 .orElseThrow();
-        long directRegistrations = setup.instructions.stream()
+        long directRegistrations = StreamSupport.stream(setup.instructions.spliterator(), false)
                 .filter(instruction -> instruction instanceof MethodInsnNode call)
                 .map(instruction -> (MethodInsnNode) instruction)
                 .filter(call -> call.owner.equals("net/minecraft/server/packs/resources/ReloadableResourceManager")
@@ -39,7 +40,7 @@ final class AssemblerStyleReloadContractTest {
                 .filter(method -> method.name.equals("registerAssemblerStyleReloadListener"))
                 .findFirst()
                 .orElseThrow();
-        boolean addsListener = listener.instructions.stream()
+        boolean addsListener = StreamSupport.stream(listener.instructions.spliterator(), false)
                 .filter(instruction -> instruction instanceof MethodInsnNode call)
                 .map(instruction -> (MethodInsnNode) instruction)
                 .anyMatch(call -> call.owner.equals("net/neoforged/neoforge/event/AddReloadListenerEvent")

@@ -98,10 +98,6 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
     private final List<GenericStack> pendingFluidOutputs = new ArrayList<>();
     private boolean pendingFluidOutputsDirty;
 
-    /** The last pattern output we logged a refusal for, so a provider retrying every tick logs once. */
-    @Nullable
-    private AEItemKey refusedOutput;
-
     /**
      * Which half of the split recipe family this machine answers. Both read declared and inscriber-derived
      * recipes; {@code L1} stays the basic machine - one run per push (a batched pattern is refused whole) and
@@ -261,57 +257,30 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
     @Override
     public boolean pushPattern(IPatternDetails pattern, KeyCounter[] inputs, Direction direction) {
         if (level == null || level.isClientSide) return false;
-        if (!pendingFluidOutputs.isEmpty()) {
-            logRefusal(pattern, "本机还有待送入 AE 网络的流体产物，待网络恢复后会自动重试");
-            return false;
-        }
-        if (activeJob != null) {
-            logRefusal(pattern, "上一批还在加工中");
-            return false;
-        }
+        if (!pendingFluidOutputs.isEmpty() || activeJob != null) return false;
         ProcessorAssemblerRecipe recipe = matchRecipe(pattern);
-        if (recipe == null) {
-            logRefusal(pattern, "这台机器只跑处理器装配配方，普通分子装配样板请交给分子装配室");
-            return false;
-        }
+        if (recipe == null) return false;
         long runs = SimplifyAssemblerJob.requestedRuns(pattern, recipe);
-        String refusal = refusalReason(recipe, runs);
-        if (refusal != null) {
-            logRefusal(pattern, refusal);
-            return false;
-        }
-        if (!SimplifyAssemblerJob.consumeJobInputs(pattern, inputs, level)) {
-            logRefusal(pattern, "推送的原料不是这个样板的恰好一批（多了或少了都会让材料凭空消失）");
-            return false;
-        }
+        if (!canRun(recipe, runs)) return false;
+        if (!SimplifyAssemblerJob.consumeJobInputs(pattern, inputs, level)) return false;
         beginJob(pattern, recipe, runs);
         return true;
     }
 
     /**
-     * Why a matched push cannot run right now, or null when it can. The run ceiling splits by family: the L1
-     * machine is deliberately single-run (batching belongs to the EC9), and the EC9 reads the server config's
-     * per-cycle cap.
+     * Whether a matched push can run now. The run ceiling splits by family: the L1 machine is deliberately
+     * single-run (batching belongs to the EC9), and the EC9 reads the server config's per-cycle cap. A refused
+     * push is silent: eco's fastpath keeps offering the same batch at a smaller size on the next tick, so
+     * logging here only produced a stream of WARNs for jobs that were completing normally.
      */
-    @Nullable
-    private String refusalReason(ProcessorAssemblerRecipe recipe, long runs) {
-        if (runs <= 0) {
-            return "样板没有陈述一个整数份的产出";
-        }
+    private boolean canRun(ProcessorAssemblerRecipe recipe, long runs) {
+        if (runs <= 0) return false;
         int cap = family == Family.EC9
                 ? NeoECOPrototypeServerConfig.processorAssemblerMaxRunsPerCycle()
                 : 1;
-        if (runs > cap) {
-            return family == Family.EC9
-                    ? "样板一次要 " + runs + " 份，超过本机每周期上限 " + cap
-                            + " 份（服务端配置 processor_assembler_max_runs_per_cycle）"
-                    : "本机一次只能做一份（" + runs + " 份的批量样板请交给 L1-EC9 处理器装配室）";
-        }
-        if (recipe.hasItemOutput()
-                && NeoECOPrototypeServerConfig.isProcessorRecipeDisabled(recipe.result().getItem())) {
-            return "该产物的处理器配方已被服务端配置关闭";
-        }
-        return null;
+        if (runs > cap) return false;
+        return !(recipe.hasItemOutput()
+                && NeoECOPrototypeServerConfig.isProcessorRecipeDisabled(recipe.result().getItem()));
     }
 
     @Nullable
@@ -322,7 +291,6 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
     private void beginJob(IPatternDetails pattern, ProcessorAssemblerRecipe recipe, long runs) {
         activeJob = new SimplifyAssemblerJob(pattern, recipe, runs);
         progress = 0;
-        refusedOutput = null;
         fillPreview(recipe);
         int cards = upgrades.getInstalledUpgrades(appeng.core.definitions.AEItems.SPEED_CARD);
         animationSpeed = (byte) SPEED_RATE[Math.min(cards, SPEED_RATE.length - 1)];
@@ -339,43 +307,6 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
 
     private void clearPreview() {
         for (int slot = 0; slot < 9; slot++) previewInventory.setItemDirect(slot, ItemStack.EMPTY);
-    }
-
-    /**
-     * Refusing silently is what made this impossible to diagnose from a report: the crafting CPU had
-     * already accepted the job, so all the player sees is materials that never move. Logged once per
-     * machine per output, because a provider retries a refused pattern every tick.
-     */
-    private void logRefusal(IPatternDetails pattern, String reason) {
-        var outputs = pattern.getOutputs();
-        AEItemKey output = outputs.size() == 1 && outputs.get(0).what() instanceof AEItemKey key ? key : null;
-        if (output == null || output.equals(refusedOutput)) return;
-        refusedOutput = output;
-        var slots = new StringBuilder();
-        for (IPatternDetails.IInput slot : pattern.getInputs()) {
-            GenericStack[] possible = slot.getPossibleInputs();
-            slots.append('[').append(possible.length).append('x')
-                    .append(possible.length > 0 ? possible[0].amount() : 0).append('x')
-                    .append(slot.getMultiplier()).append(']');
-        }
-        NeoECOPrototype.LOGGER.warn("[stonecutting assembler] refused a pattern at {}: {}；output={} "
-                        + "patternClass={} slots={} askedBy={} (每槽 = 候选数 x 每候选数量 x 批量倍数)",
-                worldPosition, reason, outputs, pattern.getClass().getSimpleName(), slots, describeCallers());
-    }
-
-    /** The first few callers outside our own code, so a refusal says who pushed. */
-    private String describeCallers() {
-        var picked = new ArrayList<String>();
-        for (var frame : Thread.currentThread().getStackTrace()) {
-            String cls = frame.getClassName();
-            if (cls.startsWith("java.") || cls.startsWith("jdk.")
-                    || cls.startsWith("cn.dancingsnow.neoecoprototype.")) {
-                continue;
-            }
-            picked.add(cls.substring(cls.lastIndexOf('.') + 1) + "#" + frame.getMethodName());
-            if (picked.size() == 4) break;
-        }
-        return picked.isEmpty() ? "unknown" : String.join(" < ", picked);
     }
 
     // ---------------------------------------------------------------- outputs
