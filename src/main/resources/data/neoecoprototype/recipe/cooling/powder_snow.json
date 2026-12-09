@@ -5,7 +5,7 @@
     "amount": 100,
     "tag": "c:powder_snow"
   },
-  "max_overclock": 4,
+  "max_overclock": 6,
   "output": {
     "amount": 100,
     "id": "minecraft:water"

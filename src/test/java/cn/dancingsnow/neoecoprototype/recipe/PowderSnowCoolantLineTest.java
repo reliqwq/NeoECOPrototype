@@ -29,7 +29,12 @@ import org.junit.jupiter.api.Test;
  *
  * <p>Only the powder snow rung is tag-open. The ice cream rung stays a hard fluid id by reliqwq's ruling of
  * 2026-11-18 - "我们这个是特殊的冰淇淋" - so do not "unify" the two files: the dessert is one of ours and no
- * other pack's equivalent is meant to be able to drive a bath at rung 8.</p>
+ * other pack's equivalent is meant to be able to drive a bath.</p>
+ *
+ * <p>max_overclock is not a free number: eco 21.3.1's LargeWorkstationOverclock.forCoolingTier only maps
+ * 2/6/9 (to 8x/32x/64x) and returns null for anything else, which pauses the large workstation with
+ * COOLANT_TIER_LOW and never consumes the coolant. The ice cream rung shipped at 8 and silently did nothing
+ * until this was caught; the last test below nails every rung to the set upstream actually accepts.</p>
  */
 class PowderSnowCoolantLineTest {
     private static final Path OUR_COOLING = Path.of("src/main/resources/data/neoecoprototype/recipe/cooling");
@@ -56,8 +61,10 @@ class PowderSnowCoolantLineTest {
         // The output is not decoration - eco's getMaxDrainByOutput (ECOCraftingCoolingController, 21.2.17
         // L212-227) caps the drain by the controller's output hatch, refuses a hatch holding another fluid,
         // and stalls when that hatch is full.
-        assertEquals(4, rung.get("max_overclock").getAsInt(),
-                RUNG + " is the ×4 rung: 6000 coolant buys endurance, not parallelism");
+        // The rung moved 4 -> 6 on 2026-12-09: eco 21.3.1's forCoolingTier only maps 2/6/9, and 4 paused
+        // the large workstation with COOLANT_TIER_LOW instead of draining the snow.
+        assertEquals(6, rung.get("max_overclock").getAsInt(),
+                RUNG + " is the ×32 rung: 6000 coolant buys endurance, and 6 is the lowest rung upstream maps");
         var output = rung.getAsJsonObject("output");
         assertTrue(output.has("id"), RUNG + " has no fluid output at all, so the snow is destroyed rather"
                 + " than melted - and the controller would need no output hatch, which is the other half of"
@@ -100,7 +107,7 @@ class PowderSnowCoolantLineTest {
         assertTrue(ourOverclock <= above.get("max_overclock").getAsInt(),
                 "our rung overclocks " + ourOverclock + " while the rung above it only reaches "
                         + above.get("max_overclock").getAsInt() + ". Ladder: " + String.join(" | ", table));
-        assertEquals(6000, ourCoolant, RUNG + " moved off the tuned 6000-coolant, ×4 rung - if the"
+        assertEquals(6000, ourCoolant, RUNG + " moved off the tuned 6000-coolant, ×32 rung - if the"
                 + " ladder was retuned, fix this line and the release notes");
     }
 
@@ -177,6 +184,27 @@ class PowderSnowCoolantLineTest {
         }
         assertTrue(!named.isEmpty(), "no fluid tag json under src/main/resources/data at all - this rule"
                 + " matched nothing, so re-check where 1.21 puts fluid tags before trusting a green here");
+    }
+
+    /**
+     * A coolant rung that upstream's forCoolingTier does not recognise is worse than no rung: the large
+     * workstation marks it, then pauses on COOLANT_TIER_LOW and never drains a drop. Read the legal set
+     * off the recipes eco itself ships instead of hard-coding 2/6/9 here, so an upstream retune turns this
+     * red and forces us to re-check our two rungs rather than shipping a silent no-op again.
+     */
+    @Test
+    void everyCoolingRungIsOneUpstreamActuallyAccepts() throws IOException {
+        var legal = new TreeSet<Integer>();
+        for (var foreign : listForeignCoolingRungs()) {
+            legal.add(foreign.get("max_overclock").getAsInt());
+        }
+        assertTrue(!legal.isEmpty(), "eco jar carries cooling recipes but none declared a rung");
+        for (Path path : listOurs()) {
+            int rung = read(path).get("max_overclock").getAsInt();
+            assertTrue(legal.contains(rung), path.getFileName() + " uses rung " + rung
+                    + ", which upstream's forCoolingTier does not map - the large workstation will pause"
+                    + " with COOLANT_TIER_LOW and never consume this coolant. Legal rungs: " + legal);
+        }
     }
 
     private static List<Path> listOurs() throws IOException {

@@ -28,6 +28,7 @@
 - [闪电自产矩阵](internals/lightning-self-supply-matrix.md) — ae2lt 两档闪电按 30 秒补 30，额度持久化与可选依赖隔离。
 - [装配室拒收日志](internals/assembler-refusal-log.md) — eco 21.3.1 的批处理推料为什么让拒收日志刷屏、删它的理由，以及按 tick 路径加日志的判据。
 - [eco 合成执行链](internals/eco-crafting-execution.md) — 21.3.1 的批量探测状态机、64↔32 震荡的成因、普通 ICraftingMachine 的布尔反馈缺口，以及吞吐数字怎么读。
+- [冷却液超频档的合法性](internals/cooling-rung-legality.md) — eco 只映射 2/6/9，冰淇淋 8、细雪 4 为什么让大集成标记成功却不消耗，以及钉住档位集合的守卫。
 
 ## 项目编年史（内部）
 

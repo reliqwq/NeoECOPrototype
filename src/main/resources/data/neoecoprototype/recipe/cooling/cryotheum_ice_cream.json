@@ -5,6 +5,6 @@
     "amount": 100,
     "fluid": "neoecoprototype:cryotheum_ice_cream"
   },
-  "max_overclock": 8,
+  "max_overclock": 9,
   "output": {}
 }
