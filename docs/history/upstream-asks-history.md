@@ -20,7 +20,7 @@
 
 | Issue / 请求 | 求什么 | 状态 | 交付形状 | 我们的接入情况 |
 |---|---|---|---|---|
-| 私聊（非 issue，12-09） | 自定义 ICraftingMachine 的批量容量反馈口 | 待用户私发 eco 作者 | 未交付；稿在 `上游请求稿/ECO_MACHINE_BATCH_CAPACITY_API.md` | 不上游的改动则维持多机轮转扩容，机器上限保持 64；判据见 `docs/internals/eco-crafting-execution.md` |
+| issue 待发（12-09） | 自定义 ICraftingMachine 的批量容量反馈口 | 待用户发 GitHub issue | 未交付；稿在 `上游请求稿/ECO_MACHINE_BATCH_CAPACITY_API.md` | 不上游的改动则维持多机轮转扩容，机器上限保持 64；判据见 `docs/internals/eco-crafting-execution.md` |
 | #21 | 冻结多方块外观的原生 API | CLOSED 12-05（自己关单，零交付） | 21.3.1-beta4 的 NEBlockEntity 仍是原样子：`updateState` / `updateCluster` / `setFormed` / `updateMultiBlock` 都不读 `isBuildInProgress()`，也没有 `shouldRefreshAppearance()`。三方案一条没落。 | 保留 3 只 Mixin（MigrationHostTick / MigrationHostState / MigrationPartAppearance），7 个注入方法、14 处实际注入点。上游补齐后按类头撤销条件整组删。 |
 | #165 | 工作站 colormap 输出 namespace | CLOSED 11-19 | 21.2.19 接受 namespace:path palette key | WorkstationPaletteSource 委托上游 source；删本地副本，保留静态 alias。 |
 | #156 | 元件工作台宿主 API | CLOSED 11-10 | 提供 IECOConfigurableCellHost 等，21.2.16 首装 | 两条 implements + 面板第五个动作 + 守卫。 |
