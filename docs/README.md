@@ -27,6 +27,7 @@
 - [全物品创造元件](internals/all-items-creative-cell.md) — 一份清单跨物品/流体/音乐三种 key 类型，命名空间口径与多类型 cell 的两个声明点。
 - [闪电自产矩阵](internals/lightning-self-supply-matrix.md) — ae2lt 两档闪电按 30 秒补 30，额度持久化与可选依赖隔离。
 - [装配室拒收日志](internals/assembler-refusal-log.md) — eco 21.3.1 的批处理推料为什么让拒收日志刷屏、删它的理由，以及按 tick 路径加日志的判据。
+- [eco 合成执行链](internals/eco-crafting-execution.md) — 21.3.1 的批量探测状态机、64↔32 震荡的成因、普通 ICraftingMachine 的布尔反馈缺口，以及吞吐数字怎么读。
 
 ## 项目编年史（内部）
 
