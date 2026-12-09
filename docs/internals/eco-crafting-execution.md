@@ -83,12 +83,17 @@ return Admission.accepted(fully ? craftCount : 0, fully, ...);
 
 **震荡的本质**：eco 的探测器需要一个"我能接收多少"的连续反馈，而标准 `ICraftingMachine` 只给布尔反馈；eco 只能靠翻倍试探 + 容量回退去逼近，逼近过程天然在"上次成功的量"和"翻倍失败的量"之间摆动。
 
-eco 提供了解决这个反馈缺口的公开接口，但我们没实现：
+eco 提供了解决这个反馈缺口的公开接口，但我专门查了它的注册链，**对我们的独立装配室走不通**，别再往这条路上花时间：
 
-- `ECOParallelCraftingProvider.eco$getAvailableParallelSlots()`（抽象）和 `eco$pushPatternBatch(pattern, inputs, copies, uuid)`（默认返回 false）。实现它，机器就能一次报告可收的并行份数。
-- `ECOBatchCapacityProvider` 是另一个口，但全 jar 无人实现、无人查询，是预留空接口。
+- `ECOParallelCraftingProvider` 的两个方法（`eco$getAvailableParallelSlots()` 抽象、`eco$pushPatternBatch(pattern, inputs, copies, uuid)` 默认 false）是 **provider 侧**接口。注册入口 `ECOParallelCraftingProviders.register(Class<? extends ICraftingProvider>, Adapter)` 第一个参数点名 `ICraftingProvider`——是样板供应器，不是我们实现 `ICraftingMachine` 的装配室。
+- 全 jar 没有任何一处调 `register`——eco 自己也不用这个注册口，它是留给 addon 的空 API。eco 自家走并行是靠 provider 类直接 `implements`：`LargeWorkstationPatternProvider extends PatternProviderLogic implements ECOParallelCraftingProvider`。`find(provider)` 第一行 `instanceof ECOParallelCraftingProvider` 就认出来了，注册表只是给"不 implements 的第三方 provider"补适配。
+- eco 的并行是 **provider + machine 一体**：`eco$getAvailableParallelSlots()` 问 controller `ECOLargeIntegratedWorkingStationBlockEntity.getMaxBatchParallelism()`，`eco$pushPatternBatch()` 直接调 controller 的 `acceptPatternBatch(pattern, inputs, copies, uuid)`。容量声明和收料是同一个 BE 的两个面。
+- 我们是分离的：样板供应器是 AE2 原生 `PatternProviderLogic`（或 advanced_ae），装配室是另一块方块上的独立 `ICraftingMachine`。要让并行路径生效，得把 AE2 原生 provider 适配成并行 provider，再让 adapter 从 provider 反向找到后面的装配室、报告它的剩余容量、并在 `eco$pushPatternBatch` 里绕开标准 `pushPattern` 自己收料和扣账。`find()` 认的是 provider，我们那块 machine BE 根本进不了这条链。
+- 就算硬做，还有三重风险：改动落在第三方 provider 上（不是我们的类）；绕过 `pushPattern` 后 AE2 的 `ListCraftingInventory` 扣料与 eco 的 energy reservation 要对平；同一装配室两个收料入口并存，绕开与标准路径会抢 `activeJob`。这条不是"改自己类"能收口的。
+- `ECOBatchCapacityProvider` 真实身份是 `ECOFastPathDispatchProvider` 的默认桥（`eco$prepareFastPath` 转发 `eco$prepareBatch`），`eco$prepareBatch` 默认返回 null，全 jar 无实现、无查询，预留空接口。
+- `ECOExternalProviderBlocking.isEnabled` 按 provider 类型硬编码（`PatternProviderLogic` / advanced_ae / eco 大工作站），没有注册口，改不了。
 
-`ECOExternalProviderBlocking.isEnabled` 按 provider 类型硬编码（`PatternProviderLogic` / advanced_ae / eco 大工作站），没有注册口，改不了。
+所以精确说法是：公开 API 里**有**容量反馈接口，但它长在 provider 侧、为 eco 自家 provider+machine 一体机设计。我们是 machine-only 的分离架构，接不进去；上一轮"实现它就行"的说法对独立装配室不成立。
 
 ## 吞吐数字怎么读
 
