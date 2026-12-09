@@ -494,6 +494,15 @@ public final class MigrationManager {
             if (level.getBlockEntity(pos) instanceof ECOComputationDriveBlockEntity drive) {
                 if (matchTier != null) {
                     drive.setTier(matchTier);
+                } else if (drive.getTier() == null) {
+                    // The renderer only draws the connected cable when the drive has a tier. An eco
+                    // drive that replaced our L1 BE starts null, and updateState is frozen by the
+                    // replacement session, so the upper rung would sit with a grey cable until the
+                    // wave front finally reaches it. Seed the old L1 tier as a placeholder: the
+                    // cable stays lit, and matchTierUpTo still swaps in the real tier as the wave
+                    // reaches each cell. L1 is never a target rung, so the "no jump on click" guard
+                    // in the wave test still holds.
+                    drive.setTier(cn.dancingsnow.neoecoprototype.api.SimplifyTier.L1);
                 }
                 drive.setLowerDrive(!(level.getBlockState(pos.below()).getBlock()
                         instanceof cn.dancingsnow.neoecoae.blocks.computation.ECOComputationTransmitter
