@@ -116,9 +116,21 @@ eco 提供了解决这个反馈缺口的公开接口，但我专门查了它的�
 
 **复核方法**：监测器切 TICK 模式看瞬时跳变（峰值 = 单批真实产出，能看到 8/16/32/64 的跳变），或数固定时间内的网络增量。要拿确定结论必须有这两个之一的现场数据，当前的 SECOND 读数只够定性。
 
+## 真要提吞吐：多机轮转，不是调单台
+
+单台机器的 8/16/32/64 震荡消除不了，但 eco 的调度层本来就是按"多 provider 轮转"设计的，`ECOProviderCursor` 给每个 pattern 维护一份 provider 列表 + `next` 游标：
+
+- `availableProviders` 从 `next` 开始环形遍历（`index = (start + checked) % size`），用 `isBusy()` 跳过忙的 provider，找到可用的就 dispatch；
+- `advanceAfter(pattern, provider)` 成功后把游标推到 `next = (index + 1) % size`；
+- 游标按 pattern 分键，revision/tick 变了才重建列表。
+
+所以同一配方多放几台**样板供应器 + 各自的装配室**，eco 会轮着推，每台机器各自跑自己的 64 份档，吞吐近似按台数叠加。这是不改任何代码、不碰 eco 源码、不破坏独立装配室架构的扩容方式。前提是每台供应器带自己的机器，别让多台供应器指向同一台机器（那会抢 `activeJob`）。
+
+其它两个公开口查过，都不解决批量问题：`ECOExternalCrafting.register(Adapter)` 是给外部 CPU 接管的（ ownsDispatch/accepts/submit/bigOrder，和我们没注册的 `ECOExternalCpuSupport` 一族），`ECOCraftingDispatchPolicyRegistry.register` 只有 `mayTick` / `isProviderAvailable` 两个开关，都控制不了批量大小。
+
 ## 结论与边界
 
 - 装配室上限保持 64，不动。超过上限整批拒收、退回网络是设计行为，随后走逐次推料照常完成。
 - 批量在 8/16/32/64 之间震荡是 eco 探测器与标准 `ICraftingMachine` 布尔反馈之间的固有磨合，不是 bug，也不值得为它 Mixin `ECOProcessingPatternDispatcher`（踩"不改 eco 源码、只走公开 API"的边界）。
-- 真要消除震荡、提高批量吞吐，唯一在公开 API 内的路是实现 `ECOParallelCraftingProvider`，让机器报告并行份数。这是另一档改动，需要评估 AE2 `ICraftingMachine` 与 eco 并行接口在同一 BE 上的共存，本次未做。
+- 提高吞吐的正解是**多机轮转**（见上节），不是让单台吃更大批量。单台 64 份档已经是最快的稳定档。
 - 能量侧排除：`usageMultiplier=2.0` 与 `PowerMultiplier.CONFIG` 不是一回事，创造能源元件下抽电不构成瓶颈。
