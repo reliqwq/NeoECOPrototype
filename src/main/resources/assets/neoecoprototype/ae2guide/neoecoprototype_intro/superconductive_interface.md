@@ -23,6 +23,8 @@ The higher tier of the two interfaces: the same doubled layout as the [L1 Powere
 
 The rate is server-configurable (`superconductive_generation_rate`) with no upper bound; negative values are treated as 0. It idles at **0 AE/t**, and 6,000 AE/t is usually higher than every other passive generator in the network, so one of these takes over its passive generation.
 
+The block also pushes **4.8k FE** every tick into adjacent energy receivers - about 26x the L1 interface's 180 FE/t, matching the spread of the two AE rates. That FE is a free source on top of the AE generation, server-configurable via `superconductive_fe_generation_rate` with no upper bound; negative values turn it off. It follows the same rules as the [powered interface](powered_interface.md): split evenly across the receiving faces, full receivers skipped, no FE receive face exposed, and only the block form pays out (the cable part does not).
+
 The block is assembled in eco's <ItemLink id="neoecoae:integrated_working_station" /> from 1 Cryotheum Crystal, 4 [L1 Powered ME Interfaces](powered_interface.md), 9 Energized Superconductive Ingots and 4 Superconducting Processors, for 10,000 FE.
 
 <RecipeFor id="neoecoprototype:superconductive_interface" />

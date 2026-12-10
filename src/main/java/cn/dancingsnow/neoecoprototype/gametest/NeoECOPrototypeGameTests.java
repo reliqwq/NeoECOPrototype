@@ -52,6 +52,7 @@ import cn.dancingsnow.neoecoprototype.block.computation.SimplifyComputationSyste
 import cn.dancingsnow.neoecoprototype.block.crafting.SimplifyCraftingSystemBlock;
 import cn.dancingsnow.neoecoprototype.block.music.MusicJukeboxBlock;
 import cn.dancingsnow.neoecoprototype.block.storage.SimplifyStorageControllerBlock;
+import cn.dancingsnow.neoecoprototype.blockentity.crafting.InterfaceFeOutput;
 import cn.dancingsnow.neoecoprototype.blockentity.crafting.SimplifyPoweredMEInterfaceBlockEntity;
 import cn.dancingsnow.neoecoprototype.blockentity.crafting.SimplifySuperconductiveInterfaceBlockEntity;
 import cn.dancingsnow.neoecoprototype.blockentity.dissociation.MeteoriteDissociatorBlockEntity;
@@ -12562,6 +12563,119 @@ public final class NeoECOPrototypeGameTests {
         } finally {
             rate.set(shipped);
             weakRate.set(shippedWeak);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Both interfaces are free FE sources on top of their AE generation: they pay out in one sweep every
+     * {@link InterfaceFeOutput#FE_SWEEP_TICKS} ticks, pushing that many ticks' worth at once so the per-second
+     * rate is unchanged while six capability lookups are skipped on most ticks. This drives the payout
+     * directly so it does not depend on where the world clock sits, and checks the FE lands in a neighbour,
+     * the rate follows the config live, a negative rate does not drain the receiver, and the source exposes
+     * no FE receive face (or two of them would feed each other).
+     */
+    @GameTest(template = "empty", templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void poweredInterfacePushesConfiguredFeToNeighbours(GameTestHelper helper) {
+        checkInterfaceFePayout(helper, ModRegistration.SIMPLIFY_POWERED_ME_INTERFACE_BLOCK.get(),
+                NeoECOPrototypeServerConfig.POWERED_INTERFACE_FE_GENERATION_RATE,
+                NeoECOPrototypeServerConfig.POWERED_INTERFACE_FE_GENERATION_RATE_DEFAULT,
+                NeoECOPrototypeServerConfig::poweredInterfaceFePerTick);
+    }
+
+    /** The higher tier runs the same payout path, only at a different rate and from a different key. */
+    @GameTest(template = "empty", templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void superconductiveInterfacePushesConfiguredFeToNeighbours(GameTestHelper helper) {
+        checkInterfaceFePayout(helper, ModRegistration.SUPERCONDUCTIVE_INTERFACE_BLOCK.get(),
+                NeoECOPrototypeServerConfig.SUPERCONDUCTIVE_FE_GENERATION_RATE,
+                NeoECOPrototypeServerConfig.SUPERCONDUCTIVE_FE_GENERATION_RATE_DEFAULT,
+                NeoECOPrototypeServerConfig::superconductiveInterfaceFePerTick);
+    }
+
+    /** Shared body for the two FE-payout tests; the block, config key, shipped rate and getter differ. */
+    private static void checkInterfaceFePayout(GameTestHelper helper,
+            net.minecraft.world.level.block.Block sourceBlock,
+            net.neoforged.neoforge.common.ModConfigSpec.IntValue feKey,
+            int shipped, java.util.function.IntSupplier rateGetter) {
+        var sourcePos = new BlockPos(0, 1, 0);
+        var sinkPos = new BlockPos(1, 1, 0);
+        helper.setBlock(sourcePos, sourceBlock);
+        helper.setBlock(sinkPos, ModRegistration.METEORITE_DISSOCIATOR_BLOCK.get());
+        var level = helper.getLevel();
+        var source = helper.absolutePos(sourcePos);
+        var sink = helper.absolutePos(sinkPos);
+        if (!(level.getBlockEntity(sink) instanceof MeteoriteDissociatorBlockEntity machine)) {
+            helper.fail("the FE sink placed without its block entity");
+            return;
+        }
+        int sweep = InterfaceFeOutput.FE_SWEEP_TICKS;
+        for (int tick = 0; tick < sweep * 2; tick++) {
+            if (InterfaceFeOutput.feSweepDue(tick) != (tick % sweep == 0)) {
+                helper.fail("the sweep clock is off at tick " + tick);
+                return;
+            }
+        }
+        try {
+            int before = machine.getEnergyStorage().getEnergyStored();
+            // One sweep at the shipped default must deliver that many ticks' worth into the single receiver.
+            feKey.set(shipped);
+            int budget = rateGetter.getAsInt() * sweep;
+            int delivered = InterfaceFeOutput.pushFe(level, source, budget);
+            int afterDefault = machine.getEnergyStorage().getEnergyStored();
+            if (delivered != shipped * sweep || afterDefault - before != shipped * sweep) {
+                helper.fail("one " + sweep + "-tick sweep at " + shipped + " FE/t delivered " + delivered
+                        + " (receiver gained " + (afterDefault - before) + ") instead of " + shipped * sweep);
+                return;
+            }
+            // A live config edit must be seen on the very next sweep, not cached at placement.
+            feKey.set(1000);
+            budget = rateGetter.getAsInt() * sweep;
+            delivered = InterfaceFeOutput.pushFe(level, source, budget);
+            int afterEdit = machine.getEnergyStorage().getEnergyStored();
+            if (delivered != 1000 * sweep || afterEdit - afterDefault != 1000 * sweep) {
+                helper.fail("a config edit to 1000 FE/t delivered " + delivered
+                        + " (receiver gained " + (afterEdit - afterDefault) + ")");
+                return;
+            }
+            // A negative rate must be floored to zero, never pull FE back out of the receiver.
+            feKey.set(-100);
+            budget = rateGetter.getAsInt() * sweep;
+            delivered = InterfaceFeOutput.pushFe(level, source, budget);
+            int afterNegative = machine.getEnergyStorage().getEnergyStored();
+            if (budget != 0 || delivered != 0 || afterNegative != afterEdit) {
+                helper.fail("a negative FE rate changed the receiver by " + (afterNegative - afterEdit));
+                return;
+            }
+            // The source itself must not answer an FE capability query, or two adjacent ones would loop.
+            var receiveFace = level.getCapability(
+                    net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, source, null);
+            if (receiveFace != null && receiveFace.canReceive()) {
+                helper.fail("the interface exposes an FE receive face and could feed a sibling");
+                return;
+            }
+            // A full receiver must be filtered out before receiveEnergy - the repeated push against a
+            // full buffer is what made a certain other energy mod lag. Fill it, then prove no work is done.
+            var sinkBuffer = machine.getEnergyStorage();
+            int fill = 0;
+            while (sinkBuffer.getEnergyStored() < sinkBuffer.getMaxEnergyStored() && fill < 100) {
+                sinkBuffer.receiveEnergy(Integer.MAX_VALUE, false);
+                fill++;
+            }
+            if (sinkBuffer.getEnergyStored() < sinkBuffer.getMaxEnergyStored()) {
+                helper.fail("could not fill the sink buffer in " + fill + " tries, so the full-face guard"
+                        + " cannot be tested");
+                return;
+            }
+            feKey.set(shipped);
+            int fullBudget = rateGetter.getAsInt() * sweep;
+            delivered = InterfaceFeOutput.pushFe(level, source, fullBudget);
+            if (delivered != 0 || sinkBuffer.getEnergyStored() != sinkBuffer.getMaxEnergyStored()) {
+                helper.fail("a full receiver took " + delivered + " FE - it was not filtered out before"
+                        + " receiveEnergy");
+                return;
+            }
+        } finally {
+            feKey.set(shipped);
         }
         helper.succeed();
     }

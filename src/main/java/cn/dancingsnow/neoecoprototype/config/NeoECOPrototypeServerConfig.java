@@ -205,6 +205,22 @@ public final class NeoECOPrototypeServerConfig {
     public static final double POWERED_INTERFACE_GENERATION_RATE_DEFAULT = 200.0D;
     /** Live passive rate of the lower-tier interface, read the same way as the superconductive one. */
     public static final ModConfigSpec.DoubleValue POWERED_INTERFACE_GENERATION_RATE;
+    /**
+     * Shipped FE the L1 powered interface pushes into adjacent energy receivers each tick. Kept low on
+     * purpose: this is a free source on top of the AE generation, so the default buys an early machine
+     * without replacing real FE infrastructure. A pack can raise it without a ceiling.
+     */
+    public static final int POWERED_INTERFACE_FE_GENERATION_RATE_DEFAULT = 180;
+    /** Live FE rate, floored at zero and read on every sweep so a pack edit takes effect at once. */
+    public static final ModConfigSpec.IntValue POWERED_INTERFACE_FE_GENERATION_RATE;
+    /**
+     * Shipped FE the energized superconductive interface pushes into adjacent receivers each tick. This is
+     * the higher tier, so it pays out roughly twenty-six times the L1 interface - the same spread as the two
+     * AE rates. Still a free source on top of the AE generation; a pack can raise it without a ceiling.
+     */
+    public static final int SUPERCONDUCTIVE_FE_GENERATION_RATE_DEFAULT = 4800;
+    /** Live FE rate of the higher tier, floored at zero and read on every sweep. */
+    public static final ModConfigSpec.IntValue SUPERCONDUCTIVE_FE_GENERATION_RATE;
 
     /** Shipped direct-hurt chance of the charged lattice's discharge, in tenths (8 = 80%, 10 = always). */
     public static final int DISCHARGE_INJURY_CHANCE_DEFAULT = 8;
@@ -252,6 +268,24 @@ public final class NeoECOPrototypeServerConfig {
                         "AE2 每个网格只保留速率最高的一台被动发电机；调超过超导接口会颠倒两台的生效顺序。")
                 .defineInRange("powered_interface_generation_rate", POWERED_INTERFACE_GENERATION_RATE_DEFAULT,
                         -Double.MAX_VALUE, Double.MAX_VALUE);
+        POWERED_INTERFACE_FE_GENERATION_RATE = builder
+                .comment("FE the L1 powered interface pushes into adjacent energy receivers each tick. This",
+                        "is a free source on top of the AE generation; the shipped 180 FE/t is deliberately",
+                        "modest. No upper bound; negative values are floored to 0 (off). The interface does",
+                        "not expose a receive side, so two of them cannot feed each other.",
+                        "L1 供能接口每 tick 推给相邻能量接收方的 FE。这是 AE 发电之外的免费输出，默认 180 FE/t 刻意压低。",
+                        "无上限，负数按 0 处理（关闭）。接口不暴露接收面，两台相邻也不会互推放大。")
+                .defineInRange("powered_interface_fe_generation_rate", POWERED_INTERFACE_FE_GENERATION_RATE_DEFAULT,
+                        Integer.MIN_VALUE, Integer.MAX_VALUE);
+        SUPERCONDUCTIVE_FE_GENERATION_RATE = builder
+                .comment("FE the energized superconductive interface pushes into adjacent receivers each tick.",
+                        "The higher tier pays out about 26x the L1 interface, matching the spread of the two",
+                        "AE rates. Still a free source on top of the AE generation. No upper bound; negative",
+                        "values are floored to 0 (off). Neither interface exposes a receive side.",
+                        "盈能超导接口每 tick 推给相邻能量接收方的 FE。高档位约为 L1 的 26 倍，与两档 AE 发电量的差距一致。",
+                        "同样是 AE 发电之外的免费输出。无上限，负数按 0 处理（关闭）。两种接口都不暴露接收面。")
+                .defineInRange("superconductive_fe_generation_rate", SUPERCONDUCTIVE_FE_GENERATION_RATE_DEFAULT,
+                        Integer.MIN_VALUE, Integer.MAX_VALUE);
         builder.push("l1_storage");
         L1_ADDITIONAL_STORAGE_CELLS = builder
                 .comment("Additional eco storage-cell IDs an L1 drive may mount regardless of tier.",
@@ -496,6 +530,16 @@ public final class NeoECOPrototypeServerConfig {
     /** The plushie's rate, floored at zero and read on every sweep so a pack edit takes effect at once. */
     public static double fumoChargeAePerTick() {
         return Math.max(0.0D, current(FUMO_CHARGE_AE_PER_TICK));
+    }
+
+    /** The L1 interface's FE payout, floored at zero and read on every sweep so a pack edit takes effect at once. */
+    public static int poweredInterfaceFePerTick() {
+        return Math.max(0, current(POWERED_INTERFACE_FE_GENERATION_RATE));
+    }
+
+    /** The higher tier's FE payout, floored at zero and read on every sweep the same way. */
+    public static int superconductiveInterfaceFePerTick() {
+        return Math.max(0, current(SUPERCONDUCTIVE_FE_GENERATION_RATE));
     }
 
     /** Tower height cap, floored at the minimum formable tower (base + one section). */

@@ -23,6 +23,8 @@ item_ids:
 
 通电且有频道时它输出 **200 AE/t**（可在服务端配置 `powered_interface_generation_rate`，无上限；负数按 0 处理）。AE2 每个网格只保留输出功率最高的那台被动发电源，所以最多生效一个。
 
+方块版还会在每个 tick 把 **180 FE** 推给相邻的可接收机器（如解离器、Mekanism 机器）。这是 AE 发电之外的免费输出，不需要频道或通电，服务端配置 `powered_interface_fe_generation_rate` 可调、无上限，负数按 0 关闭。预算在相邻各面之间均分，满电的机器会被跳过；接口自身不暴露 FE 接收面，所以两台相邻不会互相刷 FE。线缆版（part）没有这个 FE 输出，只有方块版有。更高档的[盈能超导接口](superconductive_interface.md)给 4.8k FE/t。
+
 方块版在 [L1 处理器装配室](processor_assembler.md) 组装。四台它合成一台[盈能超导接口](superconductive_interface.md)。
 
 <RecipeFor id="neoecoprototype:simplify_powered_me_interface" />

@@ -23,6 +23,7 @@ item_ids:
 | <ItemLink id="neoecoprototype:energized_energy_cell_16g" /> | 16,000,000,000 | 8 只 ECO - LT9 高密度能量元件 + 32 个盈能超导块 + 64 个绿晶晶格 |
 | <ItemLink id="neoecoprototype:energized_energy_cell_512g" /> | 256,000,000,000 | 8 只 16G + 1 个盈能超导块 |
 
-两台都在 eco 的 <ItemLink id="neoecoae:integrated_working_station" /> 里做，各耗能 100,000 FE。
+两台都在 eco 的 <ItemLink id="neoecoae:integrated_working_station" /> 里合成，各耗能 100,000 FE。
 
 第二只的物品 id 仍写作 `energized_energy_cell_512g`，而它的容量是 256G。
+(在大型集成工作站最耗电的版本它是512g)

@@ -53,9 +53,9 @@ item_ids:
 
 ## 同一族的另一台：陨石粉矩阵
 
-<ItemLink id="neoecoprototype:simplify_sky_stone_dust_cell" /> 是同一套引擎的第二台，产出的是 AE2 自己的陨石粉（`ae2:sky_dust`）：默认也是**每 30 秒产出 120 个**，同样什么都不吃，库存按世界时间自己长。
+<ItemLink id="neoecoprototype:simplify_sky_stone_dust_cell" /> 是同一套引擎的第二台，产出的是 AE2 自己的陨石粉（`ae2:sky_dust`）：默认也是**每 30 秒产出 120 个**，库存按世界时间自己长。
 
-速度在服务端配置的 `sky_stone_dust_cell` 段里调，两个键与奇点那段同名、同默认值（`ticks_per_batch` 默认 600 tick，最短 60 tick；`amount_per_batch` 默认 120），但**两段互不影响**：改奇点的速度不会动到这只。
+速度在服务端配置的 `sky_stone_dust_cell` 段里调，两个键与奇点那段同名、同默认值（`ticks_per_batch` 默认 600 tick，最短 60 tick；`amount_per_batch` 默认 120），但**两段互不影响**。
 
 ## 同一族的第三台：魔源矩阵
 

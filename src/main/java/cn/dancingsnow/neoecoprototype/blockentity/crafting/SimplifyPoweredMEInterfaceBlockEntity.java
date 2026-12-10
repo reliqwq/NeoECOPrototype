@@ -8,6 +8,7 @@ import appeng.menu.locator.MenuHostLocator;
 import cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig;
 import cn.dancingsnow.neoecoprototype.registration.ModRegistration;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -68,6 +69,14 @@ public class SimplifyPoweredMEInterfaceBlockEntity extends InterfaceBlockEntity
     @Override
     public boolean isSuppressed() {
         return suppressed;
+    }
+
+    /**
+     * FE payout, shared with the superconductive interface. Only the rate differs; the sweep, the
+     * full-receiver filter and the two-interface cross-feed guard all live in {@link InterfaceFeOutput}.
+     */
+    public static void serverTick(Level level, BlockPos pos, BlockState state) {
+        InterfaceFeOutput.serverTick(level, pos, NeoECOPrototypeServerConfig.poweredInterfaceFePerTick());
     }
 }
 

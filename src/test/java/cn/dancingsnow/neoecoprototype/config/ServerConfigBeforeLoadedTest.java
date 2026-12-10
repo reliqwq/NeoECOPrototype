@@ -126,6 +126,29 @@ class ServerConfigBeforeLoadedTest {
     }
 
     /**
+     * Both interfaces' FE payouts ship at their tier's number and floor at zero when a pack turns them
+     * negative. They are free sources on top of the AE generation, so the defaults are price signals, not
+     * measurements; the getters, not the specs, apply the floor and answer the shipped default before load.
+     */
+    @Test
+    void theInterfaceFePayoutsShipAtTheirTierNumbers() {
+        assertEquals(180, NeoECOPrototypeServerConfig.POWERED_INTERFACE_FE_GENERATION_RATE_DEFAULT,
+                "the L1 FE payout ships at 180 - a top-up, not a replacement for real FE infrastructure");
+        assertEquals(NeoECOPrototypeServerConfig.POWERED_INTERFACE_FE_GENERATION_RATE_DEFAULT,
+                NeoECOPrototypeServerConfig.POWERED_INTERFACE_FE_GENERATION_RATE.getDefault(),
+                "the L1 key's own default has to match the constant the jar ships with");
+        assertEquals(180, NeoECOPrototypeServerConfig.poweredInterfaceFePerTick(),
+                "an unloaded config reads the shipped L1 default, never throws");
+        assertEquals(4800, NeoECOPrototypeServerConfig.SUPERCONDUCTIVE_FE_GENERATION_RATE_DEFAULT,
+                "the higher tier ships at 4.8k FE/t");
+        assertEquals(NeoECOPrototypeServerConfig.SUPERCONDUCTIVE_FE_GENERATION_RATE_DEFAULT,
+                NeoECOPrototypeServerConfig.SUPERCONDUCTIVE_FE_GENERATION_RATE.getDefault(),
+                "the higher-tier key's own default has to match the constant the jar ships with");
+        assertEquals(4800, NeoECOPrototypeServerConfig.superconductiveInterfaceFePerTick(),
+                "an unloaded config reads the shipped higher-tier default, never throws");
+    }
+
+    /**
      * The bind range a player gets with no booster installed is the number the guide and the config comment
      * both name, and the four rungs above it are that number doubled three times and then lifted. The ladder
      * is arithmetic on this default, so the default and the arithmetic are pinned together - and so is the

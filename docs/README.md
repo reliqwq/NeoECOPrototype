@@ -29,6 +29,7 @@
 - [装配室拒收日志](internals/assembler-refusal-log.md) — eco 21.3.1 的批处理推料为什么让拒收日志刷屏、删它的理由，以及按 tick 路径加日志的判据。
 - [eco 合成执行链](internals/eco-crafting-execution.md) — 21.3.1 的批量探测状态机、64↔32 震荡的成因、普通 ICraftingMachine 的布尔反馈缺口，以及吞吐数字怎么读。
 - [冷却液超频档的合法性](internals/cooling-rung-legality.md) — eco 只映射 2/6/9，冰淇淋 8、细雪 4 为什么让大集成标记成功却不消耗，以及钉住档位集合的守卫。
+- [两种接口的 FE 输出](internals/powered-interface-fe-output.md) — 白产 180/4.8k FE/t 的定位、只推不收防两台互刷、只方块版有、预算怎么均分。
 
 ## 项目编年史（内部）
 

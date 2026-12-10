@@ -2514,8 +2514,10 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
                 MUSIC_RECORDER_BE.get(), null,
                 cn.dancingsnow.neoecoprototype.blockentity.music.MusicRecorderBlockEntity::serverTick);
         asEntityBlock(SIMPLIFY_PATTERN_PROVIDER_BLOCK).setBlockEntity(SimplifyPatternProviderBlockEntity.class, SIMPLIFY_PATTERN_PROVIDER_BE.get(), null, null);
-         asEntityBlock(SIMPLIFY_POWERED_ME_INTERFACE_BLOCK).setBlockEntity(SimplifyPoweredMEInterfaceBlockEntity.class, SIMPLIFY_POWERED_ME_INTERFACE_BE.get(), null, null);
-         asEntityBlock(SUPERCONDUCTIVE_INTERFACE_BLOCK).setBlockEntity(SimplifySuperconductiveInterfaceBlockEntity.class, SUPERCONDUCTIVE_INTERFACE_BE.get(), null, null);
+         asEntityBlock(SIMPLIFY_POWERED_ME_INTERFACE_BLOCK).setBlockEntity(SimplifyPoweredMEInterfaceBlockEntity.class, SIMPLIFY_POWERED_ME_INTERFACE_BE.get(), null,
+                 (level, pos, state, blockEntity) -> SimplifyPoweredMEInterfaceBlockEntity.serverTick(level, pos, state));
+         asEntityBlock(SUPERCONDUCTIVE_INTERFACE_BLOCK).setBlockEntity(SimplifySuperconductiveInterfaceBlockEntity.class, SUPERCONDUCTIVE_INTERFACE_BE.get(), null,
+                 (level, pos, state, blockEntity) -> SimplifySuperconductiveInterfaceBlockEntity.serverTick(level, pos, state));
         // The plushie CPU keeps sweeping for creepers on AE2's own block entity, and takes its CPU-list
         // name from the same tick, because the block entity is not ours to give a constructor hook.
         ((AEBaseEntityBlock<CraftingBlockEntity>) FUMO_DOLL_YANG120_CPU_BLOCK.get()).setBlockEntity(
