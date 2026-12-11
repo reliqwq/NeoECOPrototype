@@ -19,7 +19,7 @@ item_ids:
 
 # L1 合成系统
 
-**L1 合成系统**是 eco 的 <ItemLink id="neoecoae:crafting_system_l4" /> 的 L1 版本：容纳并处理合成样板(分子装配室plus)。耗电是 eco L4 同级的 **1/8**。上图即最小可运行结构。
+**L1 合成系统**是 eco 的 <ItemLink id="neoecoae:crafting_system_l4" /> 的 L1 版本：容纳并处理合成样板(分子装配室plus)。耗电是 eco L4 同级的 **1/8**。下图即最小可运行结构。
 
 <GameScene zoom="4" interactive={true}>
   <ImportStructure src="../scenes/l1_crafting_min.nbt" />

@@ -20,7 +20,7 @@ item_ids:
 
 # L1 计算系统
 
-**L1 计算系统**是 eco 的 <ItemLink id="neoecoae:computation_system_l4" /> 的 L1 版本：相当于me网络的合成存储器，提供**计算线程与并行数**，线程决定同时受理的任务数量，并行决定发配效率，并行越大，能力越强。上图即最小可运行结构。
+**L1 计算系统**是 eco 的 <ItemLink id="neoecoae:computation_system_l4" /> 的 L1 版本：相当于me网络的合成存储器，提供**计算线程与并行数**，线程决定同时受理的任务数量，并行决定发配效率，并行越大，能力越强。下图即最小可运行结构。
 
 <GameScene zoom="4" interactive={true}>
   <ImportStructure src="../scenes/l1_compute_min.nbt" />

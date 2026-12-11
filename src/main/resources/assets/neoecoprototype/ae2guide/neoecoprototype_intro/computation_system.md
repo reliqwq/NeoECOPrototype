@@ -20,7 +20,7 @@ item_ids:
 
 # L1 Computation System
 
-The **L1 Computation System** is the L1 version of eco's <ItemLink id="neoecoae:computation_system_l4" />: it stores nothing, it only supplies the network's autocrafting with **crafting threads and parallelism** - more threads and more parallelism means more crafts running at once. The image above is the smallest working shape.
+The **L1 Computation System** is the L1 version of eco's <ItemLink id="neoecoae:computation_system_l4" />: it stores nothing, it only supplies the network's autocrafting with **crafting threads and parallelism** - more threads and more parallelism means more crafts running at once. The scene below is the smallest working shape.
 
 <GameScene zoom="4" interactive={true}>
   <ImportStructure src="../scenes/l1_compute_min.nbt" />

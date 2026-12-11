@@ -19,7 +19,7 @@ item_ids:
 
 # L1 Crafting System
 
-The **L1 Crafting System** is the L1 version of eco's <ItemLink id="neoecoae:crafting_system_l4" />: put patterns in the bus and the worker cores execute the jobs the network hands over. It idles at **1/8** of eco's L4 equivalent. This machine executes; the computation system decides how many threads exist - **the two numbers are counted separately and neither adds to the other**. The image above is the smallest working shape.
+The **L1 Crafting System** is the L1 version of eco's <ItemLink id="neoecoae:crafting_system_l4" />: put patterns in the bus and the worker cores execute the jobs the network hands over. It idles at **1/8** of eco's L4 equivalent. This machine executes; the computation system decides how many threads exist - **the two numbers are counted separately and neither adds to the other**. The scene below is the smallest working shape.
 
 <GameScene zoom="4" interactive={true}>
   <ImportStructure src="../scenes/l1_crafting_min.nbt" />

@@ -49,8 +49,6 @@ Which matrix families fit in this drive, and what each one's capacity and type l
 
 Absence has only two honest answers: the slot is fixed (the structure never forms) or the member is optional (you lose its function and its draw). Nothing in this system is punished by temperature. Members not named above draw **2 AE/t** - that is eco's shared 16 AE/t component baseline, scaled to L1.
 
-## The shape of a column
-
 ## Building it
 
 1. Place the host facing out, then frame the rest with casings.
