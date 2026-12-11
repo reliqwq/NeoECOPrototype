@@ -5,13 +5,17 @@ import appeng.blockentity.misc.InterfaceBlockEntity;
 import appeng.helpers.InterfaceLogic;
 import appeng.menu.MenuOpener;
 import appeng.menu.locator.MenuHostLocator;
+import cn.dancingsnow.neoecoprototype.block.crafting.InterfacePreserveDrop;
 import cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig;
 import cn.dancingsnow.neoecoprototype.integration.ae2.OversizeInterfaceLogic;
 import cn.dancingsnow.neoecoprototype.registration.ModRegistration;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.List;
 
 /** Energized superconductive interface: 8192 stock amount per marker, passive rate from server config. */
 public class SimplifySuperconductiveInterfaceBlockEntity extends InterfaceBlockEntity
@@ -42,6 +46,20 @@ public class SimplifySuperconductiveInterfaceBlockEntity extends InterfaceBlockE
         var logic = new InterfaceLogic(getMainNode(), this, getItemFromBlockEntity(), MARKER_SLOTS);
         OversizeInterfaceLogic.install(logic);
         return logic;
+    }
+
+    /**
+     * A plain break already carries the whole interface state in the block item's
+     * BLOCK_ENTITY_DATA (see {@link InterfacePreserveDrop}); popping the slots here as well would
+     * scatter a configured interface across the floor. A wrench disassembly keeps AE2's original
+     * behaviour and still pops them.
+     */
+    @Override
+    public void addAdditionalDrops(Level level, BlockPos pos, List<ItemStack> drops) {
+        if (!InterfacePreserveDrop.disassembling()) {
+            return;
+        }
+        super.addAdditionalDrops(level, pos, drops);
     }
 
     @Override

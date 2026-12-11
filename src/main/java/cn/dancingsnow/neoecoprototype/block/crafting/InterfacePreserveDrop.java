@@ -1,0 +1,77 @@
+package cn.dancingsnow.neoecoprototype.block.crafting;
+
+import appeng.blockentity.misc.InterfaceBlockEntity;
+import appeng.hooks.WrenchHook;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+
+import java.util.List;
+
+/**
+ * Misclick protection for the two powered interfaces: a normal break keeps everything the
+ * interface held inside the dropped block item, while an AE2 wrench disassembly pops the contents
+ * as AE2 always has.
+ *
+ * <p>AE2 already copies the block entity's custom name onto the drop ({@code exportSettings} at
+ * {@code SettingsFrom.DISMANTLE_ITEM}); what it does not copy is the interface inventory - the
+ * config and storage marker slots, the upgrades and the priority. Those leave through
+ * {@code InterfaceBlockEntity.addAdditionalDrops} in the block's {@code onRemove}, which is why a
+ * stray pickaxe hit scatters a configured interface across the floor. The whole state is already
+ * in {@code saveAdditional}, and vanilla {@code BlockItem} restores {@code BLOCK_ENTITY_DATA}
+ * into a fresh block entity on placement, so carrying that tag across is enough to keep all of it.
+ *
+ * <p>{@code WrenchHook.isDisassembling()} is AE2's own thread-local, set for the whole
+ * {@code disassembleWithWrench} call (which covers both getDrops and onRemove) and cleared after.
+ * Reading it here means the two paths need no new state of our own and follow whatever AE2 decides
+ * counts as a wrench disassembly.
+ */
+public final class InterfacePreserveDrop {
+    private InterfacePreserveDrop() {
+    }
+
+    /** True while AE2 is disassembling with a wrench; false for a plain break, explosion or piston. */
+    public static boolean disassembling() {
+        return WrenchHook.isDisassembling();
+    }
+
+    /**
+     * Attach the block entity's full state to the block item in {@code drops} when this is a plain
+     * break. Called from {@code getDrops}, where the block entity is still intact; the matching
+     * {@code addAdditionalDrops} override then skips the scattered contents on the same branch.
+     *
+     * <p>Leaves a wrench disassembly untouched so AE2's original drop set stands.
+     */
+    public static List<ItemStack> attachState(BlockState state, LootParams.Builder builder,
+                                               List<ItemStack> drops, Block block) {
+        if (disassembling() || drops.isEmpty()) {
+            return drops;
+        }
+        LootParams params = builder.create(LootContextParamSets.BLOCK);
+        BlockEntity found = params.getParamOrNull(LootContextParams.BLOCK_ENTITY);
+        if (!(found instanceof InterfaceBlockEntity iface)) {
+            return drops;
+        }
+        CompoundTag tag = new CompoundTag();
+        iface.saveAdditional(tag, params.getLevel().registryAccess());
+        if (tag.isEmpty()) {
+            return drops;
+        }
+        CustomData data = CustomData.of(tag);
+        for (ItemStack drop : drops) {
+            if (drop.getItem() instanceof BlockItem item && item.getBlock() == block) {
+                drop.set(DataComponents.BLOCK_ENTITY_DATA, data);
+                break;
+            }
+        }
+        return drops;
+    }
+}
