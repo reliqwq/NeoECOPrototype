@@ -30,7 +30,8 @@
 - [eco 合成执行链](internals/eco-crafting-execution.md) — 21.3.1 的批量探测状态机、64↔32 震荡的成因、普通 ICraftingMachine 的布尔反馈缺口，以及吞吐数字怎么读。
 - [冷却液超频档的合法性](internals/cooling-rung-legality.md) — eco 只映射 2/6/9，冰淇淋 8、细雪 4 为什么让大集成标记成功却不消耗，以及钉住档位集合的守卫。
 - [两种接口的 FE 输出](internals/powered-interface-fe-output.md) — 白产 180/4.8k FE/t 的定位、只推不收防两台互刷、只方块版有、预算怎么均分。
-- [AE2 原版 GuideME 写法](internals/ae2-vanilla-guideme-style.md) — 125 页原版语料的目录/页型/标签统计，21.1.1 能用的标签边界，以及和我们 19 页的对照。
+- [AE2 原版 GuideME 写法](internals/ae2-vanilla-guideme-style.md) — 125 页原版语料的目录/页型/标签统计、21.1.1 能用的标签边界、玩家反馈尺子，以及我们 19 页的密度台账和改稿顺序。
+- [线程、同步与 IO 审计](internals/thread-sync-io-audit.md) — 工作线程写 attachment、弱引用补给集合、跨维度会话键三条实证，以及复核通过的点。
 
 ## 项目编年史（内部）
 

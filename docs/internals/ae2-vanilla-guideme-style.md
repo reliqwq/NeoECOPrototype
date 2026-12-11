@@ -123,4 +123,41 @@ Energy cells give a network more [energy](../ae2-mechanics/energy.md) storage. .
 - 多方块和接口位置关系值得补 `.snbt`：我们已有 5 个 GameScene，够验证工具链，但 computation_system 和 crafting_system 这些真正需要看摆法的页还没有。做之前先确认 `_zh_cn` 同名页的资产路径也能解析——图片和结构资源同样走语言目录回退。
 - 首页现在的手写表格把 15 个页平铺，没有分类；如果后面拆成三组（存储 / 计算 / 合成），可以照 AE2 用 `categories` + `CategoryIndex`，不必手改首页。改 frontmatter 前先看守卫断言了哪些 `parent` / `position`，别把导航树改红。
 
-这轮只做了语料提取和写法核对，仓库里的 19 对中英指南页一个字没动。
+语料提取那轮没动页面。当晚只修了四处图文指代和英文页一个空标题，提交 `d59c4f142`。
+
+## 玩家反馈把标准钉死了：先搭、再用、后查参数
+
+12-10 群里那场讨论比任何写作指南都直接（下面略去昵称）。原话是"用 AI 写指南是一场灾难，分不清主次信息，天天写大作文""啥都一股脑倒给玩家，技术性信息也塞，公式也塞""看到满屏幕字我没关掉手册都算三好学生"。有人从 AQS 进 ECOP 手册，看到大作文找不到重点，退回去看 ECO 本体，还是大作文，最后出门看视频教程——这是玩家用脚投的票，不是审美偏好。
+
+几条具体口径被反复强调："手册一定要多，但是要少"；"先写重要的，比如我第一次玩首先需要知道机器怎么搭，其次是它的功能，再是参数，最后再写各种梗（如果梗很短可以暗字写开头）"；"公式表格尽量少"；"加图可以是配方，可以是结构，也可以是物品贴图"；"一页文字不超过一半，密度过高就加图"；"我主管感受是看到大量表格就难受"。还有一条直接否掉了我们原先的参照物："以 ECO 为标准那完蛋了，建议以 AE 本体为标准"。这跟上面拆出来的语料对上了：AE2 125 页只有 10 张表，实例页先给编号步骤和带标注的场景，参数表压在后面；eco 爱用大表，照它写就是把玩家往外推。
+
+按这套尺子量我们自己的 19 页，难看的地方很集中：
+
+| 页 | 词数 | 表 | 视觉元素 | 搭建步骤在第几行 | 技术/参数词计数 |
+|---|---:|---:|---:|---:|---:|
+| crafting_system | 967 | 2 | 2 | 49 | 42 |
+| processor_assembler | 929 | 3 | 4 | 没有 | 17 |
+| singularity_cell | 791 | 3 | 2 | 没有 | 22 |
+| storage_system | 738 | 2 | 1 | 28 | 17 |
+| matrix_types | 727 | 2 | 0 | 没有 | 15 |
+| computation_system | 573 | 3 | 3 | 26 | 27 |
+| small_bulk_matrices | 514 | 2 | 0 | 没有 | 0 |
+| subsystem_channel_module | 441 | 1 | 1 | 16 | 7 |
+
+全站 24 张表 / 19 页 = 1.26 张每页，AE2 是 0.08 张每页，差 16 倍。六页一个视觉元素都没有：`matrix_types`、`small_bulk_matrices`、`index`、`flux_storage`、`energized_me_chest`、`kubejs`（后两页一个是纯文本柜子说明，一个是给脚本作者看的，可以商量）。`crafting_system` 967 词只有 2 个视觉元素，搭建步骤在第 49 行；玩家前 48 行读到的是定义、1/8、32 线程、352/1056 这种数字，正好是反馈里说的"重点在哪"。
+
+最该拿掉的是开发性信息。`crafting_system.md` 现在有一句："How long a batch takes is eco's arithmetic too, not a number we set: it reads the slack between the machine's thread pool and its batch depth, in 5% steps, and active cooling caps that result by the coolant's own tier"。玩家要的是"开超频要配水冷，水冷下每批 4 tick 而不是 2 tick"，不是 eco 内部按 5% 步进算 slack。表格里那句"eco adds the tier's overclock bonus to the base rather than swapping it (16 + 32), so never read the second number as 32 instead of 16"也是开发口吻——它防的是文档作者读错，不是玩家。这类东西该进 `docs/internals/crafting-cpu-extensions.md`，页面里留一条链接就够。`storage_system.md` 的英文 Parts 表有五列（部件/容纳/作用/空闲耗电/缺席代价），中文页被用户自己削成两列只留耗电——用户对中文页的改动方向正好和群里的口径一致，英文页该照这个收。
+
+真要按反馈改，顺序应该是这样：
+
+先把 `crafting_system` 和 `computation_system` 的两屏大作文拆开。首屏放场景和六步搭建，紧接着一句"它是干什么的"，然后只留三个数字（L1 档、16/48、耗电 1/8），公式和 5% 步进挪到 internals 链接。梗如果加，就一句话压在开头，不要单开一节。
+
+然后处理 `storage_system`：英文 Parts 表按中文版削到两列，搭建步骤提到 Parts 之前。
+
+`matrix_types` 和 `small_bulk_matrices` 别一上来甩容量表，先给"我要存什么 → 选哪一族"的决策清单，再给配方或物品贴图，容量表留到最后当查表用。
+
+首页那张 15 行表格换成按子系统分组的链接列表，或者干脆上 `<SubPages />` + `categories`，让导航树替我们排。
+
+最后才是补梗和润色。群里说得很清楚：AI 适合检查错别字、语法、翻译，不适合从头写手册。这轮研究也只是把尺子和问题量出来，页面正文没跟着改；真动手改页时按上面的顺序来，别反过来先润色。
+
+改的时候有两条硬边界：`item_ids` 的认领集合和 `parent` / `position` 都钉着守卫，动之前先看 `WirelessModuleGuideChipTest`、`GuiHotPathContractTest` 和 `shippedAssetReferencesResolve`；中英两页必须一起改，改完跑同一套 JUnit 和 GameTest。
