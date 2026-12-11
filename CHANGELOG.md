@@ -821,7 +821,7 @@
 - Neo ECO AE Extension `21.2.1-beta2` 或更高；Applied Energistics 2 `19.2.17` 或更高；LDLib2 `2.2.40` 或更高；Java 21。
 - 可选依赖按族卡：**MEGA Cells `4.11.0`+** 决定小宗存储矩阵整族；**AppliedFlux（应用通量）** 决定 FE 存储矩阵整族以及接口与样板供应器的感应卡受电；**AE2 Omni Cells `1.1.6`+** 决定全能与量子那两只矩阵；Jade 与 JEI 只管百科页与提示框，装了就注册、没装就不注册。
 - 这几条的版本地板照 eco 21.2.1 自己那份声明写，它没给下限的两条（AppliedFlux、两个查看器）我们也不给；化学品单元与化学品矩阵仍需 Mekanism 与 Applied Mekanistics，这一版没动。
-- 依赖门槛为什么正好是这些数字，详见 `docs/internals/ae2-extension-playbook.md`。
+- 依赖门槛为什么正好是这些数字，详见 `_internal/dev-process/ae2-extension-playbook.md`。
 
 ## 3.0.0-beta1 (2026-10-05)
 
@@ -893,7 +893,7 @@
 - Neo ECO AE Extension `21.2.1-beta2` 或更高；Applied Energistics 2 `19.2.17` 或更高；Java 21。
 - MegaCells `4.11.0+` 是小宗存储矩阵整族的门槛；化学品单元与化学品矩阵另需 Mekanism 与 Applied Mekanistics。
 - 这一版标 beta 而不是正式版：上游最新的公开发布仍是 21.2.0，`21.2.1` 还没有公开下载文件。
-- 两条版本下限为什么正好是这两个数字，详见 `docs/internals/ae2-extension-playbook.md`。
+- 两条版本下限为什么正好是这两个数字，详见 `_internal/dev-process/ae2-extension-playbook.md`。
 
 ## 1.2.12 (2026-10-01)
 

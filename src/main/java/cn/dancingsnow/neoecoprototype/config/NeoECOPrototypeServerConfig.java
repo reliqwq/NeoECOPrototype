@@ -22,7 +22,7 @@ public final class NeoECOPrototypeServerConfig {
      * ejects, with nothing routed through the network. A pack that wants the wider batch raises it up to
      * {@link #PROCESSOR_ASSEMBLER_MAX_RUNS_PER_CYCLE_LIMIT}, or turns it down to one. Raising it to match
      * eco's batched push does not help throughput: that path is throttled to a five-tick probe, so bigger
-     * batches complete less often. See docs/internals/assembler-refusal-log.md.
+     * batches complete less often. See _internal/implementation/assembler-refusal-log.md.
      */
     public static final int PROCESSOR_ASSEMBLER_MAX_RUNS_PER_CYCLE_DEFAULT = 64;
     /**

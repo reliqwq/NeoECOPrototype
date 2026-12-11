@@ -1,6 +1,6 @@
 # 玩偶 CPU 的快速规划：路由怎么证，旗子为什么用不上
 
-2026-12-03 把 `docs/history/known-pitfalls-history.md` 里挂的两件"仍未证"结掉。读数全部来自 eco 21.3.0（`neoecobeta/neoecoae-21.3.0.jar`）的字节码。
+2026-12-03 把 `_internal/history/known-pitfalls-history.md` 里挂的两件"仍未证"结掉。读数全部来自 eco 21.3.0（`neoecobeta/neoecoae-21.3.0.jar`）的字节码。
 
 ## 三把旗子的真实落点
 

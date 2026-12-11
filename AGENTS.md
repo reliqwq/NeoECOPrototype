@@ -1,7 +1,7 @@
 # 仓库约定
 
 > 面向 AI agent 与贡献者。**改代码前先读 §0 那十条**，其余各节按指针查——不必从头读完。
-> 本文只写当前约束、现量、控制组红法与撤销条件；历史推演在 `docs/*-history.md`，不是新增规则。
+> 本文只写当前约束、现量、控制组红法与撤销条件；历史推演在 `_internal/history/`，不是新增规则。
 > 标了“待决 / 未证”的条目才是待办，不要当成已达成。
 
 ---
@@ -44,7 +44,7 @@ Neo ECO AE Extension（下称 eco）的 **L1 超前期扩展**：给 eco 的 L4 
 - eco 基线文件：`neoecobeta/neoecoae-21.3.1.jar`；SHA-256 `0d27a95d1ee584a15b8c14b3916af144fa1f703a9f90843cc6b30f8e8b170bdf`。上游 jar 目录 `neoecobeta/`、`libs/` 都被 gitignore，新克隆须按 `build.gradle` 的文件名补齐。
 - 模组版本号是 `build.gradle` 里的字面量，没有 `gradle.properties`。CI 只跑 `git diff --check` 与 grep，不编译；“CI 绿”不证明能构建或能启动。
 
-**当前地板为什么是 21.3.1**（逐档推演见 [eco-floor-history.md](docs/history/eco-floor-history.md)）：
+**当前地板为什么是 21.3.1**（逐档推演见 [eco-floor-history.md](_internal/history/eco-floor-history.md)）：
 
 - **21.3.1**：新增 `api/multiblock/ECOMultiblockReplacement` 及六只 BE 上的 `isMultiblockReplacementInProgress()` 守卫。升格迁移用它的逐格替换会话替掉三只外观冻结 Mixin；`MigrationManager.SESSIONS` 字段类型点名 `ECOMultiblockReplacement.Session`，21.3.0 用户第一次用升格卡就 NoClassDefFoundError。2026-12-08 落地：编译通过、构造子 71 个描述符 0 缺、GameTest 381/381。
 - **21.3.0**：`crafting.*` / `storage.*` 迁到 `grid.crafting.*` / `grid.storage.*`；删除 `ECOInfiniteStorageMember.isMember(ItemStack)`。驱动器灯色改读 MC 公开数据组件 `neoecoae_infinite_member`，保留匿名旧元件的紫色灯语义。
@@ -61,7 +61,7 @@ Neo ECO AE Extension（下称 eco）的 **L1 超前期扩展**：给 eco 的 L4 
 
 2026-11-27 对 21.3.0 的静态读数：**416 class / 522 条 eco 引用 / 类级 0 缺；69 条构造子 / 0 缺**。2026-11-30 验收快照：JUnit **213/213**，GameTest **350/350**；客户端 **11/11 Mixin 类**命中、0 apply failed，迁移画面与目标档位完成提示已实机验收。2026-12-02 单类型长盘全撤、发电量配置化后重跑：GameTest **356/356**（比 11-30 多出的六条来自期间的其它守卫）。L1/EC9 装配室、GuideME 已实机验收，固定渲染器机器画面仍须单独眼验。
 
-**jar 身份只认逐条目 `name + CRC + length`**（`unzip -v` 三列排序后 diff）；md5 会因 zip 时间戳假报不同。换基线时 `build.gradle` 的文件名一起改。旧 beta2 / cbd282778 对比与 1.4.11 崩溃来源见 [eco-floor-history.md](docs/history/eco-floor-history.md)。
+**jar 身份只认逐条目 `name + CRC + length`**（`unzip -v` 三列排序后 diff）；md5 会因 zip 时间戳假报不同。换基线时 `build.gradle` 的文件名一起改。旧 beta2 / cbd282778 对比与 1.4.11 崩溃来源见 [eco-floor-history.md](_internal/history/eco-floor-history.md)。
 
 **21.3.0 公开 API 结论**：新快速规划入口要求先注册 adapter，我们没有注册，现有 `ECOExternalCpuSupport` 语义不变；`ECOFastPathFacade.prepareStatefulCalculator(...)` 仍返回内部类型，不接。无限元件新钩子不会触发（`isInfiniteStorageEligible()` 仍 false，tier 不开 infinite）；盈能箱子已有真实 `cellStack`，无需覆写 `getBuiltInCellForDisplay()`。
 
@@ -124,7 +124,7 @@ gametest/     测试；探针类单独成文件。
 
 上限**故意不写**，否则会挡掉所有新 eco 玩家。区间不是安全网：上游改名、删类、改构造子都拦不住。
 
-真正接住风险的是“编译基线 = 运行地板”，以及每次跟版重跑 §2 的三把尺和实测。历史上类名全在、成员全对、编译干净，仍因 `Config` 构造子参数变化在运行时断过；完整推演见 [eco-floor-history.md](docs/history/eco-floor-history.md)。
+真正接住风险的是“编译基线 = 运行地板”，以及每次跟版重跑 §2 的三把尺和实测。历史上类名全在、成员全对、编译干净，仍因 `Config` 构造子参数变化在运行时断过；完整推演见 [eco-floor-history.md](_internal/history/eco-floor-history.md)。
 
 ---
 
@@ -139,9 +139,9 @@ gametest/     测试；探针类单独成文件。
 **当前实现 / 例外**：
 
 - `WirelessLinks.Data.urgentUntil` + `WAKE_BURST_TICKS` + 主线程 `LevelTickEvent.Post → sweep` 是标准落法；`mayReadBlocks` 同时管 `presence` 与 `node`，`rebuildAround` 本身还要求服务端线程。`ChunkEvent.Load` 走 `WirelessLinks.wakeChunk → ServerTaskUtil.executeIfServerRunning`，工作线程不碰 level attachment。控制组 `wirelessLinkWakeFromAnotherThreadNeverReadsBlocks`：摘掉闸，6 条里正好 1 条红在“5 秒答不上来”；装上闸 6/6 绿。`wirelessChunkWakeFromWorkerIsAppliedOnServerThread` 钉住调度回主线程后的边重建。
-- LDLib2 的 RPC 回调跑在服务端主线程，7 只 BE 的 RPC 路径可以主线程读自己那一格；原始 `PayloadRegistrar` / `PacketRPCBlockEntity` 字节码证据见 [known-pitfalls-history.md](docs/history/known-pitfalls-history.md)。
+- LDLib2 的 RPC 回调跑在服务端主线程，7 只 BE 的 RPC 路径可以主线程读自己那一格；原始 `PayloadRegistrar` / `PacketRPCBlockEntity` 字节码证据见 [known-pitfalls-history.md](_internal/history/known-pitfalls-history.md)。
 - 两处有界例外：`SimplifyComputationSystemBlock.PENDING_SHAPE` 逐位置条目在 `onRemove` 清，不能迁去 BE 实例字段（addon 子类会掉出 AE2 机器表）；`MigrationManager.SESSIONS` 外层按 `ServerLevel`、内层按 anchor 存 ECO 替换会话，独立于 SavedData 才能跨 reload 续跑，`LevelEvent.Unload` 与 `ServerStoppingEvent` 都清，API 自己也 release。动它们前先量这条。
-- `ChunkEvent.Load` 跑在区块工作线程。任何挂在加载期事件、`BE.onReady`、维度进入上的世界查询，GameTest 看不见线程问题，必须起客户端验收；历史互锁证据见 [known-pitfalls-history.md](docs/history/known-pitfalls-history.md)。
+- `ChunkEvent.Load` 跑在区块工作线程。任何挂在加载期事件、`BE.onReady`、维度进入上的世界查询，GameTest 看不见线程问题，必须起客户端验收；历史互锁证据见 [known-pitfalls-history.md](_internal/history/known-pitfalls-history.md)。
 
 ---
 
@@ -178,7 +178,7 @@ verbose 通过环境变量注入游戏 JVM，不改仓库文件；日志出现 `
 
 `SlotYAccessor`、`EnergyServiceRequesterReAddMixin`、`InterfaceLogicAccess`、`CraftingBlockEntityDollSidesMixin`、`AdvancedAEPatternUpgradeMixin`、`ExtendedAEPatternUpgradeMixin`、`MigrationHostStateMixin`、`MigrationHostTickMixin`、`FixedBlockEntityRenderersMixin`、`RenderChunkRegionAccess`、`CraftingCPUCalculatorFamilyMixin`。
 
-普通 `simplify_crafting_interface` 是死端点，别拿它当 UI 读数。其他 mod 的可选依赖 `Error loading class` 不记在本模组账上。历史撤 Mixin 的控制组与无 verbose 复跑记录见 [known-pitfalls-history.md](docs/history/known-pitfalls-history.md)。
+普通 `simplify_crafting_interface` 是死端点，别拿它当 UI 读数。其他 mod 的可选依赖 `Error loading class` 不记在本模组账上。历史撤 Mixin 的控制组与无 verbose 复跑记录见 [known-pitfalls-history.md](_internal/history/known-pitfalls-history.md)。
 
 ---
 
@@ -197,7 +197,7 @@ verbose 通过环境变量注入游戏 JVM，不改仓库文件；日志出现 `
 - 失败信息只留“哪里、什么值、期望什么”，诊断细节走日志。
 - 新测试优先用机器包围盒（`machineSnapshot` / `blockCounts` / `ledger` / `clearMachineBox`），不要扫整间房。
 - **GameTest 的 `ResourceManager` 只装 `SERVER_DATA`**：模型、贴图、语言走 mod classpath 的 `NeoECOPrototype.class.getResourceAsStream("/assets/<ns>/<path>")`；`.mcmeta` 也用同一口，null 就是没有。loot table / worldgen 才用资源管理器。
-- 客户端资源守卫按资源类型分别断言，不能用一条通用规则覆盖所有图片 / 动画；旧预烤灯带和屏幕尺寸断言的历史见 [known-pitfalls-history.md](docs/history/known-pitfalls-history.md)。
+- 客户端资源守卫按资源类型分别断言，不能用一条通用规则覆盖所有图片 / 动画；旧预烤灯带和屏幕尺寸断言的历史见 [known-pitfalls-history.md](_internal/history/known-pitfalls-history.md)。
 - **“上游开口子”不等于“我们接上”，接上也不等于“可达”**：覆写前顺消费方找到真正被问的对象，守卫走同一条调用链。CPU 角标必须同时验证两个 tier 枚举和 `NERegistries.ECO_TIER` 的 `byId(getId(tier)) == tier`。
 - **家族级断言从注册表 / 枚举列族，或断扫描条数**，不能只扫记得的几家。容量读引擎自报的 `ECOStorageCells.getCellInventory(...).getTotalBytes()`，不回读自己的常量。
 
@@ -259,9 +259,9 @@ verbose 通过环境变量注入游戏 JVM，不改仓库文件；日志出现 `
 
 ## 13. 有些问题属于上游，不要在本仓库 workaround
 
-提 issue / PR，别在本仓绕。发稿格式见 [upstream-api-request-format.md](docs/internals/upstream-api-request-format.md)：正文按现象 / 现状口子不够 / 绕开的代价 / 几个方案选一 / 接了能删什么五段写，长证据留本地稿。发新稿前重跑 §2 三把尺。上游关单当天报告“交付形状 + 我们接了几行”，不能只报“已关”。
+提 issue / PR，别在本仓绕。发稿格式见 [upstream-api-request-format.md](_internal/dev-process/upstream-api-request-format.md)：正文按现象 / 现状口子不够 / 绕开的代价 / 几个方案选一 / 接了能删什么五段写，长证据留本地稿。发新稿前重跑 §2 三把尺。上游关单当天报告“交付形状 + 我们接了几行”，不能只报“已关”。
 
-完整请求、关闭时间、交付形状与接入行数见 [upstream-asks-history.md](docs/history/upstream-asks-history.md)。**仍活着的约束只有三条**：
+完整请求、关闭时间、交付形状与接入行数见 [upstream-asks-history.md](_internal/history/upstream-asks-history.md)。**仍活着的约束只有三条**：
 
 1. **驱动器满光 / `cullface` 不要再提**：`block_light` / `sky_light` 不会让面自发光，两条渲染路径都会重算顶点 lightmap。机制已被证伪。
 2. **输出仓标题仍在我们这边覆写**：eco 21.3.0 的 `ECOFluidOutputHatchBlockEntity.createUI` 仍写死 `block.neoecoae.output_hatch`；`SimplifyFluidOutputHatchBlock` 用公开工厂补自己的标题。`FluidHatchPanelTitleContractTest` 同时钉上游字面量、我们的工厂调用、方向旗和 #143 访问器。上游一补同一条改动，第三条守卫会红 ⇒ **删覆写、撤稿、删发版说明里的 caveat**，不许两边都留。
@@ -282,7 +282,7 @@ verbose 通过环境变量注入游戏 JVM，不改仓库文件；日志出现 `
 
 ## 15. 已知陷阱清单（现状）
 
-每行只写当前行为、守卫、撤销 / 重开动作。原始字节码推演和历史控制组见 [known-pitfalls-history.md](docs/history/known-pitfalls-history.md)。
+每行只写当前行为、守卫、撤销 / 重开动作。原始字节码推演和历史控制组见 [known-pitfalls-history.md](_internal/history/known-pitfalls-history.md)。
 
 ### 15.1 待决 / 未证
 

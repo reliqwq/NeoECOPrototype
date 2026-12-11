@@ -67,8 +67,8 @@ bin/
 /PROGRESS_SUMMARY.md
 # Local working documents (keep local, never commit)
 /DEV_LOG_*.md
-/docs/history/upstream-feedback-compat-mixin-crash.md
-/docs/history/trinity-failure-analysis.md
+/_internal/history/upstream-feedback-compat-mixin-crash.md
+/_internal/history/trinity-failure-analysis.md
 # 本机开发启动脚本（JAVA_HOME 写死在本机路径，不进仓库）
 /启动开发环境.bat
 
@@ -132,5 +132,5 @@ __pycache__/
 /vibe_images/
 .zcode/
 
-# 单日开发日志草稿（交接用，不进仓库；正式沉淀写在 docs/history 的专题文档里）
-/docs/history/dev-log-2026-12-02.md
+# 单日开发日志草稿（交接用，不进仓库；正式沉淀写在 _internal/history 的专题文档里）
+/_internal/history/dev-log-2026-12-02.md

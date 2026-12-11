@@ -88,7 +88,7 @@ gradlew.bat build --offline
 ./gradlew build --offline
 ```
 
-The output is `build/libs/neoecoprototype-<version>.jar`. Dependency-floor reasoning and release procedures live in [docs/internals/ae2-extension-playbook.md](docs/internals/ae2-extension-playbook.md) and [docs/publishing.md](docs/publishing.md).
+The output is `build/libs/neoecoprototype-<version>.jar`. Dependency-floor reasoning and release procedures live in [_internal/dev-process/ae2-extension-playbook.md](_internal/dev-process/ae2-extension-playbook.md) and [_internal/publishing/publishing.md](_internal/publishing/publishing.md).
 
 </details>
 

@@ -65,6 +65,7 @@ TYPE_LABEL = {
     "mekanism:metallurgic_infusing": "冶金注魔（Mekanism）",
     "ars_nouveau:enchanting_apparatus": "附魔 apparatus（新生魔艺）",
     "ae2:charger": "AE2 充能台",
+    "ae2lt:firmament_conversion": "苍穹转换（ae2lt）",
 }
 
 NOTES = {
@@ -336,6 +337,10 @@ def render(d):
     elif t == "ae2:charger":
         mats = "%s（AE2 充能台）" % ing(d.get("ingredient"))
         out = qty(d.get("result"))
+    elif t == "ae2lt:firmament_conversion":
+        mats = " + ".join(ing(i["ingredient"]) for i in d.get("inputs", []))
+        out = qty(d.get("results"))
+        extra.append("%s 刻" % d["processTime"])
     else:
         mats = json.dumps(d, ensure_ascii=False)
         out = "?"

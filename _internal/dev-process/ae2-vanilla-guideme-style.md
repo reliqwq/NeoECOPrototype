@@ -146,7 +146,7 @@ Energy cells give a network more [energy](../ae2-mechanics/energy.md) storage. .
 
 全站 24 张表 / 19 页 = 1.26 张每页，AE2 是 0.08 张每页，差 16 倍。六页一个视觉元素都没有：`matrix_types`、`small_bulk_matrices`、`index`、`flux_storage`、`energized_me_chest`、`kubejs`（后两页一个是纯文本柜子说明，一个是给脚本作者看的，可以商量）。`crafting_system` 967 词只有 2 个视觉元素，搭建步骤在第 49 行；玩家前 48 行读到的是定义、1/8、32 线程、352/1056 这种数字，正好是反馈里说的"重点在哪"。
 
-最该拿掉的是开发性信息。`crafting_system.md` 现在有一句："How long a batch takes is eco's arithmetic too, not a number we set: it reads the slack between the machine's thread pool and its batch depth, in 5% steps, and active cooling caps that result by the coolant's own tier"。玩家要的是"开超频要配水冷，水冷下每批 4 tick 而不是 2 tick"，不是 eco 内部按 5% 步进算 slack。表格里那句"eco adds the tier's overclock bonus to the base rather than swapping it (16 + 32), so never read the second number as 32 instead of 16"也是开发口吻——它防的是文档作者读错，不是玩家。这类东西该进 `docs/internals/crafting-cpu-extensions.md`，页面里留一条链接就够。`storage_system.md` 的英文 Parts 表有五列（部件/容纳/作用/空闲耗电/缺席代价），中文页被用户自己削成两列只留耗电——用户对中文页的改动方向正好和群里的口径一致，英文页该照这个收。
+最该拿掉的是开发性信息。`crafting_system.md` 现在有一句："How long a batch takes is eco's arithmetic too, not a number we set: it reads the slack between the machine's thread pool and its batch depth, in 5% steps, and active cooling caps that result by the coolant's own tier"。玩家要的是"开超频要配水冷，水冷下每批 4 tick 而不是 2 tick"，不是 eco 内部按 5% 步进算 slack。表格里那句"eco adds the tier's overclock bonus to the base rather than swapping it (16 + 32), so never read the second number as 32 instead of 16"也是开发口吻——它防的是文档作者读错，不是玩家。这类东西该进 `_internal/implementation/crafting-cpu-extensions.md`，页面里留一条链接就够。`storage_system.md` 的英文 Parts 表有五列（部件/容纳/作用/空闲耗电/缺席代价），中文页被用户自己削成两列只留耗电——用户对中文页的改动方向正好和群里的口径一致，英文页该照这个收。
 
 真要按反馈改，顺序应该是这样：
 

@@ -88,7 +88,7 @@ gradlew.bat build --offline
 ./gradlew build --offline
 ```
 
-产物为 `build/libs/neoecoprototype-<version>.jar`。依赖下限的判定依据与发布流程见 [docs/internals/ae2-extension-playbook.md](docs/internals/ae2-extension-playbook.md) 和 [docs/publishing.md](docs/publishing.md)。
+产物为 `build/libs/neoecoprototype-<version>.jar`。依赖下限的判定依据与发布流程见 [_internal/dev-process/ae2-extension-playbook.md](_internal/dev-process/ae2-extension-playbook.md) 和 [_internal/publishing/publishing.md](_internal/publishing/publishing.md)。
 
 </details>
 

@@ -42,4 +42,4 @@
 
 ## 关单以后
 
-关单当天把交付形状和接入行数补进 `docs/history/upstream-asks-history.md`，再看 `AGENTS.md` §13 那三条活约束要不要删条目——上游补了同一条改动，我们这边的 workaround 和发版说明里的 caveat 就得一起撤，不许两边都留。
+关单当天把交付形状和接入行数补进 `_internal/history/upstream-asks-history.md`，再看 `AGENTS.md` §13 那三条活约束要不要删条目——上游补了同一条改动，我们这边的 workaround 和发版说明里的 caveat 就得一起撤，不许两边都留。
