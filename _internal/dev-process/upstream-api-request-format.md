@@ -16,6 +16,18 @@
 
 `#21` 是正面样例：现象"升格驱动替换期间要保持 `cluster=null` 但外观得留 `formed=true`"；口子不够"现成的 `isBuildInProgress()` 只有控制器自己读，`updateState` / `updateCluster` 照跑，外壳直接被刷没"；代价"4 个 Mixin 类、14 处注入，eco 底层改个名就原地爆炸"；请求三选一（`shouldRefreshAppearance()` 钩子默认 true / 重算路径读 `isBuildInProgress()` / `updateState` 写 `formed` 前看一眼）；收益"那 4 个 Mixin 就能全删，且你本体的一键搭建也能顺带优化闪烁"。照这个长度写。
 
+## 先有交付，再提诉求
+
+eco 上游 `Japples0` 的 #200 → #210 是一条干净的正面链，值得当样例反复看：
+
+- **#200 Fix multiblock ownership and reload validation**（12-02 提、12-05 由 DancingSnow0517 合并，`merged: true`，16 文件 / +438 -142）：相邻多方块、共享端墙、区块重载三类成型 bug。稿子里放了 4 条 GameTest 的对照表（上游 main 1/4、补丁 4/4）、Dev-TechCraft 的依赖版本表和实机截图，最后一段把 scope 钉死在"只改成型、归属、网格连接、重载校验"。
+- **#209 Preserve native Lightning inputs in workstation EMI recipe transfers**（12-09 提、当天关，3 文件 +93）：仍是代码修复，正文如实写"AI assistance was used to prepare the fix and its automated verification"。
+- **#210 Soften the white border on unformed Crafting Casings**（12-09 提）：这时 `author_association` 已经是 `CONTRIBUTOR`。诉求小到只换未成型那张贴图，正文第一句就替维护者挡掉回归——"This would only change the unformed texture; the formed casing and multiblock behaviour would stay the same." 附 Aseprite 做的 16×16 三版备选、资源包实机前后对比图，没有直接发改图 PR。12-11 两条评论进一步收姿态：先承认"白=未成型、黑=已成型"这个视觉指示为何存在，再说宁可先跟维护者沟通对齐方向，也不假设项目方向、贸然投入大改。
+
+情商不在措辞客气，在三件可核查的事：**先把合并得掉的修复交出去，拿到 CONTRIBUTOR 身份，再提小诉求**；**诉求范围自己先收窄**，把维护者最怕的回归风险挡在正文第一句；**验证自己做掉**，对照表、备选方案、实机截图一起交，维护者不用动手就能判断。最后姿态是把决定权交回去——#210 到今天仍是 Backlog / enhancement，作者没催，追加评论只是问"有没有 contributor 的沟通渠道"。
+
+对照我们自己的稿子：#152 空手来要数值、#166 两句话被关、#21 虽是正面样例但仍是纯请求——我们至今没有一条合并进 eco 的交付，等于还没有"信用额度"可支取。格式写得再漂亮也只是及格线；要抬命中率，得先有一条像 #200 那样能合并、带对照测试、scope 收得住的代码交付。顺序反了就是 #152。
+
 ## 开头写玩家看得见的现象
 
 成功与失败的稿子差别很固定：#151 开头是"右键存储主机即 `NoSuchMethodError`"，#153 是"玩家读到的是 `EC0`"，#154 是"配置点下去没有任何反应"，#156 是"右键菜单里那一行是死按钮"——都是玩家或维护者能直接观察的一句。#152 开头是 `ρ = 0.875`，一个内部推导出来的量；后面补的"140.8 件/刻"也是算出来的，不是谁在游戏里看到的东西。
