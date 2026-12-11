@@ -7,6 +7,8 @@ import json
 import re
 from pathlib import Path
 
+from resource_ids import split_id
+
 ASSETS = Path("src/main/resources/assets/neoecoprototype")
 MODELS = ASSETS / "models"
 TEXTURES = ASSETS / "textures"
@@ -37,7 +39,7 @@ def main():
     for path, value in refs:
         if ":" not in value:
             continue
-        namespace, rest = value.split(":", 1)
+        namespace, rest = split_id(value)
         referenced.add(value)
         if namespace != "neoecoprototype":
             foreign.append((path, value))
