@@ -168,6 +168,14 @@ public class NeoECOPrototype {
                                 .SimplifyComputationSystemBlock.clearPendingShapes();
                         cn.dancingsnow.neoecoprototype.items.MigrationManager.clearSessions();
                 });
+        // eco drops its replacement reservations per level on unload. Our session table now follows
+        // the same shape, so a migration in a level that went away must not keep a live reference.
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                (net.neoforged.neoforge.event.level.LevelEvent.Unload event) -> {
+                    if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                        cn.dancingsnow.neoecoprototype.items.MigrationManager.discard(serverLevel);
+                    }
+                });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 (net.neoforged.neoforge.event.tick.LevelTickEvent.Post event) -> {
                     if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
@@ -217,7 +225,7 @@ public class NeoECOPrototype {
                                     .NeoECOPrototypeServerConfig.WIRELESS_LINKS)) {
                         return;
                     }
-                    cn.dancingsnow.neoecoprototype.event.WirelessLinks.rebuildAround(
+                    cn.dancingsnow.neoecoprototype.event.WirelessLinks.wakeChunk(
                             loadedLevel, ModRegistration.WIRELESS_LINKS,
                             event.getChunk().getPos().x, event.getChunk().getPos().z);
                 });

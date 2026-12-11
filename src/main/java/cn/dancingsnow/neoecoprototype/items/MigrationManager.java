@@ -53,8 +53,10 @@ public final class MigrationManager {
             new SavedData.Factory<>(MigrationData::new, MigrationData::load);
 
     // Session is per-run and must survive a SavedData reload mid-migration, so it lives beside the
-    // SavedData instead of inside MigrationTask. begin() is re-entrant-safe only while open.
-    private static final Map<BlockPos, ECOMultiblockReplacement.Session> SESSIONS =
+    // SavedData instead of inside MigrationTask. The outer table follows eco's replacement service:
+    // keyed by the level instance, cleared per level on unload and wholesale on server stop. A bare
+    // BlockPos key collided when two dimensions migrated at the same coordinate.
+    private static final Map<ServerLevel, Map<BlockPos, ECOMultiblockReplacement.Session>> SESSIONS =
             new java.util.concurrent.ConcurrentHashMap<>();
 
     private MigrationManager() {
@@ -68,12 +70,29 @@ public final class MigrationManager {
         SESSIONS.clear();
     }
 
+    /** Called on level unload; a session bound to a dying level must not survive into the next one. */
+    public static void discard(ServerLevel level) {
+        SESSIONS.remove(level);
+    }
+
+    private static Map<BlockPos, ECOMultiblockReplacement.Session> sessionsFor(ServerLevel level) {
+        return SESSIONS.computeIfAbsent(level,
+                ignored -> new java.util.concurrent.ConcurrentHashMap<>());
+    }
+
+    private static void requireServerThread(ServerLevel level) {
+        if (!level.getServer().isSameThread()) {
+            throw new IllegalStateException("Migration replacement requires the server thread");
+        }
+    }
+
     static void start(ServerLevel level, BlockPos anchor, BlockState anchorState,
                       List<WorldPlannedBlock> moved, List<WorldPlannedBlock> shape,
                       Map<BlockPos, List<ItemStack>> contents,
                       List<ItemStack> refunds, SimplifyStructureExpansionCardItem.Owed owed,
                       ServerPlayer player, int particleColour,
                       String upgradedKey, String targetLabel) {
+        requireServerThread(level);
         MigrationData data = data(level, true);
         if (data != null && data.has(anchor)) {
             return;
@@ -106,7 +125,7 @@ public final class MigrationManager {
         }
         boolean reserved = false;
         try {
-            SESSIONS.put(anchor.immutable(),
+            sessionsFor(level).put(anchor.immutable(),
                     ECOMultiblockReplacement.begin(level, anchor, footprint, DURATION_TICKS + 60));
             reserved = true;
         } catch (IllegalStateException | IllegalArgumentException failure) {
@@ -144,7 +163,9 @@ public final class MigrationManager {
      */
     private static void replace(ServerLevel level, BlockPos anchor, BlockPos pos,
                                 BlockState expected, BlockState replacement, int flags) {
-        ECOMultiblockReplacement.Session session = SESSIONS.get(anchor);
+        requireServerThread(level);
+        Map<BlockPos, ECOMultiblockReplacement.Session> sessions = SESSIONS.get(level);
+        ECOMultiblockReplacement.Session session = sessions == null ? null : sessions.get(anchor);
         if (session != null && session.isOpen() && session.replace(pos, expected, replacement)) {
             return;
         }
@@ -534,9 +555,14 @@ public final class MigrationManager {
         }
 
         private void finish(ServerLevel level, @Nullable ServerPlayer recipient) {
+            requireServerThread(level);
             finished = true;
-            ECOMultiblockReplacement.Session session = SESSIONS.remove(anchor);
+            Map<BlockPos, ECOMultiblockReplacement.Session> sessions = SESSIONS.get(level);
+            ECOMultiblockReplacement.Session session = sessions == null ? null : sessions.get(anchor);
             if (session != null) {
+                // Two-argument remove, as eco's Session.release does: never take a newer session
+                // registered at this anchor while we were closing the one we actually own.
+                sessions.remove(anchor, session);
                 // close() reconciles the host (rebuildAfterBuild + buildStateChanged) and every detached
                 // member. If a reload already dropped the session, do the host half here so a finished
                 // migration still leaves a formed, unlocked host.

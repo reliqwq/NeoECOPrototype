@@ -10,6 +10,7 @@ import cn.dancingsnow.neoecoprototype.NeoECOPrototype;
 import cn.dancingsnow.neoecoprototype.blockentity.wireless.CommunicationCoreBlockEntity;
 import cn.dancingsnow.neoecoprototype.blockentity.wireless.WirelessChannelModuleBlockEntity;
 import cn.dancingsnow.neoecoprototype.items.WirelessLinkCardItem;
+import cn.dancingsnow.neoecoae.util.ServerTaskUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
@@ -24,6 +25,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import net.neoforged.neoforge.attachment.IAttachmentSerializer;
@@ -1857,17 +1859,19 @@ public final class WirelessLinks {
     /**
      * A chunk just woke up, which is the one moment a link is genuinely expected to need rebuilding - so the
      * timed pass can afford to be slow. Only links with an endpoint inside that chunk are touched, and the
-     * test is a chunk-coordinate long, not a world query. Nothing is read from the level on this path either:
-     * the event runs inside the chunk pipeline, so this marks the pair urgent and reads nothing at all. What the
-     * hook buys is that urgency - the burst of main-thread passes that follows
-     * catches the edge within a second instead of at the next slow sweep, and AE2 would not have built the
-     * node yet anyway (it comes on the block entity's first tick, after this event).
+     * test is a chunk-coordinate long, not a world query. The level attachment is owned by the server
+     * thread, so this method may only mark the pair from there; {@link #wakeChunk} is the entry point
+     * for the chunk event, which can fire on a chunk worker. What the hook buys is that urgency - the
+     * burst of main-thread passes that follows catches the edge within a second instead of at the next
+     * slow sweep, and AE2 would not have built the node yet anyway (it comes on the block entity's
+     * first tick, after this event).
      */
     public static void rebuildAround(net.minecraft.world.level.LevelAccessor level,
                                      Supplier<AttachmentType<Data>> type, int chunkX, int chunkZ) {
         if (!(level instanceof ServerLevel acting) || acting.isClientSide || !acting.hasData(type.get())) {
             return;
         }
+        requireServerThread(acting);
         Data data = acting.getData(type.get());
         if (data.links.isEmpty()) {
             return;
@@ -1878,6 +1882,32 @@ public final class WirelessLinks {
                 continue;
             }
             data.urgentUntil.put(link, acting.getGameTime() + WAKE_BURST_TICKS);
+        }
+    }
+
+    /**
+     * Entry point for {@code ChunkEvent.Load}. That hook can run on a chunk worker; the level
+     * attachment is owned by the server thread, so a worker must never walk it. eco's public
+     * {@link ServerTaskUtil} hands the whole wake back to the server thread and swallows the
+     * rejection a stopping server can produce. A main-thread caller keeps the synchronous mark
+     * the panels and tests already rely on.
+     */
+    public static void wakeChunk(LevelAccessor level, Supplier<AttachmentType<Data>> type,
+                                 int chunkX, int chunkZ) {
+        if (!(level instanceof ServerLevel acting) || acting.isClientSide) {
+            return;
+        }
+        if (acting.getServer().isSameThread()) {
+            rebuildAround(acting, type, chunkX, chunkZ);
+            return;
+        }
+        ServerTaskUtil.executeIfServerRunning(acting,
+                () -> rebuildAround(acting, type, chunkX, chunkZ));
+    }
+
+    private static void requireServerThread(ServerLevel acting) {
+        if (!acting.getServer().isSameThread()) {
+            throw new IllegalStateException("Wireless link wake requires the server thread");
         }
     }
 

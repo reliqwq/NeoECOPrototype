@@ -30,9 +30,14 @@ public final class LightningSelfSupplyCells {
                 .lightningExtremeHighVoltagePerBatch();
     }
 
-    /** Called from the cell constructor; a WeakHashMap entry disappears with an unmounted cell. */
+    /**
+     * Called from the cell constructor, which also runs for client tooltip cells on an integrated
+     * server. The weak set is shared with the server refill clock, so both writers use one lock.
+     */
     public static void register(Refillable cell) {
-        ACTIVE.add(cell);
+        synchronized (LightningSelfSupplyCells.class) {
+            ACTIVE.add(cell);
+        }
     }
 
     public static void onServerTick() {
@@ -50,7 +55,13 @@ public final class LightningSelfSupplyCells {
     private static void fillAll() {
         long high = highVoltageBatch();
         long extreme = extremeHighVoltageBatch();
-        for (Refillable cell : List.copyOf(ACTIVE)) {
+        List<Refillable> snapshot;
+        // Snapshot under the same lock register() uses, then refill outside it: notifySaved()
+        // can call back into a save provider, which must not happen while holding this lock.
+        synchronized (LightningSelfSupplyCells.class) {
+            snapshot = List.copyOf(ACTIVE);
+        }
+        for (Refillable cell : snapshot) {
             cell.refill(high, extreme);
         }
     }

@@ -138,9 +138,9 @@ gametest/     测试；探针类单独成文件。
 
 **当前实现 / 例外**：
 
-- `WirelessLinks.Data.urgentUntil` + `WAKE_BURST_TICKS` + 主线程 `LevelTickEvent.Post → sweep` 是标准落法；`mayReadBlocks` 同时管 `presence` 与 `node`。守卫 `wirelessLinkWakeFromAnotherThreadNeverReadsBlocks` 的控制组：摘掉闸，6 条里正好 1 条红在“5 秒答不上来”；装上闸 6/6 绿。
+- `WirelessLinks.Data.urgentUntil` + `WAKE_BURST_TICKS` + 主线程 `LevelTickEvent.Post → sweep` 是标准落法；`mayReadBlocks` 同时管 `presence` 与 `node`，`rebuildAround` 本身还要求服务端线程。`ChunkEvent.Load` 走 `WirelessLinks.wakeChunk → ServerTaskUtil.executeIfServerRunning`，工作线程不碰 level attachment。控制组 `wirelessLinkWakeFromAnotherThreadNeverReadsBlocks`：摘掉闸，6 条里正好 1 条红在“5 秒答不上来”；装上闸 6/6 绿。`wirelessChunkWakeFromWorkerIsAppliedOnServerThread` 钉住调度回主线程后的边重建。
 - LDLib2 的 RPC 回调跑在服务端主线程，7 只 BE 的 RPC 路径可以主线程读自己那一格；原始 `PayloadRegistrar` / `PacketRPCBlockEntity` 字节码证据见 [known-pitfalls-history.md](docs/history/known-pitfalls-history.md)。
-- 两处有界例外，都在 `ServerStoppingEvent` 清空：`SimplifyComputationSystemBlock.PENDING_SHAPE` 逐位置条目在 `onRemove` 清，不能迁去 BE 实例字段（addon 子类会掉出 AE2 机器表）；`MigrationManager.SESSIONS` 按 anchor 存 ECO 替换会话，独立于 SavedData 才能跨 reload 续跑，API 自己也在 stop / unload 时 release。动它们前先量这条。
+- 两处有界例外：`SimplifyComputationSystemBlock.PENDING_SHAPE` 逐位置条目在 `onRemove` 清，不能迁去 BE 实例字段（addon 子类会掉出 AE2 机器表）；`MigrationManager.SESSIONS` 外层按 `ServerLevel`、内层按 anchor 存 ECO 替换会话，独立于 SavedData 才能跨 reload 续跑，`LevelEvent.Unload` 与 `ServerStoppingEvent` 都清，API 自己也 release。动它们前先量这条。
 - `ChunkEvent.Load` 跑在区块工作线程。任何挂在加载期事件、`BE.onReady`、维度进入上的世界查询，GameTest 看不见线程问题，必须起客户端验收；历史互锁证据见 [known-pitfalls-history.md](docs/history/known-pitfalls-history.md)。
 
 ---

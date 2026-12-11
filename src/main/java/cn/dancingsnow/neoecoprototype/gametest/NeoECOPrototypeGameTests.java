@@ -27886,7 +27886,7 @@ public final class NeoECOPrototypeGameTests {
                     int wakeZ = here.getZ() >> 4;
                     var answered = new java.util.concurrent.CountDownLatch(1);
                     var worker = new Thread(() -> {
-                        WirelessLinks.rebuildAround(level, ModRegistration.WIRELESS_LINKS, wakeX, wakeZ);
+                        WirelessLinks.wakeChunk(level, ModRegistration.WIRELESS_LINKS, wakeX, wakeZ);
                         answered.countDown();
                     }, "neoecoprototype-off-thread-wake");
                     worker.setDaemon(true);
@@ -27921,6 +27921,72 @@ public final class NeoECOPrototypeGameTests {
                         return;
                     }
                     helper.succeed();
+                });
+    }
+
+    /**
+     * A chunk wake can arrive on a chunk worker, but the urgency mark lives on the server-owned level
+     * attachment. The worker must only hand the wake back; the server thread has to apply it before the
+     * next timed pass can use it. The control is the exception reference: if the dispatch were replaced
+     * by a direct {@code rebuildAround} on the worker, {@code requireServerThread} would throw there and
+     * the mark would never appear.
+     */
+    @GameTest(template = "empty", batch = "wireless_link_card", timeoutTicks = 400,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void wirelessChunkWakeFromWorkerIsAppliedOnServerThread(GameTestHelper helper) {
+        var near = new BlockPos(0, 1, 0);
+        var far = new BlockPos(0, 1, 8);
+        helper.setBlock(near, ModRegistration.SUPERCONDUCTIVE_INTERFACE_BLOCK.get());
+        helper.setBlock(far, ModRegistration.SIMPLIFY_STORAGE_CASING_BLOCK.get());
+        var level = (ServerLevel) helper.getLevel();
+        var a = GlobalPos.of(level.dimension(), helper.absolutePos(near));
+        var b = GlobalPos.of(level.dimension(), helper.absolutePos(far));
+        var link = WirelessLinks.linkOf(a, b);
+        waitUntil(helper, 25,
+                () -> separateNetworks(level, a, b),
+                () -> "the two devices never became two separate network nodes, so this wake measures nothing",
+                () -> {
+                    if (!WirelessLinks.bind(level, ModRegistration.WIRELESS_LINKS, a, b).startsWith("linked ")) {
+                        helper.fail("the fixture could not bind the pair, so the wake has nothing to mark");
+                        return;
+                    }
+                    WirelessLinks.forgetEdge(level, ModRegistration.WIRELESS_LINKS, link);
+                    var here = helper.absolutePos(near);
+                    var answered = new java.util.concurrent.CountDownLatch(1);
+                    var failure = new java.util.concurrent.atomic.AtomicReference<Throwable>();
+                    var worker = new Thread(() -> {
+                        try {
+                            WirelessLinks.wakeChunk(level, ModRegistration.WIRELESS_LINKS,
+                                    here.getX() >> 4, here.getZ() >> 4);
+                        } catch (Throwable thrown) {
+                            failure.set(thrown);
+                        } finally {
+                            answered.countDown();
+                        }
+                    }, "neoecoprototype-chunk-wake-dispatch");
+                    worker.setDaemon(true);
+                    worker.start();
+                    boolean answeredInTime;
+                    try {
+                        answeredInTime = answered.await(5, java.util.concurrent.TimeUnit.SECONDS);
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        answeredInTime = false;
+                    }
+                    if (!answeredInTime) {
+                        helper.fail("the worker could not hand the chunk wake back within 5s");
+                        return;
+                    }
+                    if (failure.get() != null) {
+                        helper.fail("the worker wake threw " + failure.get());
+                        return;
+                    }
+                    // The burst consumes its own mark on the next tick, so the reliable observation is
+                    // the edge it rebuilds, not an urgency flag that may already be gone at this poll.
+                    waitUntil(helper, 40,
+                            () -> WirelessLinks.edgeOf(level, ModRegistration.WIRELESS_LINKS, link) != null,
+                            () -> "the worker wake never reached the server thread, so no edge was rebuilt",
+                            helper::succeed);
                 });
     }
 
