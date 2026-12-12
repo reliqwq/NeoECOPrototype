@@ -17339,6 +17339,13 @@ public final class NeoECOPrototypeGameTests {
                         helper.fail("the controller did not create eco's shared host disk menu");
                         return;
                     }
+                    var stale = block.createUIHolder(player, storageHost.getBlockPos().above(4),
+                            storageHost.getBlockState());
+                    if (!(block.createUI(stale) instanceof SimplifyStorageControllerBlock.ExpiredHostUI)
+                            || menu.modularUI instanceof SimplifyStorageControllerBlock.ExpiredHostUI) {
+                        helper.fail("only the stale host menu must carry the client close marker");
+                        return;
+                    }
                     int slotId = -1;
                     for (int index = 0; index < menu.slots.size(); index++) {
                         if (menu.slots.get(index) instanceof HostDiskMenu.DiskSlot disk

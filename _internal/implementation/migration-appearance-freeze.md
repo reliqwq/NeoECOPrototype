@@ -2,6 +2,12 @@
 
 升格盘点下去，玩家同时看到两件事：晶阵的档位显示、线缆是否亮着。这两件事的来源不同，混在一起谈就会得出"等成型"这种错结论。
 
+## 替换时收到旧主机菜单
+
+服务端在 `BlockUIMenuType.openUI` 前查 `ECOMultiblockReplacement.isActive(level, pos)`，但已经发出的包还会抵达。eco 21.3.1 的 `HostDiskMenu.read` 用包里的旧方块状态选界面，`createUI` 查的却是客户端当前位置的实体。两者可能对不上。LDLib2 2.2.40 的 `ModularUIContainerMenu` 构造器在字节码偏移 24 创建 UI，40 直接绑定，传 null 会触发玩家在 2.2.48 遇到的空指针。
+
+`ExpiredHostUI` 只用来撑过菜单构造。NeoForge 21.1.251 的 `ClientPayloadHandler` 先赋值 `player.containerMenu` 再调 `setScreen`。在 `ScreenEvent.Opening` 核对标记和菜单实例后取消开屏并调用 `closeContainer()`，这样 `handleContainerContent` 处理旧的非零容器编号时就匹配不上。单独取消开屏仍会留下空菜单接收槽位包。该顺序来自源码核对，多人服连续升格还需实测。
+
 ## 档位：跟着延伸逐格匹配
 
 eco 的 `ECOComputationDriveBlockEntity.updateState(boolean)` 原本只在 `cluster != null` 时从 `NEComputationCluster.getController().getTier()` 读 tier 写进 drive；cluster 为 null 就把 tier 清成 null。按这个原生时机，档位是在机器成型那一刻才匹配的。

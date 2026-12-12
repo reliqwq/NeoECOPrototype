@@ -3,12 +3,14 @@ package cn.dancingsnow.neoecoprototype.block.storage;
 import appeng.api.orientation.IOrientationStrategy;
 import appeng.api.orientation.OrientationStrategies;
 import cn.dancingsnow.neoecoae.api.IHostPanelTextureProvider;
+import cn.dancingsnow.neoecoae.api.multiblock.ECOMultiblockReplacement;
 import cn.dancingsnow.neoecoae.blocks.NEBlock;
 import cn.dancingsnow.neoecoae.menu.HostDiskMenu;
 import cn.dancingsnow.neoecoprototype.NeoECOPrototype;
 import cn.dancingsnow.neoecoprototype.blockentity.storage.SimplifyStorageHostBlockEntity;
 import com.lowdragmc.lowdraglib2.gui.factory.BlockUIMenuType;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
+import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -97,7 +99,11 @@ public class SimplifyStorageControllerBlock extends NEBlock<SimplifyStorageHostB
                 }
                 return InteractionResult.CONSUME;
             }
-            BlockUIMenuType.openUI(serverPlayer, pos);
+            if (!ECOMultiblockReplacement.isActive(level, pos)
+                    && level.getBlockEntity(pos) instanceof SimplifyStorageHostBlockEntity host
+                    && !host.isRemoved()) {
+                BlockUIMenuType.openUI(serverPlayer, pos);
+            }
             return InteractionResult.CONSUME;
         }
         return InteractionResult.SUCCESS;
@@ -117,10 +123,19 @@ public class SimplifyStorageControllerBlock extends NEBlock<SimplifyStorageHostB
     public ModularUI createUI(BlockUIMenuType.BlockUIHolder holder) {
         if ((holder.player.level().isClientSide
                 || isPlayerCloseEnough(holder.player.level(), holder.pos, holder.player))
-                && holder.player.level().getBlockEntity(holder.pos) instanceof SimplifyStorageHostBlockEntity host) {
+                && holder.player.level().getBlockEntity(holder.pos) instanceof SimplifyStorageHostBlockEntity host
+                && !host.isRemoved()) {
             return host.createUI(holder);
         }
-        return null;
+        // LDLib2 requires a UI even for a stale open packet. ExpiredHostMenuHandler closes
+        // this menu at screen opening, before slot updates can reach the empty layout.
+        return new ExpiredHostUI(holder.player);
+    }
+
+    public static final class ExpiredHostUI extends ModularUI {
+        private ExpiredHostUI(Player player) {
+            super(UI.empty(), player);
+        }
     }
 
     @Override
