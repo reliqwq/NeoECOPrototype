@@ -43,8 +43,9 @@ final class AssemblerStyleReloadContractTest {
         boolean addsListener = StreamSupport.stream(listener.instructions.spliterator(), false)
                 .filter(instruction -> instruction instanceof MethodInsnNode call)
                 .map(instruction -> (MethodInsnNode) instruction)
-                .anyMatch(call -> call.owner.equals("net/neoforged/neoforge/event/AddReloadListenerEvent")
-                        && call.name.equals("addListener"));
-        assertTrue(addsListener, "style cache must be cleared through the Forge reload event");
+                .anyMatch(call -> call.owner.equals(
+                                "net/neoforged/neoforge/client/event/RegisterClientReloadListenersEvent")
+                        && call.name.equals("registerReloadListener"));
+        assertTrue(addsListener, "style cache must be cleared by the client resource reload event");
     }
 }

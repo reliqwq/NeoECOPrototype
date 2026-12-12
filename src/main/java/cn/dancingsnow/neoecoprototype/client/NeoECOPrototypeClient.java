@@ -42,6 +42,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientBlockExtensions;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
@@ -327,15 +328,13 @@ public final class NeoECOPrototypeClient {
 
     /**
      * Reloads must discard the parsed assembler style copy or a resource pack could never override
-     * our layout. Register through NeoForge's event rather than calling
-     * {@code ReloadableResourceManager.registerReloadListener} from client setup: ModernFix reports
-     * that path as the wrong thread and it can race without ModernFix installed. AddReloadListenerEvent
-     * fires on NeoForge.EVENT_BUS, so this is registered there (see NeoECOPrototype's registration), not
-     * via @SubscribeEvent — this class subscribes to the mod bus only.
+     * our layout. This is a client resource, so register against the client resource manager rather
+     * than AddReloadListenerEvent, which only covers server-side data resources.
      */
-    public static void registerAssemblerStyleReloadListener(
-            net.neoforged.neoforge.event.AddReloadListenerEvent event) {
-        event.addListener((ResourceManagerReloadListener) manager -> ProcessorAssemblerScreen.forgetStyle());
+    @SubscribeEvent
+    public static void registerAssemblerStyleReloadListener(RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener((ResourceManagerReloadListener)
+                manager -> ProcessorAssemblerScreen.forgetStyle());
     }
 
     static void registerChemicalCellModels(

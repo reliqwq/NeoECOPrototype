@@ -28,9 +28,12 @@ NeoForge 21.1.251 的 `ChunkStatusTasks.full` 在区块状态任务里 post `Chu
 
 `clearSessions()` 只挂在 `ServerStoppingEvent`（`NeoECOPrototype.java:165-170`），level unload 不清；eco 在 `LevelEvent.Unload` 会丢自己的会话，我们的引用还在，下一次同坐标迁移可能读到旧句柄。把键换成 `(ResourceKey<Level>, BlockPos)` 的 record，并在 level unload/finish 时释放，是最小改动。
 
-## 复核后没问题的点
+## 复测更正：装配器样式的监听器挂错了事件（2026-12-12）
 
-`ProcessorAssemblerScreen.cachedStyle` 不是线程问题。MC 1.21.1 的 `ResourceManagerReloadListener.reload` 用 `thenRunAsync(..., p_10785_)` 跑 `onResourceManagerReload`，`SimpleReloadInstance` 把第二个执行器给监听器，而 `Minecraft.reloadResourcePacks` 传进去的是 `this`（游戏线程）。`forgetStyle()` 与 GUI 构造在同一条线程，非 volatile 在这里够用。
+原审计只追了客户端重载的执行器。MC 1.21.1 的 `ResourceManagerReloadListener.reload` 用 `thenRunAsync(..., p_10785_)` 执行回调，`SimpleReloadInstance` 传给它的第二个执行器来自 `Minecraft.reloadResourcePacks` 的 `this`（游戏线程）。这只能说明客户端监听器会在哪条线程执行，不能证明 `ProcessorAssemblerScreen.forgetStyle()` 已注册给它。
+
+旧版用 `AddReloadListenerEvent` 监听服务端数据。客户端换包后，资源里的进度条横坐标已是 132，开屏仍读到旧对象的 148。改挂 `RegisterClientReloadListenersEvent` 后，同一客户端启用再禁用资源包，样式读数为 148 → 132 → 148。两次清缓存均在渲染主线程，无需给 `cachedStyle` 加锁。
+## 复核后没问题的点
 
 `LinkOutline.MARKS` 的写入口是 S2C 包经 `enqueueWork` 切回客户端主线程、`ClientTickEvent.Post` 和 `RenderLevelStageEvent`，没有工作线程参与。`AllItemsCreativeCellHandler.cachedKeys` 是 volatile 引用加不可变 `List.copyOf`，两条线程首次同时构建最多浪费一次扫描，发布安全。`StorageMatrixRegistry` 的 register/freeze/get/definitions 全部 `synchronized`，对外给快照。`EcoCellTypes.WARNED` 是 `ConcurrentHashMap.newKeySet()`。
 

@@ -42,6 +42,7 @@ bin/
 .DS_Store
 
 ### Local development artifacts and reference checkouts ###
+/_internal/dev-process/assembler-style-reload.md
 /.gradle/
 /build/
 /run/
