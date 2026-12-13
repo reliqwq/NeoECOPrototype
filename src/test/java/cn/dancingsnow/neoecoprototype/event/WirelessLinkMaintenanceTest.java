@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -21,8 +22,10 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -89,5 +92,53 @@ final class WirelessLinkMaintenanceTest {
         verify(chunks, times(1)).getChunkNow(6, 6);
         assertEquals(1, data.links().size());
         assertSame(edge, data.edges.get(link));
+    }
+
+    /**
+     * A player on 1.5.2 broke one end of a link and the integrated server died inside tendWakes with a
+     * ConcurrentModificationException: rebuildLink drops a pair whose endpoint is gone, and Data.drop also
+     * removes that pair from urgentUntil - the very map the wake pass was walking. Two dead pairs in one
+     * burst are enough to make the old live iterator throw on its next remove; walking a snapshot keeps the
+     * pass alive and clears both records. Reverting tendWakes to entrySet().iterator() makes this test red.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void wakeBurstCanDropDeadEndpointsWithoutModifyingTheMapItWalks() {
+        ResourceKey<net.minecraft.world.level.Level> dimension = ResourceKey.create(Registries.DIMENSION,
+                ResourceLocation.withDefaultNamespace("overworld"));
+        GlobalPos deadA = GlobalPos.of(dimension, new BlockPos(1, 64, 1));
+        GlobalPos farA = GlobalPos.of(dimension, new BlockPos(100, 64, 100));
+        GlobalPos deadB = GlobalPos.of(dimension, new BlockPos(2, 64, 2));
+        GlobalPos farB = GlobalPos.of(dimension, new BlockPos(101, 64, 101));
+        WirelessLinks.Link first = WirelessLinks.linkOf(deadA, farA);
+        WirelessLinks.Link second = WirelessLinks.linkOf(deadB, farB);
+        WirelessLinks.Data data = new WirelessLinks.Data();
+        data.record(first, "");
+        data.record(second, "");
+        data.urgentUntil.put(first, 21L);
+        data.urgentUntil.put(second, 21L);
+
+        ServerLevel level = mock(ServerLevel.class);
+        ServerChunkCache chunks = mock(ServerChunkCache.class);
+        when(level.dimension()).thenReturn(dimension);
+        when(level.getChunkSource()).thenReturn(chunks);
+        when(level.getGameTime()).thenReturn(1L);
+        when(chunks.getChunkNow(anyInt(), anyInt())).thenAnswer(call -> {
+            int x = call.getArgument(0);
+            int z = call.getArgument(1);
+            return (x == (deadA.pos().getX() >> 4) && z == (deadA.pos().getZ() >> 4))
+                    || (x == (deadB.pos().getX() >> 4) && z == (deadB.pos().getZ() >> 4))
+                    ? mock(LevelChunk.class) : null;
+        });
+        when(level.getBlockState(deadA.pos())).thenReturn(Blocks.AIR.defaultBlockState());
+        when(level.getBlockState(deadB.pos())).thenReturn(Blocks.AIR.defaultBlockState());
+
+        AttachmentType<WirelessLinks.Data> type = mock(AttachmentType.class);
+        when(level.hasData(type)).thenReturn(true);
+        when(level.getData(type)).thenReturn(data);
+
+        assertDoesNotThrow(() -> WirelessLinks.sweep(level, () -> type));
+        assertTrue(data.links().isEmpty(), "both dead pairs must be dropped, not just the first one");
+        assertTrue(data.urgentUntil.isEmpty(), "a dropped pair must not leave a wake entry behind");
     }
 }

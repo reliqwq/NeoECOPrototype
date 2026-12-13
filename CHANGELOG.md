@@ -1,3 +1,22 @@
+## 1.5.7 (2026-12-13)
+
+本版只修一处：拆掉无线链路一端后，进世界就闪退。唤醒突发在 `WirelessLinks.tendWakes` 里边走 `urgentUntil` 边删同一个键，下一 tick 抛 `ConcurrentModificationException`；现在改成遍历键的快照、按 key 删除，断掉的链路记录当场从表里摘掉，不再拖到下一轮百 tick 扫描。
+
+### ⚠️ 升级前必读
+
+1. **依赖地板与 1.5.6 一致**：Neo ECO AE Extension 21.3.1 以上、AE2 19.2.17 以上、LDLib2 2.2.40 以上。
+2. **换 jar 必须重启游戏**：F3+T 不会重载代码。之前崩过的存档不用再禁用模组清数据，照常进即可。
+3. **还在 1.5.2 + eco 21.3.0 的包别直接跳这一版**：用配套的 `1.5.2-hotfix1`。它只带这一处修复，不用把 eco 抬到 21.3.1。
+
+### 修复
+
+1. **断链不再拖垮服务端**：`WirelessLinks.tendWakes` 不再拿着 `urgentUntil` 的活迭代器做删除；`rebuildLink` 判定端点已消失时，记录当场从 `data.links` 摘掉。
+2. **回归守卫**：`WirelessLinkMaintenanceTest.wakeBurstCanDropDeadEndpointsWithoutModifyingTheMapItWalks` 钉住两条断链在同一突发里都能清干净；把循环退成旧写法会红在 `ConcurrentModificationException`。
+
+### 验证
+
+- JUnit **250/250**，GameTest **385/385**，运行时装载 eco 21.3.1。GameTest 曾有一次在 `faceledgerreportsae2sownceiling` 偶发红，清掉世界重跑全绿；那一条读的是 AE2 自己的频道上限，与本修复无关。
+
 ## 1.5.6 (2026-12-13)
 
 本版重点：接口新增白产 FE 输出，修掉三处跨线程共享状态泄漏与两处界面异常，并把装配器样式缓存接到正确的资源重载事件上。这一版收的是 1.5.5 发布后积压的修复，没有抬任何依赖地板。

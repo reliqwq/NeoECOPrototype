@@ -1766,15 +1766,23 @@ public final class WirelessLinks {
      */
     private static void tendWakes(ServerLevel acting, Data data) {
         long now = acting.getGameTime();
-        for (Iterator<Map.Entry<Link, Long>> it = data.urgentUntil.entrySet().iterator(); it.hasNext(); ) {
-            Map.Entry<Link, Long> wake = it.next();
-            Link link = wake.getKey();
-            if (!data.links.contains(link)) {
-                it.remove();
+        // Snapshot the keys, never walk the map itself: rebuildLink already drops a pair whose endpoint is
+        // gone, and Data.drop removes that pair from urgentUntil. Holding the live entry iterator while that
+        // happens makes the next it.remove() throw ConcurrentModificationException, which is exactly how a
+        // player breaking one end of a link took the whole integrated server down on 2026-12-13. Removing by
+        // key from the snapshot is idempotent and leaves a link dropped inside rebuildLink with nothing left
+        // to clean up.
+        for (Link link : List.copyOf(data.urgentUntil.keySet())) {
+            Long wake = data.urgentUntil.get(link);
+            if (wake == null) {
                 continue;
             }
-            if (now > wake.getValue()) {
-                it.remove();
+            if (!data.links.contains(link)) {
+                data.drop(link);
+                continue;
+            }
+            if (now > wake) {
+                data.urgentUntil.remove(link);
                 if (!isStillBetween(acting, data.edges.get(link), link)) {
                     NeoECOPrototype.LOGGER.warn("wireless link: {} was not re-established within {} ticks of"
                             + " its chunk waking (self has a node={}, far has a node={}); the {}-tick sweep"
@@ -1784,12 +1792,16 @@ public final class WirelessLinks {
                 continue;
             }
             if (isStillBetween(acting, data.edges.get(link), link)) {
-                it.remove();
+                data.urgentUntil.remove(link);
                 continue;
             }
             if (!rebuildLink(acting, data, link, "wake burst")) {
+                // rebuildLink's dead-end branch drops the pair's bookkeeping but, like every drop, leaves the
+                // record itself for its caller to take out of data.links. The timed sweep does that with its
+                // own iterator; this pass walks urgentUntil, so the record has to be removed by key here or a
+                // broken endpoint keeps claiming its square until the next hundred-tick sweep.
                 data.drop(link);
-                it.remove();
+                data.links.remove(link);
             }
         }
     }
