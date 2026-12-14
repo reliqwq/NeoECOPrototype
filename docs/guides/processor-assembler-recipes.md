@@ -128,6 +128,8 @@ ServerEvents.recipes(event => {
 | `disabled_processor_recipes` | `[]` | 按输出物品 ID 禁用，对 JSON 和推导同时生效 |
 | `processor_assembler_max_runs_per_cycle` | `64`（上限 `192`） | L1-EC9 一个周期最多处理的份数；L1 固定一份，不看这项 |
 
+⚠️ `disabled_processor_recipes` 只比对**物品**产物，判定前先看 `hasItemOutput()`。只产流体的配方（如三雪球 → 细雪流体 `neoecoprototype:powder_snow`）没有 `result` 物品，会被整段跳过，写进黑名单也不生效；这类只能按 ID 用 KubeJS `event.remove({ id: 'neoecoprototype:processor_assembler/snowballs_to_powder_snow' })` 删。细雪桶是物品（`minecraft:powder_snow_bucket`），可以直接填进黑名单。
+
 `processor_assembler_max_runs_per_cycle` 限的是份数（样板输出量 ÷ 配方 `result.count`），不是原料个数。L1-EC9 请求份数超过此值会整张拒收，原料退回网络（静默，不留日志）。默认 64 是因为一次弹出最多 1 组（64 个）；调大后超出组数的部分会自动塞进 ME 网络。上限 192 来自配方形状：三原料配方每份吃 3 个，九格摆得下 9 × 64 = 576 个，正好 192 份。
 
 ⚠️ 老存档注意：NeoForge 不会覆盖已存在的配置文件。老整合包里 `derive_processor_recipes_from_inscriber` 若是 `false`，请手动改回 `true`；若 `processor_assembler_max_runs_per_cycle` 被改成过 128，也建议退回 64。

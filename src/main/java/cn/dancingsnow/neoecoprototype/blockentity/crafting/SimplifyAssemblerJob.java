@@ -126,7 +126,11 @@ public record SimplifyAssemblerJob(IPatternDetails pattern, ProcessorAssemblerRe
         int slot = 0;
         for (Ingredient ingredient : recipe.ingredients()) {
             ItemStack[] choices = ingredient.getItems();
-            if (slot < 9 && choices.length > 0) stacks.set(slot++, choices[0]);
+            // Copy: Ingredient.getItems() hands back its OWN stack array. Storing a stack by reference
+            // lets whoever clears the preview inventory (block break, clearContent, reload) set that
+            // shared stack to air, which silently corrupts the recipe's ingredient for the whole server
+            // - every later pattern then matches air and the provider stops pushing to any assembler.
+            if (slot < 9 && choices.length > 0) stacks.set(slot++, choices[0].copy());
         }
         return stacks;
     }

@@ -4048,6 +4048,96 @@ public final class NeoECOPrototypeGameTests {
                 helper::succeed);
     }
 
+    /**
+     * Regression probe for the reported "break the assembler mid-job, put it back, and the provider
+     * never pushes again" bug. It drives AE2's real PatternProviderLogic so every gate is live:
+     * acceptsPlans on the faced machine, the crafting lock, the target capability, and the return
+     * inventory. The same encoded pattern is pushed before and after the break/replace cycle; a
+     * provider stuck in any stale state fails the second push while the first one passed.
+     */
+    @GameTest(template = "empty", batch = "processor_assembler", timeoutTicks = 300,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void providerStillPushesAfterAssemblerIsBrokenAndReplaced(GameTestHelper helper) {
+        var assemblerPos = new BlockPos(2, 2, 2);
+        var providerPos = new BlockPos(3, 2, 2);
+        var powerPos = new BlockPos(3, 3, 2);
+        for (var pos : new BlockPos[] {assemblerPos, providerPos, powerPos}) {
+            if (!freeTemplateCell(helper, pos)) {
+                helper.fail("template cell " + pos + " is not free");
+                return;
+            }
+        }
+        helper.setBlock(assemblerPos, ModRegistration.SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK.get());
+        var providerState = AEBlocks.PATTERN_PROVIDER.block().defaultBlockState()
+                .setValue(appeng.block.crafting.PatternProviderBlock.PUSH_DIRECTION,
+                        appeng.block.crafting.PushDirection.WEST);
+        helper.getLevel().setBlockAndUpdate(helper.absolutePos(providerPos), providerState);
+        var player = helper.makeMockPlayer(GameType.CREATIVE);
+        if (!placeCableAgainst(helper, player, providerPos, Direction.EAST)) {
+            helper.fail("could not put a glass cable on the provider's east face");
+            return;
+        }
+        helper.setBlock(powerPos, AEBlocks.CREATIVE_ENERGY_CELL.block());
+
+        helper.runAfterDelay(20, () -> {
+            if (!(helper.getBlockEntity(providerPos) instanceof PatternProviderLogicHost host)) {
+                helper.fail("no pattern provider at " + providerPos);
+                return;
+            }
+            var logic = host.getLogic();
+            if (logic.getGrid() == null) {
+                helper.fail("the provider never came online (no grid)");
+                return;
+            }
+            // Snow-block x4 -> snowball x16 is a shipped processor-assembler recipe. Encode a real
+            // processing pattern so AE2 decodes it exactly as a player's encoded pattern would.
+            var snowBlock = AEItemKey.of(Items.SNOW_BLOCK);
+            var patternStack = PatternDetailsHelper.encodeProcessingPattern(
+                    List.of(new GenericStack(snowBlock, 4)),
+                    List.of(new GenericStack(AEItemKey.of(Items.SNOWBALL), 16)));
+            host.getTerminalPatternInventory().setItemDirect(0, patternStack);
+            logic.updatePatterns();
+            var patterns = logic.getAvailablePatterns();
+            if (patterns.size() != 1) {
+                helper.fail("the provider decoded " + patterns.size() + " patterns, expected 1");
+                return;
+            }
+            var pattern = patterns.get(0);
+
+            var first = new KeyCounter[] {new KeyCounter()};
+            first[0].add(snowBlock, 4L);
+            if (!logic.pushPattern(pattern, first)) {
+                helper.fail("the FIRST push was refused (lock=" + logic.getCraftingLockedReason()
+                        + "), so this fixture cannot test the break/replace path");
+                return;
+            }
+
+            // The reported repro: break the running assembler and put an identical one back.
+            helper.getLevel().removeBlock(helper.absolutePos(assemblerPos), false);
+            helper.setBlock(assemblerPos, ModRegistration.SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK.get());
+
+            helper.runAfterDelay(20, () -> {
+                if (!(helper.getBlockEntity(assemblerPos) instanceof cn.dancingsnow
+                        .neoecoprototype.blockentity.crafting.SimplifyStonecuttingAssemblerBlockEntity after)) {
+                    helper.fail("the replacement assembler did not come into existence");
+                    return;
+                }
+                var second = new KeyCounter[] {new KeyCounter()};
+                second[0].add(snowBlock, 4L);
+                if (!logic.pushPattern(pattern, second)) {
+                    helper.fail("the provider will not push after the assembler was broken and replaced:"
+                            + " lock=" + logic.getCraftingLockedReason()
+                            + " acceptedPlans=" + after.acceptsPlans()
+                            + " resolved=" + (cn.dancingsnow.neoecoprototype.recipe
+                                    .ProcessorAssemblerRecipes.resolve(helper.getLevel(), pattern, false) != null)
+                            + " afterPattern=" + after.getCurrentPattern());
+                    return;
+                }
+                helper.succeed();
+            });
+        });
+    }
+
     private static long networkStoredFluid(GameTestHelper helper, BlockPos assemblerPos) {
         if (helper.getBlockEntity(assemblerPos) instanceof cn.dancingsnow
                 .neoecoprototype.blockentity.crafting.SimplifyStonecuttingAssemblerBlockEntity assembler) {

@@ -1,3 +1,22 @@
+## 1.5.8 (2026-12-14)
+
+本版只修一处：拆掉正在工作的装配室再放回，供应器就再也推不进料，表现像被锁住。根因在装配室自己——它把配方原料的 ItemStack 引用借给了九格预览，拆机清理预览 inventory 时把这个共享对象改成了空气，等于就地污染了全局配方；之后所有样板都拿空气去匹配，谁都匹配不上。现在预览只拿副本，配方原料不再被碰到。
+
+### ⚠️ 升级前必读
+
+1. **依赖地板与 1.5.7 一致**：Neo ECO AE Extension 21.3.1 以上、AE2 19.2.17 以上、LDLib2 2.2.40 以上。
+2. **换 jar 必须重启游戏**：F3+T 不会重载代码。配方污染是运行期内存态，重启后配方表重新载入即恢复，不用禁用模组清数据。
+3. **症状识别**：供应器显示 Crafting Locked 但锁定模式是默认 NONE、退回库存也是空，装配室放回后是空的却接不了单——就是这处污染，升级后恢复。
+
+### 修复
+
+1. **预览格不再借走配方原料**：`SimplifyAssemblerJob.previewStacks` 把 `Ingredient.getItems()` 的 stack 复制一份再放进预览 inventory，拆机清理不会碰到全局配方。
+2. **回归守卫**：GameTest `providerStillPushesAfterAssemblerIsBrokenAndReplaced` 走真实 AE2 供应器——编码样板 → 推料 → 拆机放回 → 再推，必须成功；把 `copy()` 退回旧写法会红在配方匹配失败。
+
+### 验证
+
+- JUnit **250/250**，GameTest **386/386**（含新守卫），运行时装载 eco 21.3.1。
+
 ## 1.5.7 (2026-12-13)
 
 本版只修一处：拆掉无线链路一端后，进世界就闪退。唤醒突发在 `WirelessLinks.tendWakes` 里边走 `urgentUntil` 边删同一个键，下一 tick 抛 `ConcurrentModificationException`；现在改成遍历键的快照、按 key 删除，断掉的链路记录当场从表里摘掉，不再拖到下一轮百 tick 扫描。
