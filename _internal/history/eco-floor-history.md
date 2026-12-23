@@ -15,6 +15,7 @@
 *   **三把尺读数**：类级——我们字节码引用的 166 个 eco 类型在 21.3.2 全部解析，0 缺；成员级——`audit_eco_abi.py` 对 21.3.1 与 21.3.2 输出完全相同（都是 `<init>` / record / 桥接 get 那几条 javap 假阳性），diff 只有标题文件名；构造子级——71 个描述符两边都 0 缺。
 *   **连带地板**：eco 21.3.2 的 `mods.toml` 把可选依赖 ae2lt 从 `[2.1.4-beta3,)` 抬到 `[2.1.5,)`。dev 里 build.gradle 的 `runtimeOnly` 会把 ae2lt 放进 classpath，FML 加载期直接报 `Mod neoecoae only supports ae2lt 2.1.5 or above`，GameTest 服务端起不来（gradle 仍可能报 BUILD SUCCESSFUL，要看日志里的 ModLoadingException）。两颗一起升：ae2lt 2.2.0-alpha + thunderbolt 2.1.0-alpha（新版 ae2lt 要 thunderbolt ≥ 2.1.0-alpha）；两者都不要求抬 LDLib2，AE2 仍是 `[19.2.17,19.3)`。
 *   **落地**：jar SHA-256 `8229c22729a36016f7b365cd1f76e702cc093d3a819106b1af749df123c167b9`；`build.gradle` 依赖与 `mods.toml` 地板同改。2026-12-23 验证：重编通过、三处 `isMirrored()` 补齐后 JUnit 全绿、GameTest 387/387。
+*   **第三方连带断裂（2026-12-23 整合包实测）**：21.3.2 把 `ECOCraftingCPULogic.insertForJob(UUID, AEKey, long, Actionable)` 改成了 `insert(AEKey, long, Actionable)`，输出交付拆到 `ECOCpuInventoryReturn` / `ECOCraftingOutputDelivery`。`ae2ts-3.7`（AE2 Time Tech）的 `ae2ts.mixins.json:EcoExactOutputMixin` 仍 `@Inject` 旧方法 `insertForJob`，玩家右键计算主机打开 `ComputationCpuSelector` 时首次加载 `ECOCraftingCPULogic` 即抛 `MixinApplyError` / `InvalidInjectionException`，服务端 tick 崩溃。崩溃栈里没有本模组类，本模组 mixin 全部正常应用，属 ae2ts 与 eco 21.3.2 的 ABI 不兼容；整合包需更新 ae2ts 或在 1.5.8 发布版下退回 eco 21.3.1。
 
 ### 2026-11-27：抬至 21.3.0
 *   **断裂面**：包名重构（`crafting.*` -> `grid.crafting.*`，`storage.*` -> `grid.storage.*`）。
