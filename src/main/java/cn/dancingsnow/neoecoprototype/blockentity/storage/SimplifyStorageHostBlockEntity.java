@@ -224,6 +224,14 @@ public class SimplifyStorageHostBlockEntity
         this.mirrored = mirrored;
     }
 
+    /** eco 21.3.2 splits the player's mirror toggle from the layout's actual mirrored state; the preview
+     * extension reads this one. We already track the built state in {@link #mirrored} (published onto the
+     * block state by {@link #updateState(boolean)}), so answer from that rather than from the toggle. */
+    @Override
+    public boolean isMirrored() {
+        return mirrored;
+    }
+
     /** Recorded by the calculator; published onto the block state by {@link #updateState(boolean)}. */
     public void setCommunicationInterface(boolean communicationInterface) {
         this.communicationInterface = communicationInterface;

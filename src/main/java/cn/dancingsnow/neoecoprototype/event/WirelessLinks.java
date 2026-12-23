@@ -422,6 +422,22 @@ public final class WirelessLinks {
         public Component asComponent() {
             return Component.translatable(langKey, args);
         }
+
+        /**
+         * Whether this outcome is a refusal worth telling the player about on an automatic bind, where they
+         * did not tap a card and a successful link is its own quiet reward. The successful and the merely
+         * "wait / already there" keys are the ones that must not spam a player who is placing a row of
+         * devices with a marked card in hand; everything else names a reason the link was not made, which is
+         * exactly what a player needs when the fifth device in a row silently does not join.
+         */
+        public boolean isRefusal() {
+            String name = langKey.substring(langKey.lastIndexOf('.') + 1);
+            return !switch (name) {
+                case "linked", "recorded_no_edge", "recorded_no_node", "already_linked", "no_node_yet",
+                     "one_network" -> true;
+                default -> false;
+            };
+        }
     }
 
     /**
@@ -1420,7 +1436,14 @@ public final class WirelessLinks {
                 continue;
             }
             data.pendingAutoConnect.remove(placedPos);
-            bindReply(acting, type, pending.marked(), placed, pending.group());
+            WirelessLinks.Reply reply =
+                    bindReply(acting, type, pending.marked(), placed, pending.group());
+            // A successful auto-link is its own quiet reward; a refused one must say why. Without this the
+            // fifth device simply did not join and the player had no idea a limit had been hit - the report
+            // this fixes. The log always carries the full English line either way.
+            if (reply.isRefusal()) {
+                player.sendSystemMessage(reply.asComponent());
+            }
         }
     }
 

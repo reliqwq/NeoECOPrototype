@@ -330,6 +330,12 @@ public class CommunicationCoreBlockEntity extends WirelessChannelModuleBlockEnti
         return false;
     }
 
+    /** eco 21.3.2 reads this when previewing an extension; a column has no mirrored side to preview. */
+    @Override
+    public boolean isMirrored() {
+        return false;
+    }
+
     @Override
     public void setMirrorBuild(boolean mirrorBuild) {
         // Intentionally ignored; see isMirrorBuild().

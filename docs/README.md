@@ -26,4 +26,7 @@
 `internals/` 下的排障记录：
 
 - [装配室预览格借走配方原料引用](internals/assembler-preview-alias.md) — 拆机后供应器拒推的根因：预览 inventory 清空时把共享的 Ingredient stack 改成空气。
+- [装配室九宫格改成手动装料](internals/assembler-hand-feed.md) — 只读预览格改成真输入栏，放料自动按输入反查配方开工；与 AE2 推料路径并存。
 - [无线链路唤醒突发的迭代删除](internals/wireless-links.md) — 拆飞线一端引发的 CME 与 1.5.7 修复、1.5.2-hotfix1 回移植。
+- [升格卡与合成任务的忙态防护](internals/upgrade-busy-guard.md) — 升格拆集群会吞掉正在跑的合成批次；running 与并行容量的判据区别。
+- [普通挖掘接口保留配置的掉落物 id](internals/interface-preserve-drop.md) — 手搓 saveAdditional 漏了 BLOCK_ENTITY_DATA 的 id，第三方给接口 BE 挂数据后存盘崩溃。

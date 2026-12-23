@@ -7,6 +7,8 @@ import appeng.core.definitions.AEItems;
 import cn.dancingsnow.neoecoae.all.NEMultiBlocks;
 import cn.dancingsnow.neoecoae.blocks.entity.ECOMachineCasingBlockEntity;
 import cn.dancingsnow.neoecoae.blocks.entity.computation.ECOComputationCoolingControllerBlockEntity;
+import cn.dancingsnow.neoecoae.blocks.entity.computation.ECOComputationSystemBlockEntity;
+import cn.dancingsnow.neoecoae.blocks.entity.crafting.ECOCraftingSystemBlockEntity;
 import cn.dancingsnow.neoecoae.blocks.entity.crafting.ECOCraftingPatternBusBlockEntity;
 import cn.dancingsnow.neoecoae.util.ICellHost;
 import cn.dancingsnow.neoecoprototype.NeoECOPrototype;
@@ -346,6 +348,42 @@ public class SimplifyStructureExpansionCardItem extends Item {
         return InteractionResult.CONSUME;
     }
 
+    /**
+     * Whether a host has work that a tier swap would destroy. eco tears the cluster down on a swap; any
+     * job holding in-flight items loses them to the world instead of the network, which both strands the
+     * AE2 job and can bury the server in dropped stacks. Two host families hold such work:
+     *
+     * <ul>
+     *   <li>A crafting host with a worker batch executing. Read
+     *       {@link cn.dancingsnow.neoecoae.multiblock.cluster.NECraftingCluster#getRunningBatchCount()},
+     *       not the host's {@code getRunningThreadCount()} - the latter goes through the network cluster's
+     *       cached capability snapshot and can still say zero right after a job starts. The cluster's count
+     *       is a live long, with no cache in between. Fall back to the host's local count when no cluster.</li>
+     *   <li>A computation host with an active crafting CPU. eco's computation cluster runs these CPUs and
+     *       keeps their in-flight bytes in the threading cores; destroying the cluster kills them and dumps
+     *       their items. {@code getActiveCPUCount()} counts CPUs that have a job or remaining items, and
+     *       in a network sums every member's count, so it catches work on this host even when the cluster
+     *       is networked. This is the case the 2026-12-21 OOM exposed: the guard only knew crafting hosts,
+     *       a networked computation host was migrated mid-job, and the dropped items exhausted the heap.</li>
+     * </ul>
+     *
+     * Storage hosts hold no such work and stay out of the answer.
+     */
+    public static boolean hasCraftingWork(MultiBlockBuildController.Host host) {
+        if (host instanceof ECOCraftingSystemBlockEntity crafting) {
+            var cluster = crafting.getCluster();
+            if (cluster != null && cluster.getRunningBatchCount() > 0) {
+                return true;
+            }
+            return crafting.getLocalRunningThreadCount() > 0;
+        }
+        if (host instanceof ECOComputationSystemBlockEntity computing) {
+            var cluster = computing.getCluster();
+            return cluster != null && cluster.getActiveCPUCount() > 0;
+        }
+        return false;
+    }
+
     private void grow(MultiBlockBuildController.Host host, ServerLevel level, BlockPos pos,
                       ServerPlayer player, net.minecraft.world.InteractionHand hand) {
         // Plain: growing moves no host, so the parts this click hands back carry no tier to wear.
@@ -353,6 +391,14 @@ public class SimplifyStructureExpansionCardItem extends Item {
         if (!host.canPlayerInteract(player) || host.isBuildInProgress()
                 || MigrationManager.isMigrating(level, pos)) {
             say(player, "card.neoecoprototype.expansion.busy");
+            return;
+        }
+        // A tier swap destroys the cluster; a grow rebuilds it. Either one on a host with a batch
+        // executing drops that job on the floor while its AE2 CPU waits forever, which reads to the player
+        // as a stuck terminal (and to the watchdog as a saturated server). Refuse before touching anything:
+        // no block moves and the card is not spent, so retrying after the batch finishes just works.
+        if (hasCraftingWork(host)) {
+            say(player, "card.neoecoprototype.expansion.crafting_busy");
             return;
         }
         MultiBlockDefinition definition = host.getBuildDefinition();

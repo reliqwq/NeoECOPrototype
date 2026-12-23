@@ -69,7 +69,8 @@ dependencies {
     // for a lightning test bed. DE 3.4.0 wanted [2.2.44,) and is off the dev runtime since 2026-11-12, so
     // compile and runtime are one version again - and note ae2lt 2.1.4-beta3 declares no ldlib2
     // dependency at all (measured: its required list is neoforge/minecraft/ae2/ae2wtlib_api/thunderbolt),
-    // so lightning does not need the bump either.
+    // so lightning does not need the bump either. The 2.2.0-alpha we moved to on 2026-12-22 still names
+    // no ldlib2 and keeps ae2 [19.2.17,19.3), so both floors stay where they are.
     compileOnly files("libs/ldlib2-neoforge-1.21.1-2.2.40-all.jar")
     runtimeOnly files("libs/ldlib2-neoforge-1.21.1-2.2.40-all.jar")
     testImplementation files("libs/ldlib2-neoforge-1.21.1-2.2.40-all.jar")
@@ -282,7 +283,7 @@ dependencies {
 // level: NEBlockEntity and ECOComputationDriveBlockEntity descriptors unchanged. Compile, JUnit and 355/355
 // GameTests green against it. The one GameTest that went red was our own stale assertion (chest terminal
 // used to expose the whole grid); it now asserts the terminal reads only its own cell.
-    implementation files("neoecobeta/neoecoae-21.3.1.jar")
+    implementation files("neoecobeta/neoecoae-21.3.2.jar")
     // computatio is jarjar'd inside the eco jar (META-INF/jarjar/), so javac cannot see it there.
     // beta4 moved ExactAmount out of eco's own facade into this library's api package; our
     // infinite-cell handlers implement ExactAmountSource and need the type on the compile classpath.
@@ -317,15 +318,19 @@ dependencies {
     // 配方 JSON 仍然各自带 mod_loaded = ae2lt 条件。
     // 这两颗 jar 进运行期的意义就是给那条配方一个真的加载环境：没有它们，任何 dev 环境里那条配方都是
     // 静默丢弃，"我们的处理器装配室能不能做闪电的过载处理器"这一面套件永远看不见。
-    // 它自己 required（2.1.4-beta3 现量）：neoforge [21.1.220,) + minecraft [1.21.1,1.22) +
-    // ae2 [19.2.17,19.3) + ae2wtlib_api + thunderbolt [2.0.3,3.0.0)；ae2wtlib_api 由 run/mods 与
-    // run-gametest/mods 里那颗 ae2wtlib-19.5.1 提供，所以不重复声明。2.1.4-beta3 一个 ldlib2 依赖都不写
+    // 它自己 required（2.2.0-alpha 现量）：neoforge [21.1.220,) + minecraft [1.21.1,1.22) +
+    // ae2 [19.2.17,19.3) + ae2wtlib_api + thunderbolt [2.1.0-alpha,3.0.0)；ae2wtlib_api 由 run/mods 与
+    // run-gametest/mods 里那颗 ae2wtlib-19.5.1 提供，所以不重复声明。2.2.0-alpha 一个 ldlib2 依赖都不写
     // （旧 2.1.2-beta4 要 [2.2.42,3.0.0)，那颗仍留在 libs/ 里只做对照），因此这里不需要抬 LDLib2。
+    // 2026-12-22：eco 21.3.2 把 ae2lt 地板抬到 [2.1.5,)，旧的 2.1.4-beta3 让 FML 在加载期直接拒绝
+    // （"Mod neoecoae only supports ae2lt 2.1.5 or above"，GameTest 服务端起不来），两颗一起升到
+    // ae2lt 2.2.0-alpha + thunderbolt 2.1.0-alpha；thunderbolt 2.1.0-alpha 只要求 neoforge/minecraft/ae2，
+    // 无新地板。发布地板仍不含这两颗（可选联动），只是 dev 运行期要满足 eco 的地板。
     // run/mods 里原先手放的两颗副本已改 .disabled：同一颗 mod 从 classpath 和 run/mods 各来一份会让 FML
     // 在启动期报重复，恢复它们之前先把上面这两行去掉。
-    compileOnly files("libs/ae2lt-2.1.4-beta3.jar")
-    runtimeOnly files("libs/ae2lt-2.1.4-beta3.jar")
-    runtimeOnly files("libs/thunderbolt-2.0.3.jar")
+    compileOnly files("libs/ae2lt-2.2.0-alpha.jar")
+    runtimeOnly files("libs/ae2lt-2.2.0-alpha.jar")
+    runtimeOnly files("libs/thunderbolt-2.1.0-alpha.jar")
     // Optional OmniCells API is needed by the eco-native Omni adapter.
     compileOnly files("libs/ae2omnicells-1.1.6.jar")
     compileOnly files("libs/Registrate-MC1.21.1-1.4.8.jar")

@@ -9397,6 +9397,67 @@ public final class NeoECOPrototypeGameTests {
     }
 
     /**
+     * The busy guard end-to-end on a REAL formed host: inject a running batch into the host's actual
+     * cluster, then right-click it with an expansion card the way a player does. The click must be
+     * refused - no card spent, no build or migration started. UpgradeBusyGuardTest only feeds a mock
+     * getter and so cannot catch a guard wired to the wrong host or bypassed by the click path.
+     */
+    @GameTest(template = "l1_room", batch = "f1_busy_guard_click", timeoutTicks = 300,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void busyGuardRefusesCardOnRealFormedCraftingHost(GameTestHelper helper) {
+        buildRoomKept(helper, CARD_HOST,
+                ModRegistration.SIMPLIFY_CRAFTING_SYSTEM_BLOCK.get(),
+                ModRegistration.SIMPLIFY_CRAFTING_INTERFACE_BLOCK.get(),
+                ModRegistration.SIMPLIFY_CRAFTING_INTERFACE_BLOCK.get(), false, (host, finish) -> {
+                    try {
+                        if (!(host instanceof cn.dancingsnow.neoecoae.blocks.entity.crafting
+                                .ECOCraftingSystemBlockEntity crafting)) {
+                            helper.fail("the formed host is not an ECOCraftingSystemBlockEntity: "
+                                    + host.getClass().getName());
+                            return;
+                        }
+                        var cluster = crafting.getCluster();
+                        if (cluster == null) {
+                            helper.fail("the formed crafting host has no cluster, so the guard's first "
+                                    + "read can only fall through to the local count");
+                            return;
+                        }
+                        var field = cn.dancingsnow.neoecoae.multiblock.cluster.NECraftingCluster.class
+                                .getDeclaredField("runningBatches");
+                        field.setAccessible(true);
+                        field.setLong(cluster, 1L);
+                        helper.assertTrue(cluster.getRunningBatchCount() > 0,
+                                "injected runningBatches but getRunningBatchCount() is still "
+                                        + cluster.getRunningBatchCount());
+                        helper.assertTrue(
+                                cn.dancingsnow.neoecoprototype.items.SimplifyStructureExpansionCardItem
+                                        .hasCraftingWork(host),
+                                "the busy guard returned false on a real formed host whose cluster "
+                                        + "reports a running batch");
+
+                        var player = cardPlayer(helper);
+                        player.setShiftKeyDown(true);
+                        giveExpansionCard(player);
+                        var anchor = helper.absolutePos(CARD_HOST);
+                        helper.assertTrue(helper.getLevel().getBlockState(anchor).getBlock()
+                                        == ModRegistration.SIMPLIFY_CRAFTING_SYSTEM_BLOCK.get(),
+                                "the host block changed before the click");
+                        useExpansionCard(helper, player);
+                        helper.assertTrue(player.getItemInHand(InteractionHand.MAIN_HAND).getCount() == 1,
+                                "the busy host spent the card; the click was not refused");
+                        helper.assertTrue(helper.getLevel().getBlockState(anchor).getBlock()
+                                        == ModRegistration.SIMPLIFY_CRAFTING_SYSTEM_BLOCK.get(),
+                                "the busy host's block changed; the click was not refused");
+                        helper.succeed();
+                    } catch (ReflectiveOperationException e) {
+                        helper.fail("could not inject a running batch into the real cluster: " + e);
+                    } finally {
+                        finish.run();
+                    }
+                });
+    }
+
+    /**
      * The report this guards: a network that charges fine starts losing generation once the crafting
      * host is built into it. AE2 pays a grid from exactly one passive generator, so this fixture stands
      * the 6000 AE/t superconductive interface and an energy cell on the host's own network first, then
@@ -15121,22 +15182,15 @@ public final class NeoECOPrototypeGameTests {
     }
 
     /**
-     * The assembler's grid is display-only - this machine is driven by a pattern provider - but its slots were
-     * built with AE2's {@code FakeSlot}, which refuses placement and pickup and still <em>writes</em>: that
-     * class's {@code set} only asks {@code canSetFilterTo} (the inventory's own {@code isItemValid}) and then
-     * calls {@code AppEngSlot.set}, whose body is {@code inventory.setItemDirect}. So JEI's "fill this ghost
-     * slot" put real stacks into the crafting grid, the stacks were saved with the block entity, and breaking
-     * the assembler dropped them back out - the report this guard was written for.
-     *
-     * <p>{@code DisplayOnlyGridSlot} refuses both write entry points ({@code set} and {@code setFilterTo}, the
-     * second being the packet AE2 sends from the client). The test reads the menu's own slots rather than
-     * constructing a slot of its own choosing, so reverting the menu to {@code FakeSlot} is red here instead
-     * of silently unguarded; and it checks the read half too, because nine slots that mirror nothing would
-     * also pass a writes-refused assertion.
+     * The assembler's grid is now a real input inventory: a player drops materials in and the machine matches
+     * them to a recipe on its own, with no AE2 pattern. This guard checks both halves of that. The menu's
+     * grid slots must accept a hand placement and let the player take leftovers back (they used to be
+     * {@code DisplayOnlyGridSlot} ghost slots that refused both); and the BE must start a job from the exact
+     * ingredients of a bundled recipe, consuming one of each while leaving the rest of a stack in place.
      */
-    @GameTest(template = "empty", batch = "assembler_ghost_write", timeoutTicks = 100,
+    @GameTest(template = "empty", batch = "assembler_hand_feed", timeoutTicks = 100,
             templateNamespace = NeoECOPrototype.MOD_ID)
-    public static void assemblerGridSlotsRefuseEveryWritePath(GameTestHelper helper) {
+    public static void assemblerGridAcceptsMaterialsAndStartsJob(GameTestHelper helper) {
         var pos = new BlockPos(1, 2, 1);
         helper.setBlock(pos, ModRegistration.SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK.get());
         if (!(helper.getBlockEntity(pos) instanceof cn.dancingsnow.neoecoprototype.blockentity.crafting
@@ -15147,53 +15201,90 @@ public final class NeoECOPrototypeGameTests {
         var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
         var menu = new cn.dancingsnow.neoecoprototype.menu.ProcessorAssemblerMenu(
                 0, player.getInventory(), host);
-        var grid = host.getSubInventory(
-                cn.dancingsnow.neoecoprototype.blockentity.crafting
-                        .SimplifyStonecuttingAssemblerBlockEntity.PREVIEW_INVENTORY);
         var gridSlots = menu.getSlots(appeng.menu.SlotSemantics.MACHINE_CRAFTING_GRID);
-        var wrong = new java.util.ArrayList<String>();
         if (gridSlots.size() != 9) {
             helper.fail("the assembler menu exposes " + gridSlots.size()
                     + " slots under MACHINE_CRAFTING_GRID, expected the 9 grid slots");
             return;
         }
-        for (int slot = 0; slot < 9; slot++) {
-            if (!(gridSlots.get(slot) instanceof cn.dancingsnow.neoecoprototype.menu.DisplayOnlyGridSlot)) {
-                wrong.add("grid slot " + slot + " is " + gridSlots.get(slot).getClass().getSimpleName());
-            }
-        }
-        if (!wrong.isEmpty()) {
-            helper.fail("the assembler menu no longer builds display-only grid slots: " + wrong
-                    + " - AE2's FakeSlot writes straight through into the crafting grid");
-            return;
-        }
         var marked = new ItemStack(net.minecraft.world.item.Items.COPPER_INGOT);
-        // Hand placement stays refused on purpose: this machine only ever eats pattern-driven materials, so a
-        // stack a player pushed in by hand would just sit in the grid until the block came back apart. AE2's
-        // own assembler is a real crafting grid; this one is a readout.
-        if (gridSlots.get(0).mayPlace(marked.copy())) {
-            helper.fail("the assembler's grid slot 0 now accepts a hand placement - the grid is display-only"
-                    + " by decision, so nothing should consume a stack the player pushed in");
+        if (!gridSlots.get(0).mayPlace(marked.copy())) {
+            helper.fail("grid slot 0 refuses a hand placement; the grid is a real input inventory now");
             return;
         }
-        if (gridSlots.get(0).mayPickup(player)) {
-            helper.fail("the assembler's grid slot 0 now lets the cursor take from it, which is the other half"
-                    + " of treating this grid as a machine-owned pattern workspace");
-            return;
-        }
+        // A write through the slot must land in the grid, so the player's material is really stored.
         gridSlots.get(0).set(marked.copy());
-        ((appeng.menu.slot.FakeSlot) gridSlots.get(2)).setFilterTo(marked.copy());
-        if (!grid.getStackInSlot(0).isEmpty() || !grid.getStackInSlot(2).isEmpty()) {
-            helper.fail("a ghost write reached the crafting grid: slot 0 holds " + grid.getStackInSlot(0)
-                    + ", slot 2 holds " + grid.getStackInSlot(2) + " - whatever is in this grid saves with"
-                    + " the block entity and drops when the assembler is broken");
+        var grid = host.getSubInventory(
+                cn.dancingsnow.neoecoprototype.blockentity.crafting
+                        .SimplifyStonecuttingAssemblerBlockEntity.PREVIEW_INVENTORY);
+        if (!grid.getStackInSlot(0).is(marked.getItem())) {
+            helper.fail("a slot write did not reach the grid: slot 0 holds " + grid.getStackInSlot(0));
             return;
         }
-        grid.setItemDirect(4, marked.copy());
-        if (!gridSlots.get(4).getItem().is(marked.getItem())) {
-            helper.fail("the grid slot stopped mirroring the inventory: it shows " + gridSlots.get(4).getItem()
-                    + " while the grid holds " + grid.getStackInSlot(4));
+        // Once it holds something, the player must be able to take it back - a real input slot, not a ghost.
+        if (!gridSlots.get(0).mayPickup(player)) {
+            helper.fail("grid slot 0 refuses pickup of a stored stack; the player must get leftovers back");
             return;
+        }
+        grid.setItemDirect(0, net.minecraft.world.item.ItemStack.EMPTY);
+
+        // So the hand-fed job has an actual recipe to match, take the three ingredients of the bundled
+        // logic-processor recipe and drop one of each into the grid (two of one as a stack to check that
+        // only one unit per slot is consumed). Mark the machine powered by reflection: the tick that pays
+        // AE2's energy tax needs a grid, which the empty template does not stand up.
+        // Pick the first bundled recipe whose ingredients all name a concrete item, so the grid can be
+        // filled with exact matches. Do not assume a particular output - any item-output recipe works.
+        var recipe = helper.getLevel().getRecipeManager()
+                .getAllRecipesFor(cn.dancingsnow.neoecoprototype.registration.ModRegistration
+                        .PROCESSOR_ASSEMBLER_RECIPE_TYPE.get())
+                .stream()
+                .map(RecipeHolder::value)
+                .filter(r -> r.hasItemOutput()
+                        && r.ingredients().stream().allMatch(g -> g.getItems().length > 0))
+                .findFirst().orElse(null);
+        if (recipe == null) {
+            helper.fail("no bundled processor recipe with concrete ingredients to hand-feed");
+            return;
+        }
+        var ingredients = recipe.ingredients();
+        for (int i = 0; i < ingredients.size(); i++) {
+            ItemStack feed = ingredients.get(i).getItems()[0].copy();
+            feed.setCount(2);
+            grid.setItemDirect(i, feed);
+        }
+        try {
+            var powered = cn.dancingsnow.neoecoprototype.blockentity.crafting
+                    .SimplifyStonecuttingAssemblerBlockEntity.class.getDeclaredField("powered");
+            powered.setAccessible(true);
+            powered.setBoolean(host, true);
+        } catch (ReflectiveOperationException e) {
+            helper.fail("could not mark the assembler powered for the hand-feed: " + e);
+            return;
+        }
+        cn.dancingsnow.neoecoprototype.blockentity.crafting.SimplifyStonecuttingAssemblerBlockEntity
+                .serverTick(helper.getLevel(), pos, helper.getBlockState(pos), host);
+        // The job is in flight and each ingredient slot lost one unit while keeping the second, so the
+        // machine can run the recipe again on the next tick.
+        boolean started = false;
+        try {
+            var field = cn.dancingsnow.neoecoprototype.blockentity.crafting
+                    .SimplifyStonecuttingAssemblerBlockEntity.class.getDeclaredField("activeJob");
+            field.setAccessible(true);
+            started = field.get(host) != null;
+        } catch (ReflectiveOperationException e) {
+            helper.fail("could not read the active job: " + e);
+            return;
+        }
+        if (!started) {
+            helper.fail("a grid full of a valid recipe's ingredients did not start a hand-fed job");
+            return;
+        }
+        for (int i = 0; i < ingredients.size(); i++) {
+            if (grid.getStackInSlot(i).getCount() != 1) {
+                helper.fail("ingredient slot " + i + " has " + grid.getStackInSlot(i).getCount()
+                        + " left; one unit per slot should have been consumed, leaving the second");
+                return;
+            }
         }
         helper.succeed();
     }
@@ -31327,6 +31418,71 @@ public final class NeoECOPrototypeGameTests {
                     .HighlightBlockPayload.TYPE, "the hint came back under the wrong packet type");
         } finally {
             buffer.release();
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A plain-mined powered interface keeps its block entity state on the dropped block item, and that
+     * component has to survive world save. CustomData.CODEC_WITH_ID validates that the block_entity_data
+     * tag carries an "id" when the player's inventory is written to NBT; before 2026-12-23 attachState
+     * built the tag with saveAdditional + CustomData.of, which omits the id that
+     * BlockItem.setBlockEntityData writes via BlockEntity.addEntityType. Any extra data on the block
+     * entity - reported from a real world as Molecular Manipulator's NeoForgeData recipe team on a
+     * plain-mined simplify_powered_me_interface - then crashed the save with
+     * "IllegalStateException: Missing id for entity in: ...".
+     *
+     * <p>Priority sets a non-empty block entity state without needing an AE2 grid, and the CODEC_WITH_ID
+     * round-trip below is exactly the validation that threw in the crash. Reverting attachState to
+     * saveAdditional + CustomData.of makes this red on the missing id.
+     */
+    @GameTest(template = "empty", batch = "interface_preserve_drop", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void plainMinedInterfaceDropCarriesBlockEntityId(GameTestHelper helper) {
+        var pos = new BlockPos(2, 2, 2);
+        var block = ModRegistration.SIMPLIFY_POWERED_ME_INTERFACE_BLOCK.get();
+        helper.setBlock(pos, block);
+        var state = helper.getBlockState(pos);
+        if (!(helper.getBlockEntity(pos) instanceof appeng.blockentity.misc.InterfaceBlockEntity iface)) {
+            helper.fail("no interface block entity at " + pos);
+            return;
+        }
+        iface.setPriority(7);
+        var absolute = helper.absolutePos(pos);
+        var builder = new net.minecraft.world.level.storage.loot.LootParams.Builder(helper.getLevel())
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN,
+                        net.minecraft.world.phys.Vec3.atCenterOf(absolute))
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_STATE,
+                        state)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY,
+                        iface)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL,
+                        ItemStack.EMPTY)
+                .withParameter(
+                        net.minecraft.world.level.storage.loot.parameters.LootContextParams.ENCHANTMENT_LEVEL, 0)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY,
+                        helper.makeMockPlayer(GameType.SURVIVAL));
+        var drop = new ItemStack(block);
+        cn.dancingsnow.neoecoprototype.block.crafting.InterfacePreserveDrop.attachState(
+                state, builder, java.util.List.of(drop), block);
+        var data = drop.get(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA);
+        if (data == null) {
+            helper.fail("the plain-mined interface drop has no BLOCK_ENTITY_DATA, so its priority was lost");
+            return;
+        }
+        String expected = net.minecraft.world.level.block.entity.BlockEntityType
+                .getKey(iface.getType()).toString();
+        String id = data.copyTag().getString("id");
+        if (!expected.equals(id)) {
+            helper.fail("the drop's BLOCK_ENTITY_DATA is missing the block entity id: got '" + id
+                    + "', expected '" + expected + "' - CustomData.CODEC_WITH_ID will throw on world save");
+            return;
+        }
+        var encoded = net.minecraft.world.item.component.CustomData.CODEC_WITH_ID
+                .encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, data).result();
+        if (encoded.isEmpty()) {
+            helper.fail("CustomData.CODEC_WITH_ID refused the interface drop's block_entity_data on save");
+            return;
         }
         helper.succeed();
     }

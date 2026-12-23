@@ -2,11 +2,8 @@ package cn.dancingsnow.neoecoprototype.block.crafting;
 
 import appeng.blockentity.misc.InterfaceBlockEntity;
 import appeng.hooks.WrenchHook;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -27,7 +24,15 @@ import java.util.List;
  * {@code InterfaceBlockEntity.addAdditionalDrops} in the block's {@code onRemove}, which is why a
  * stray pickaxe hit scatters a configured interface across the floor. The whole state is already
  * in {@code saveAdditional}, and vanilla {@code BlockItem} restores {@code BLOCK_ENTITY_DATA}
- * into a fresh block entity on placement, so carrying that tag across is enough to keep all of it.
+ * into a fresh block entity on placement.
+ *
+ * <p>Write it with {@link BlockEntity#saveToItem}, not by hand with {@code saveAdditional} +
+ * {@code CustomData.of}: the latter omits the {@code id} that {@code BlockItem.setBlockEntityData}
+ * puts in via {@code BlockEntity.addEntityType}, and {@code CustomData.CODEC_WITH_ID} demands that
+ * id when the stack is written to NBT. Any third-party data on the block entity (measured 2026-12-23:
+ * Molecular Manipulator's {@code NeoForgeData.molecularmanipulator_recipe_team} on a plain-mined
+ * powered interface) then made the drop crash world save with
+ * {@code IllegalStateException: Missing id for entity in: ...}.
  *
  * <p>{@code WrenchHook.isDisassembling()} is AE2's own thread-local, set for the whole
  * {@code disassembleWithWrench} call (which covers both getDrops and onRemove) and cleared after.
@@ -60,15 +65,9 @@ public final class InterfacePreserveDrop {
         if (!(found instanceof InterfaceBlockEntity iface)) {
             return drops;
         }
-        CompoundTag tag = new CompoundTag();
-        iface.saveAdditional(tag, params.getLevel().registryAccess());
-        if (tag.isEmpty()) {
-            return drops;
-        }
-        CustomData data = CustomData.of(tag);
         for (ItemStack drop : drops) {
             if (drop.getItem() instanceof BlockItem item && item.getBlock() == block) {
-                drop.set(DataComponents.BLOCK_ENTITY_DATA, data);
+                iface.saveToItem(drop, params.getLevel().registryAccess());
                 break;
             }
         }

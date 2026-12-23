@@ -128,6 +128,11 @@ public class WirelessLinkCardItem extends Item {
             // and the reply line reads off AE2's own numbers.
         }
         NeoECOPrototype.LOGGER.info("wireless link card: {}", report.english());
+        // The key goes out unrendered, so the client writes the line in the player's own language; the English
+        // sentence stays in the log because that is what the guards and the diagnostics read. Restored after
+        // cedddbd05 dropped it: every refusal then went to the log only, so a player whose fifth link was
+        // refused saw no message at all and could only guess at a limit from how many devices had joined.
+        player.sendSystemMessage(report.asComponent());
         return InteractionResult.CONSUME;
     }
 

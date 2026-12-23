@@ -117,6 +117,7 @@
   "card.neoecoprototype.migration.wrong_machine": "这只盘管的不是这台机器现在这一档，盘没有消耗",
   "card.neoecoprototype.migration.at_top": "主机等级已满，没有更高等级了",
   "card.neoecoprototype.expansion.busy": "这台机器正在建造中，或者你操作不了它",
+  "card.neoecoprototype.expansion.crafting_busy": "当前主机存在任务，无法升级",
   "card.neoecoprototype.expansion.no_definition": "未找到符合要求的已经成型的主机",
   "card.neoecoprototype.expansion.at_top": "%1$s 已经是最高档，上面没有更高等级了（边长 %2$s 也已到顶）",
   "card.neoecoprototype.expansion.fixed_shape": "%1$s 只有一种固定形状，扩容卡既扩不动它，也没有档可升",

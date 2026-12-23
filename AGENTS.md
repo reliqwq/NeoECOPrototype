@@ -36,16 +36,17 @@ Neo ECO AE Extension（下称 eco）的 **L1 超前期扩展**：给 eco 的 L4 
 | Minecraft | 1.21.1 | `[1.21.1,1.22)` | `neoforge.mods.toml` |
 | NeoForge | 21.1.251 | `[21.1.0,)` | `build.gradle`、`neoforge.mods.toml` |
 | AE2 | 19.2.17 | `[19.2.17,)` | `build.gradle`、`neoforge.mods.toml` |
-| Neo ECO AE Extension | **21.3.1** | `[21.3.1,)` | `build.gradle`、`neoforge.mods.toml` |
+| Neo ECO AE Extension | **21.3.2** | `[21.3.2,)` | `build.gradle`、`neoforge.mods.toml` |
 | LDLib2 | 2.2.40，硬依赖 | `[2.2.40,)` | `build.gradle`、`neoforge.mods.toml` |
 | 数据能源 | 3.4.0，`compileOnly`；dev 不装 | 可选 | `build.gradle` |
-| ae2lt / thunderbolt | 2.1.4-beta3 / 2.0.3，ae2lt `compileOnly` + `runtimeOnly`、thunderbolt `runtimeOnly`；Java 引用只在 `integration/lightning/LightningKeys` | 可选 | `build.gradle` |
+| ae2lt / thunderbolt | 2.2.0-alpha / 2.1.0-alpha，ae2lt `compileOnly` + `runtimeOnly`、thunderbolt `runtimeOnly`；Java 引用只在 `integration/lightning/LightningKeys` | 可选 | `build.gradle` |
 
-- eco 基线文件：`neoecobeta/neoecoae-21.3.1.jar`；SHA-256 `0d27a95d1ee584a15b8c14b3916af144fa1f703a9f90843cc6b30f8e8b170bdf`。上游 jar 目录 `neoecobeta/`、`libs/` 都被 gitignore，新克隆须按 `build.gradle` 的文件名补齐。
+- eco 基线文件：`neoecobeta/neoecoae-21.3.2.jar`；SHA-256 `8229c22729a36016f7b365cd1f76e702cc093d3a819106b1af749df123c167b9`。上一个基线 21.3.1 的 SHA-256 是 `0d27a95d1ee584a15b8c14b3916af144fa1f703a9f90843cc6b30f8e8b170bdf`。上游 jar 目录 `neoecobeta/`、`libs/` 都被 gitignore，新克隆须按 `build.gradle` 的文件名补齐。
 - 模组版本号是 `build.gradle` 里的字面量，没有 `gradle.properties`。CI 只跑 `git diff --check` 与 grep，不编译；“CI 绿”不证明能构建或能启动。
 
-**当前地板为什么是 21.3.1**（逐档推演见 [eco-floor-history.md](_internal/history/eco-floor-history.md)）：
+**当前地板为什么是 21.3.2**（逐档推演见 [eco-floor-history.md](_internal/history/eco-floor-history.md)）：
 
+- **21.3.2**：合成执行/调度与存储列出大改（214 个 class 内容变化，`ECOBatchDispatchPlanning` / `ECOCraftingDispatchStrategy` 等被删，`ECOLinearBatchDispatch` 等新增）。我们引用的 166 个 eco 类型在 21.3.2 全在、0 缺；成员级缺失列表与 21.3.1 完全相同（只那几条 javap 假阳性），构造子 71 个描述符两边都 0 缺。没有强制理由，但编译基线 = 运行地板，跟到上游最新并据此重编验证。同时 eco 把 ae2lt 地板抬到 `[2.1.5,)`，dev 的 ae2lt/thunderbolt 一并升到 2.2.0-alpha / 2.1.0-alpha（见 §2 可选依赖要点）。2026-12-23 落地：重编通过、JUnit 全绿、GameTest **387/387**。
 - **21.3.1**：新增 `api/multiblock/ECOMultiblockReplacement` 及六只 BE 上的 `isMultiblockReplacementInProgress()` 守卫。升格迁移用它的逐格替换会话替掉三只外观冻结 Mixin；`MigrationManager.SESSIONS` 字段类型点名 `ECOMultiblockReplacement.Session`，21.3.0 用户第一次用升格卡就 NoClassDefFoundError。2026-12-08 落地：编译通过、构造子 71 个描述符 0 缺、GameTest 381/381。
 - **21.3.0**：`crafting.*` / `storage.*` 迁到 `grid.crafting.*` / `grid.storage.*`；删除 `ECOInfiniteStorageMember.isMember(ItemStack)`。驱动器灯色改读 MC 公开数据组件 `neoecoae_infinite_member`，保留匿名旧元件的紫色灯语义。
 - **21.2.17**：两只 tier 枚举覆写 `getCraftingStatusCpuTierGlyph()`，返回 eco 的 `api/ECOCpuTierGlyph`，方法描述符必须可解析。
@@ -57,7 +58,7 @@ Neo ECO AE Extension（下称 eco）的 **L1 超前期扩展**：给 eco 的 L4 
 1. 类级：发布 jar 点名的 eco 类型逐个对目标 jar 条目表。
 2. 成员级：`tools/audit_eco_abi.py`；注意它会打印父类、接口默认方法与构造子假阳性。
 3. 构造子级：`tools/audit_eco_ctors.py` 只比构造子描述符；record 加分量正是成员级看不见的 `NoSuchMethodError`。
-4. 照目标 jar 重编、跑 JUnit / GameTest、开客户端把 GUI 与渲染路径看一遍。
+4. 照目标 jar 重编、跑 JUnit / GameTest、开客户端把 GUI 与渲染路径看一遍。第 4 步不是形式：21.3.2 给 `MultiBlockBuildController.Host` 加了抽象方法 `isMirrored()`，我们三个直接 implements Host 的类（Storage / Trinity / CommunicationCore）都缺实现，三把尺全绿却编译失败——我们没引用这个方法，javap 比对看不见，只有编译器检查 implements 时才暴露。**接口新增抽象方法只能靠重编抓。**（同一版新增的 `hasNormalNetworkSwitch` / `hasHighEnergyNetworkSwitch` 是带默认实现的 L9 专用方法，我们非 L9 主机不需要覆盖。）
 
 2026-11-27 对 21.3.0 的静态读数：**416 class / 522 条 eco 引用 / 类级 0 缺；69 条构造子 / 0 缺**。2026-11-30 验收快照：JUnit **213/213**，GameTest **350/350**；客户端 **11/11 Mixin 类**命中、0 apply failed，迁移画面与目标档位完成提示已实机验收。2026-12-02 单类型长盘全撤、发电量配置化后重跑：GameTest **356/356**（比 11-30 多出的六条来自期间的其它守卫）。L1/EC9 装配室、GuideME 已实机验收，固定渲染器机器画面仍须单独眼验。
 
@@ -68,7 +69,7 @@ Neo ECO AE Extension（下称 eco）的 **L1 超前期扩展**：给 eco 的 L4 
 **可选依赖恢复 / 添加要点**：
 
 - 数据能源 3.4.0 自己要求 AE2 `[19.2.18,)`、LDLib2 `[2.2.44,)` 和 `ae2wtlib`。接回 dev 必须同时：恢复 `runtimeOnly`、把这两条运行时版本抬到 19.2.18 / 2.2.44、去掉 `run/mods/` 中 jar 的 `.disabled` 后缀（改名，不删除）。发布地板仍保持 19.2.17 / 2.2.40。
-- 闪电科技只有 `runtimeOnly`，用于过载处理器配方；它要求 AE2 `[19.2.17,19.3)`、`ae2wtlib_api`、thunderbolt `[2.0.3,3.0.0)`，不要求抬 LDLib2。
+- 闪电科技只有 `runtimeOnly`，用于过载处理器配方；现量 ae2lt 2.2.0-alpha 要求 AE2 `[19.2.17,19.3)`、`ae2wtlib_api`、thunderbolt `[2.1.0-alpha,3.0.0)`，不要求抬 LDLib2。2026-12-22 从 2.1.4-beta3 / 2.0.3 升上来：eco 21.3.2 把 ae2lt 地板抬到 `[2.1.5,)`，旧版让 FML 加载期直接拒绝（GameTest 服务端起不来）。两颗必须一起升——新版 ae2lt 要 thunderbolt ≥ 2.1.0-alpha。
 - 未装时模组必须能启动、能进服的可选族：MEGA Cells、AE2 OmniCells、AppliedFlux、Mekanism + Applied Mekanistics、Ars Nouveau + arseng、Curios、KubeJS、JEI/EMI/Jade、Beyond Dimensions、数据能源、闪电科技。
 - 新增 Mixin 的类头版本锁写实际编译基线，例如 `/* Version lock: NeoForge 21.1.251, eco 21.3.0. */`；历史 Mixin 的旧号只在动那条注入时改。
 - 面板换图只走 eco 公开口子：五个方块 implements `IHostPanelTextureProvider`，两个档位 implements `IECOTier.getPanelAtlas(String)`；上游两张换图查表类是包私有 final，addon 注册不了。

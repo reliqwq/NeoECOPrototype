@@ -145,6 +145,37 @@ public final class ProcessorAssemblerRecipes {
         return recipe != null && recipe.hasItemOutput() && recipe.result().is(output) ? recipe : null;
     }
 
+    /**
+     * The recipe whose ingredients are exactly satisfied by the given stacks, in any order. This is the
+     * hand-fed path: a player drops materials into the machine's grid and the machine works out the recipe,
+     * with no AE2 pattern naming the output. Empty stacks are dropped before matching, so a sparse grid
+     * still reads as the three or four materials actually present.
+     *
+     * <p>The pattern-driven {@link #resolve(Level, IPatternDetails, boolean)} starts from the requested
+     * output and checks the pattern's inputs; this walks the same recipe list the other way round. Both
+     * families see the inscriber-derived recipes; {@code ec9} additionally includes the EC9-only folder.
+     * Only recipes with an item output can be hand-fed: the machine's input grid holds items, so a
+     * fluid-only recipe has no way to be requested this way.</p>
+     */
+    @Nullable
+    public static ProcessorAssemblerRecipe resolveByInputs(Level level, ItemStack[] stacks, boolean ec9) {
+        List<ItemStack> present = new ArrayList<>();
+        for (ItemStack stack : stacks) {
+            if (!stack.isEmpty()) present.add(stack);
+        }
+        if (present.isEmpty()) return null;
+        ItemStack[] units = present.toArray(new ItemStack[0]);
+        for (var holder : level.getRecipeManager()
+                .getAllRecipesFor(ModRegistration.PROCESSOR_ASSEMBLER_RECIPE_TYPE.get())) {
+            if (!ec9 && !isL1Recipe(holder.id())) continue;
+            ProcessorAssemblerRecipe recipe = holder.value();
+            if (!recipe.hasItemOutput()
+                    || NeoECOPrototypeServerConfig.isProcessorRecipeDisabled(recipe.result().getItem())) continue;
+            if (recipe.matches(units)) return recipe;
+        }
+        return null;
+    }
+
     private static boolean matchesPattern(ProcessorAssemblerRecipe recipe, List<SlotDemand> demands,
             List<GenericStack> outputs) {
         int expectedOutputs = (recipe.hasItemOutput() ? 1 : 0) + (recipe.hasFluidOutput() ? 1 : 0);

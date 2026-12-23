@@ -822,6 +822,13 @@ public class SimplifyTrinityControllerBlockEntity
         return false;
     }
 
+    /** eco 21.3.2 asks the host for the layout's actual mirrored state when previewing an extension. Trinity
+     * never mirrors (see {@link #isMirrorBuild()}), so the built layout is never flipped either. */
+    @Override
+    public boolean isMirrored() {
+        return false;
+    }
+
     @Override
     public void setMirrorBuild(boolean mirrorBuild) {
         // Intentionally ignored; see isMirrorBuild().

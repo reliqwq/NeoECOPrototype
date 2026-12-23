@@ -227,9 +227,13 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
                 }
             }
         }
+        boolean handFed = job.pattern() == null;
         activeJob = null;
         progress = 0;
-        clearPreview();
+        // The pattern path filled the grid with a cosmetic preview, so clear it. A hand-fed job's grid
+        // holds the player's real materials - the consumed units were already shrunk when the job began,
+        // and any leftovers are theirs - so leave it alone or the next stack in the slot would vanish.
+        if (!handFed) clearPreview();
         animationSpeed = 0;
         animationDisplay = ItemStack.EMPTY;
         markForUpdate();
@@ -382,6 +386,43 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
             SimplifyStonecuttingAssemblerBlockEntity blockEntity) {
         if (level.isClientSide) return;
         blockEntity.flushPendingFluidOutputs();
+        blockEntity.tryStartManualJob();
+    }
+
+    /**
+     * Hand-fed cycle: the player fills the nine-slot grid, and the machine matches its contents against a
+     * recipe and starts on its own - no AE2 pattern, no crafting job. The grid is a real inventory now, so
+     * the materials stay visible until they are consumed here. Only one unit per slot is taken per run,
+     * leaving a stack in place to keep the machine running, the way a vanilla assembler repeats a recipe.
+     */
+    private void tryStartManualJob() {
+        if (level == null || level.isClientSide) return;
+        if (activeJob != null || !pendingFluidOutputs.isEmpty()) return;
+        if (!powered) return;
+        // Keep the same back-pressure as the pattern path: never start a new job while the output slot is
+        // still holding the last batch, or a second result would overwrite it. Manual jobs always produce
+        // an item here, so that slot is the one to guard.
+        if (!outputInventory.getStackInSlot(0).isEmpty()) return;
+        ItemStack[] held = new ItemStack[9];
+        for (int slot = 0; slot < held.length; slot++) held[slot] = previewInventory.getStackInSlot(slot);
+        ProcessorAssemblerRecipe recipe = ProcessorAssemblerRecipes.resolveByInputs(
+                level, held, family == Family.EC9);
+        if (recipe == null) return;
+        if (NeoECOPrototypeServerConfig.isProcessorRecipeDisabled(recipe.result().getItem())) return;
+        // Consume one unit from each ingredient slot. The grid is sparse (3-4 filled slots), and a slot may
+        // hold a stack; matches() treats each non-empty slot as one unit, so shrink each by one to match.
+        for (ItemStack stack : held) {
+            if (!stack.isEmpty()) stack.shrink(1);
+        }
+        for (int slot = 0; slot < held.length; slot++) previewInventory.setItemDirect(slot, held[slot]);
+        activeJob = new SimplifyAssemblerJob(null, recipe, 1);
+        progress = 0;
+        int cards = upgrades.getInstalledUpgrades(appeng.core.definitions.AEItems.SPEED_CARD);
+        animationSpeed = (byte) SPEED_RATE[Math.min(cards, SPEED_RATE.length - 1)];
+        animationDisplay = recipe.result().copy();
+        markForUpdate();
+        saveChanges();
+        updateSleepiness();
     }
 
     public void flushPendingFluidOutputs() {
@@ -504,7 +545,7 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
 
     @Override
     public void onChangeInventory(AppEngInternalInventory inv, int slot) {
-        if (inv == outputInventory) saveChanges();
+        if (inv == outputInventory || inv == previewInventory) saveChanges();
     }
 
     @Override
@@ -530,6 +571,10 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
     public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         upgrades.writeToNBT(tag, "upgrades", registries);
+        // The nine-slot grid is a real input inventory now: persist whatever the player put in it so a
+        // reload does not eat their materials. The AE2 pattern path's cosmetic preview is harmless to
+        // store as well - it is just copies of a recipe's ingredient choices.
+        previewInventory.writeToNBT(tag, "assemblerGrid", registries);
         writeFluidOutputs(tag, "pendingFluidOutputs", pendingFluidOutputs, registries);
     }
 
@@ -537,6 +582,7 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
     public void loadTag(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadTag(tag, registries);
         upgrades.readFromNBT(tag, "upgrades", registries);
+        previewInventory.readFromNBT(tag, "assemblerGrid", registries);
         pendingFluidOutputs.clear();
         readFluidOutputs(tag.getList("pendingFluidOutputs", Tag.TAG_COMPOUND), registries, pendingFluidOutputs);
     }

@@ -47,8 +47,11 @@ public class ProcessorAssemblerMenu extends UpgradeableMenu<SimplifyStonecutting
         // setupConfig runs from the super constructor, before this.assembler is assigned.
         var host = (SimplifyStonecuttingAssemblerBlockEntity) getHost();
         var inventory = host.getInternalInventory();
+        // The grid is a real input inventory: the player drops materials in and the machine matches them
+        // against a recipe on its own. A plain AppEngSlot writes through to the slot's inventory and lets
+        // the player take leftovers back, which is exactly the hand-fed behaviour wanted here.
         for (int slot = 0; slot < PREVIEW_SLOTS; slot++) {
-            addSlot(new DisplayOnlyGridSlot(inventory, slot), SlotSemantics.MACHINE_CRAFTING_GRID);
+            addSlot(new appeng.menu.slot.AppEngSlot(inventory, slot), SlotSemantics.MACHINE_CRAFTING_GRID);
         }
         addSlot(new AssemblerOutputSlot(host, inventory, PREVIEW_SLOTS), SlotSemantics.MACHINE_OUTPUT);
     }
