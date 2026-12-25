@@ -62,6 +62,12 @@ public class SimplifyPoweredMEInterfaceBlockEntity extends InterfaceBlockEntity
         super.addAdditionalDrops(level, pos, drops);
     }
 
+    /** AE2's own interface block entity always returns its ME Interface icon; our back button needs ours. */
+    @Override
+    public ItemStack getMainMenuIcon() {
+        return new ItemStack(ModRegistration.SIMPLIFY_POWERED_ME_INTERFACE_ITEM.get());
+    }
+
     @Override
     public void openMenu(net.minecraft.world.entity.player.Player player, MenuHostLocator locator) {
         MenuOpener.open(ModRegistration.L1_POWERED_INTERFACE_MENU.get(), player, locator);

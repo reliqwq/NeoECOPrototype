@@ -31486,4 +31486,315 @@ public final class NeoECOPrototypeGameTests {
         }
         helper.succeed();
     }
+
+    /**
+     * AE2's own {@code InterfacePart} registers {@code GENERIC_INTERNAL_INV} and {@code ME_STORAGE}
+     * by exact part class - see {@code InitCapabilityProviders.registerPartCapabilities}. The lookup
+     * does not walk the class hierarchy, so inheriting {@code InterfacePart} inherits the logic but
+     * not the two capabilities a neighbouring interface or storage bus reads when two grids meet
+     * through an interface. Our cable interfaces could generate power and hold markers while being
+     * completely invisible as the subnet interface from the other grid. AE2's part is the control:
+     * if the probe cannot see its capabilities, the fixture itself is wrong rather than our parts.
+     */
+    @GameTest(template = "empty", batch = "interface_part_caps_probe", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void poweredInterfacePartsExposeSubnetInterfaceCapabilities(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = new BlockPos(2, 2, 2);
+        var absolute = helper.absolutePos(pos);
+        var side = Direction.NORTH;
+        var items = net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK;
+        var parts = new appeng.api.parts.IPartItem<?>[]{
+                AEParts.INTERFACE.get(),
+                ModRegistration.POWERED_INTERFACE_PART.get(),
+                ModRegistration.SUPERCONDUCTIVE_INTERFACE_PART.get()};
+        var table = new StringBuilder();
+        var missing = new StringBuilder();
+        for (int i = 0; i < parts.length; i++) {
+            helper.setBlock(pos, AEBlocks.CABLE_BUS.block().defaultBlockState());
+            var host = (IPartHost) helper.getBlockEntity(pos);
+            host.addPart((appeng.api.parts.IPartItem) AEParts.GLASS_CABLE.item(AEColor.TRANSPARENT), null, null);
+            var part = host.addPart(parts[i], side, null);
+            // ME_STORAGE is the interface's getInventory(): with an empty config that is the grid's
+            // networkStorage, which is still null until the node boots. One marker switches it to the
+            // local inventory so the probe measures the capability registration, not grid timing.
+            ((appeng.parts.misc.InterfacePart) part).getInterfaceLogic().getConfig()
+                    .setStack(0, appeng.api.stacks.GenericStack.fromItemStack(new ItemStack(Items.APPLE)));
+            var generic = level.getCapability(appeng.api.AECapabilities.GENERIC_INTERNAL_INV, absolute, side);
+            var storage = level.getCapability(appeng.api.AECapabilities.ME_STORAGE, absolute, side);
+            var handler = level.getCapability(items, absolute, side);
+            table.append(' ').append(part == null ? parts[i].getClass().getSimpleName() : part.getClass().getSimpleName())
+                    .append("=generic:").append(generic != null)
+                    .append(",meStorage:").append(storage != null)
+                    .append(",itemHandler:").append(handler != null).append(';');
+            if (generic == null || storage == null || handler == null) {
+                missing.append(' ').append(part == null ? parts[i].getClass().getSimpleName()
+                        : part.getClass().getSimpleName());
+            }
+        }
+        if (missing.length() > 0) {
+            helper.fail("cable interface parts missing a subnet interface capability (AE2's part is the"
+                    + " control):" + missing + " ; table:" + table);
+            return;
+        }
+        helper.succeed();
+    }
+
+    /**
+     * AE2's InterfaceBlockEntity.getMainMenuIcon() hardcodes AEBlocks.INTERFACE, which is the label on
+     * the back button of every sub-menu (priority, amount) via AESubScreen.addBackButton. Both block
+     * interfaces must hand back their own item instead; the cable parts already do this by returning
+     * new ItemStack(getPartItem()). Removing the two overrides makes this red on AE2's ME Interface.
+     */
+    @GameTest(template = "empty", batch = "interface_main_menu_icon", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void interfaceMainMenuIconsUseTheirOwnItems(GameTestHelper helper) {
+        var pos = new BlockPos(2, 2, 2);
+        helper.setBlock(pos, ModRegistration.SIMPLIFY_POWERED_ME_INTERFACE_BLOCK.get());
+        var powered = (appeng.blockentity.misc.InterfaceBlockEntity) helper.getBlockEntity(pos);
+        if (powered.getMainMenuIcon().getItem() != ModRegistration.SIMPLIFY_POWERED_ME_INTERFACE_ITEM.get()) {
+            helper.fail("powered interface back button shows " + powered.getMainMenuIcon().getHoverName());
+            return;
+        }
+        helper.setBlock(pos, ModRegistration.SUPERCONDUCTIVE_INTERFACE_BLOCK.get());
+        var superconductive = (appeng.blockentity.misc.InterfaceBlockEntity) helper.getBlockEntity(pos);
+        if (superconductive.getMainMenuIcon().getItem() != ModRegistration.SUPERCONDUCTIVE_INTERFACE_ITEM.get()) {
+            helper.fail("superconductive interface back button shows "
+                    + superconductive.getMainMenuIcon().getHoverName());
+            return;
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The real subnet setup a player builds: a subnet drive holding diamonds, our interface sitting on
+     * the boundary, and an AE2 storage bus on the main grid reading through it. AE2's own block
+     * interface is the control; if that one fails, the fixture wiring is wrong rather than our blocks.
+     */
+    @GameTest(template = "empty", batch = "interface_subnet_end_to_end", timeoutTicks = 300,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void ae2BlockInterfaceBridgesSubnet(GameTestHelper helper) {
+        assertBlockInterfaceBridgesSubnet(helper, AEBlocks.INTERFACE.block(), "AE2 interface");
+    }
+
+    @GameTest(template = "empty", batch = "interface_subnet_end_to_end", timeoutTicks = 300,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void poweredBlockInterfaceBridgesSubnet(GameTestHelper helper) {
+        assertBlockInterfaceBridgesSubnet(helper, ModRegistration.SIMPLIFY_POWERED_ME_INTERFACE_BLOCK.get(),
+                "powered interface");
+    }
+
+    @GameTest(template = "empty", batch = "interface_subnet_end_to_end", timeoutTicks = 300,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void superconductiveBlockInterfaceBridgesSubnet(GameTestHelper helper) {
+        assertBlockInterfaceBridgesSubnet(helper, ModRegistration.SUPERCONDUCTIVE_INTERFACE_BLOCK.get(),
+                "superconductive interface");
+    }
+
+    private static void assertBlockInterfaceBridgesSubnet(GameTestHelper helper, net.minecraft.world.level.block.Block ifaceBlock,
+                                                          String label) {
+        var level = helper.getLevel();
+        var subnetPower = new BlockPos(0, 2, 2);
+        var subnetCable = new BlockPos(1, 2, 2);
+        var subnetDrive = new BlockPos(2, 2, 2);
+        var ifacePos = new BlockPos(1, 2, 3);
+        var mainBus = new BlockPos(1, 2, 4);
+        var mainPower = new BlockPos(1, 2, 5);
+
+        helper.setBlock(subnetPower, AEBlocks.CREATIVE_ENERGY_CELL.block());
+        helper.setBlock(subnetCable, AEBlocks.CABLE_BUS.block().defaultBlockState());
+        ((IPartHost) helper.getBlockEntity(subnetCable))
+                .addPart((appeng.api.parts.IPartItem) AEParts.GLASS_CABLE.item(AEColor.TRANSPARENT), null, null);
+        helper.setBlock(subnetDrive, AEBlocks.DRIVE.block().defaultBlockState()
+                .setValue(BlockStateProperties.FACING, Direction.EAST));
+        helper.setBlock(ifacePos, ifaceBlock);
+        helper.setBlock(mainBus, AEBlocks.CABLE_BUS.block().defaultBlockState());
+        helper.setBlock(mainPower, AEBlocks.CREATIVE_ENERGY_CELL.block());
+
+        var mainHost = (IPartHost) helper.getBlockEntity(mainBus);
+        mainHost.addPart((appeng.api.parts.IPartItem) AEParts.GLASS_CABLE.item(AEColor.TRANSPARENT), null, null);
+        mainHost.addPart((appeng.api.parts.IPartItem) AEParts.STORAGE_BUS.get(), Direction.NORTH, null);
+
+        var drive = (DriveBlockEntity) helper.getBlockEntity(subnetDrive);
+        drive.getInternalInventory().setItemDirect(0, new ItemStack(AEItems.ITEM_CELL_1K.asItem()));
+        waitUntil(helper, 20,
+                () -> drive.getCellInventory(0) != null,
+                () -> label + " fixture: subnet drive never mounted its 1k cell",
+                () -> {
+                    AEKey diamond = AEItemKey.of(Items.DIAMOND);
+                    long inserted = drive.getCellInventory(0).insert(diamond, 64L, Actionable.MODULATE,
+                            IActionSource.ofMachine(drive));
+                    if (inserted != 64L) {
+                        helper.fail(label + " fixture: subnet cell accepted only " + inserted + " of 64 diamonds");
+                        return;
+                    }
+                    waitUntil(helper, 20,
+                            () -> subnetReadableThroughInterface(level, helper, subnetDrive, mainBus, diamond, 64L),
+                            () -> label + " did not bridge the subnet to the main grid: "
+                                    + subnetBridgeDiagnosis(level, helper, subnetDrive, mainBus, diamond),
+                            helper::succeed);
+                });
+    }
+
+    /** The cable-part version: the bus's centre cable joins the subnet, its face part faces the storage bus. */
+    @GameTest(template = "empty", batch = "interface_subnet_end_to_end", timeoutTicks = 300,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void ae2CableInterfaceBridgesSubnet(GameTestHelper helper) {
+        assertCableInterfaceBridgesSubnet(helper, AEParts.INTERFACE.get(), "AE2 interface part");
+    }
+
+    @GameTest(template = "empty", batch = "interface_subnet_end_to_end", timeoutTicks = 300,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void poweredCableInterfaceBridgesSubnet(GameTestHelper helper) {
+        assertCableInterfaceBridgesSubnet(helper, ModRegistration.POWERED_INTERFACE_PART.get(),
+                "powered interface part");
+    }
+
+    @GameTest(template = "empty", batch = "interface_subnet_end_to_end", timeoutTicks = 300,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void superconductiveCableInterfaceBridgesSubnet(GameTestHelper helper) {
+        assertCableInterfaceBridgesSubnet(helper, ModRegistration.SUPERCONDUCTIVE_INTERFACE_PART.get(),
+                "superconductive interface part");
+    }
+
+    private static void assertCableInterfaceBridgesSubnet(GameTestHelper helper,
+                                                          appeng.api.parts.IPartItem<?> ifacePart, String label) {
+        var level = helper.getLevel();
+        var subnetPower = new BlockPos(0, 2, 2);
+        var subnetBus = new BlockPos(1, 2, 2);
+        var subnetDrive = new BlockPos(2, 2, 2);
+        var ifaceBus = new BlockPos(1, 2, 3);
+        var mainBus = new BlockPos(1, 2, 4);
+        var mainCable = new BlockPos(2, 2, 4);
+        var mainPower = new BlockPos(2, 2, 5);
+
+        helper.setBlock(subnetPower, AEBlocks.CREATIVE_ENERGY_CELL.block());
+        helper.setBlock(subnetBus, AEBlocks.CABLE_BUS.block().defaultBlockState());
+        helper.setBlock(subnetDrive, AEBlocks.DRIVE.block().defaultBlockState()
+                .setValue(BlockStateProperties.FACING, Direction.EAST));
+        helper.setBlock(ifaceBus, AEBlocks.CABLE_BUS.block().defaultBlockState());
+        helper.setBlock(mainBus, AEBlocks.CABLE_BUS.block().defaultBlockState());
+        helper.setBlock(mainCable, AEBlocks.CABLE_BUS.block().defaultBlockState());
+        ((IPartHost) helper.getBlockEntity(mainCable))
+                .addPart((appeng.api.parts.IPartItem) AEParts.GLASS_CABLE.item(AEColor.TRANSPARENT), null, null);
+        helper.setBlock(mainPower, AEBlocks.CREATIVE_ENERGY_CELL.block());
+
+        var subnetHost = (IPartHost) helper.getBlockEntity(subnetBus);
+        subnetHost.addPart((appeng.api.parts.IPartItem) AEParts.GLASS_CABLE.item(AEColor.TRANSPARENT), null, null);
+        var ifaceHost = (IPartHost) helper.getBlockEntity(ifaceBus);
+        ifaceHost.addPart((appeng.api.parts.IPartItem) AEParts.GLASS_CABLE.item(AEColor.TRANSPARENT), null, null);
+        ifaceHost.addPart((appeng.api.parts.IPartItem) ifacePart, Direction.SOUTH, null);
+        // No centre cable on the main bus: its NORTH storage bus faces the interface part while its EAST
+        // glass cable reaches the main grid. A centre cable here would merge the two grids directly.
+        var mainHost = (IPartHost) helper.getBlockEntity(mainBus);
+        mainHost.addPart((appeng.api.parts.IPartItem) AEParts.STORAGE_BUS.get(), Direction.NORTH, null);
+        mainHost.addPart((appeng.api.parts.IPartItem) AEParts.GLASS_CABLE.item(AEColor.TRANSPARENT), Direction.EAST, null);
+
+        var drive = (DriveBlockEntity) helper.getBlockEntity(subnetDrive);
+        drive.getInternalInventory().setItemDirect(0, new ItemStack(AEItems.ITEM_CELL_1K.asItem()));
+        waitUntil(helper, 20,
+                () -> drive.getCellInventory(0) != null,
+                () -> label + " fixture: subnet drive never mounted its 1k cell",
+                () -> {
+                    AEKey diamond = AEItemKey.of(Items.DIAMOND);
+                    long inserted = drive.getCellInventory(0).insert(diamond, 64L, Actionable.MODULATE,
+                            IActionSource.ofMachine(drive));
+                    if (inserted != 64L) {
+                        helper.fail(label + " fixture: subnet cell accepted only " + inserted + " of 64 diamonds");
+                        return;
+                    }
+                    waitUntil(helper, 20,
+                            () -> subnetReadableThroughInterface(level, helper, subnetDrive, mainBus, diamond, 64L),
+                            () -> label + " did not bridge the subnet to the main grid: "
+                                    + subnetBridgeDiagnosis(level, helper, subnetDrive, mainBus, diamond),
+                            helper::succeed);
+                });
+    }
+
+    private static appeng.api.networking.IGrid gridAt(ServerLevel level, GameTestHelper helper, BlockPos pos) {
+        var absolute = helper.absolutePos(pos);
+        if (level.getBlockEntity(absolute) instanceof IGridConnectedBlockEntity connected) {
+            var node = connected.getGridNode();
+            return node == null ? null : node.getGrid();
+        }
+        var host = appeng.api.networking.GridHelper.getNodeHost(level, absolute);
+        if (host == null) {
+            return null;
+        }
+        var center = host.getGridNode(null);
+        if (center != null) {
+            return center.getGrid();
+        }
+        for (var side : Direction.values()) {
+            var node = host.getGridNode(side);
+            if (node != null) {
+                return node.getGrid();
+            }
+        }
+        return null;
+    }
+
+    private static boolean subnetReadableThroughInterface(ServerLevel level, GameTestHelper helper,
+                                                          BlockPos subnetDrive, BlockPos mainBus,
+                                                          AEKey key, long expected) {
+        var subnet = gridAt(level, helper, subnetDrive);
+        var main = gridAt(level, helper, mainBus);
+        if (subnet == null || main == null || subnet == main) {
+            return false;
+        }
+        return main.getStorageService().getInventory()
+                .extract(key, expected, Actionable.SIMULATE, IActionSource.empty()) == expected;
+    }
+
+    private static String subnetBridgeDiagnosis(ServerLevel level, GameTestHelper helper,
+                                                BlockPos subnetDrive, BlockPos mainBus, AEKey key) {
+        var subnet = gridAt(level, helper, subnetDrive);
+        var main = gridAt(level, helper, mainBus);
+        long seen = -1L;
+        if (subnet != null && main != null && subnet != main) {
+            seen = main.getStorageService().getInventory()
+                    .extract(key, 64L, Actionable.SIMULATE, IActionSource.empty());
+        }
+        return "subnet=" + (subnet == null ? "none" : subnet.toString())
+                + " main=" + (main == null ? "none" : main.toString())
+                + " sameGrid=" + (subnet != null && subnet == main) + " mainSeen=" + seen;
+    }
+
+    /**
+     * The cable parts construct their own InterfaceLogic, so 18 marker slots and the superconductive
+     * 8192 item cap have to be installed there as well, not only on the block entities. AE2's part is
+     * the control for the stock 9 slots / 64-item cap.
+     */
+    @GameTest(template = "empty", batch = "interface_subnet_end_to_end", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void cableInterfacePartsCarryFullMarkerContract(GameTestHelper helper) {
+        var pos = new BlockPos(2, 2, 2);
+        var parts = new appeng.api.parts.IPartItem<?>[]{
+                AEParts.INTERFACE.get(),
+                ModRegistration.POWERED_INTERFACE_PART.get(),
+                ModRegistration.SUPERCONDUCTIVE_INTERFACE_PART.get()};
+        int[] expectedSlots = {9, 18, 18};
+        long[] expectedItemMax = {64L, 64L, OversizeInterfaceLogic.MAX_AMOUNT};
+        var table = new StringBuilder();
+        for (int i = 0; i < parts.length; i++) {
+            helper.setBlock(pos, AEBlocks.CABLE_BUS.block().defaultBlockState());
+            var host = (IPartHost) helper.getBlockEntity(pos);
+            host.addPart((appeng.api.parts.IPartItem) AEParts.GLASS_CABLE.item(AEColor.TRANSPARENT), null, null);
+            var part = (appeng.parts.misc.InterfacePart) host.addPart(
+                    (appeng.api.parts.IPartItem) parts[i], Direction.NORTH, null);
+            var logic = part.getInterfaceLogic();
+            int configSlots = logic.getConfig().size();
+            int storageSlots = logic.getStorage().size();
+            long iron = logic.getConfig().getMaxAmount(AEItemKey.of(Items.IRON_INGOT));
+            long water = logic.getConfig().getMaxAmount(AEFluidKey.of(Fluids.WATER));
+            table.append(' ').append(part.getClass().getSimpleName())
+                    .append("=config:").append(configSlots).append(",storage:").append(storageSlots)
+                    .append(",itemMax:").append(iron).append(",fluidMax:").append(water).append(';');
+            if (configSlots != expectedSlots[i] || storageSlots != expectedSlots[i] || iron != expectedItemMax[i]) {
+                helper.fail("cable interface marker contract mismatch (AE2's part is the control):" + table);
+                return;
+            }
+        }
+        helper.succeed();
+    }
 }

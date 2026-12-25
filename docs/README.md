@@ -30,3 +30,4 @@
 - [无线链路唤醒突发的迭代删除](internals/wireless-links.md) — 拆飞线一端引发的 CME 与 1.5.7 修复、1.5.2-hotfix1 回移植。
 - [升格卡与合成任务的忙态防护](internals/upgrade-busy-guard.md) — 升格拆集群会吞掉正在跑的合成批次；running 与并行容量的判据区别。
 - [普通挖掘接口保留配置的掉落物 id](internals/interface-preserve-drop.md) — 手搓 saveAdditional 漏了 BLOCK_ENTITY_DATA 的 id，第三方给接口 BE 挂数据后存盘崩溃。
+- [线缆接口的子网 capability](internals/interface-part-capabilities.md) — AE2 的 part capability 按精确类查找，线缆供能接口漏注册 GENERIC_INTERNAL_INV 与 ME_STORAGE 导致子网接口隐身。

@@ -1,25 +1,40 @@
 ## 1.5.9 (2026-12-23)
 
-把 12-16 之后积下的几处崩溃和数据丢失收进这一版，并把编译基线跟到 eco 21.3.2。最要紧的是升格忙态防护终于覆盖了计算主机：之前只认合成主机，玩家拿迁移磁盘点正在算的计算主机，逐格替换把在制品洒进世界，31 MB 的实体区块直接把内存撑爆，存档之后加载也卡死。现在两类主机都拦，弹「当前主机存在任务，无法升级」。
+依赖地板抬到 Neo ECO AE Extension 21.3.2（1.5.8 对应 21.3.1）。AE2 19.2.17、LDLib2 2.2.40 不变。
 
-### ⚠️ 升级前必读
+eco 21.3.2 要求 ae2lt 2.1.5+；装闪电科技时 ae2lt 2.2.x 还需 thunderbolt 2.1.0-alpha+。本版 dev 基线为 ae2lt 2.2.0-alpha + thunderbolt 2.1.0-alpha。
 
-1. **依赖地板抬到 Neo ECO AE Extension 21.3.2**（1.5.8 是 21.3.1）。AE2 19.2.17、LDLib2 2.2.40 不变。21.3.2 自己要求 ae2lt 2.1.5 以上，装闪电科技的话 ae2lt 2.2.x 还要 thunderbolt 2.1.0-alpha 以上；本版 dev 基线用 ae2lt 2.2.0-alpha + thunderbolt 2.1.0-alpha。
-2. **ae2ts 3.7（AE2 Time Tech）不能配 eco 21.3.2**：21.3.2 删了 `ECOCraftingCPULogic.insertForJob`，它的 `EcoExactOutputMixin` 还在注入旧方法，右键计算主机开 GUI 就抛 `MixinApplyError`、服务端 tick 崩溃。这不是本模组的问题，整合包要么等 ae2ts 适配版，要么暂时留在 1.5.8 + eco 21.3.1。
-3. **换 jar 必须重启游戏**，F3+T 不重载代码。之前因迁移掉落物撑爆而移走溢出实体区块的存档照常进；半截升级留下的线程核心 BE 会被 MC 跳过，那一格重新放一次即可，不影响打开存档。
+ae2ts 3.7 不兼容 eco 21.3.2：21.3.2 删除了 ECOCraftingCPULogic.insertForJob，ae2ts 的 EcoExactOutputMixin 仍在注入旧方法，右键计算主机开 GUI 会抛 MixinApplyError 并导致服务端 tick 崩溃。这不是本模组问题；整合包请等 ae2ts 适配版，或暂时留在 1.5.8 + eco 21.3.1。
 
-### 新东西与修复
+换 jar 必须重启游戏，F3+T 不会重载代码。
 
-1. **升格与迁移忙态防护覆盖合成和计算主机**：合成主机读 `NECraftingCluster.getRunningBatchCount()`（实时计数，不是带缓存的 `getRunningThreadCount()`），计算主机读 `NEComputationCluster.getActiveCPUCount()`（联网时累加所有成员的活 CPU）；存储主机不跑这类任务，不进判据。提示文案改为「当前主机存在任务，无法升级」。
-2. **无线链路拒绝原因会弹给玩家**：`cedddbd05` 把 `WirelessLinkCardItem.useOn` 的 `sendSystemMessage(report.asComponent())` 删掉只留日志，自动连接也直接丢掉 `bindReply` 的返回值，连不上时屏幕上一句都没有，玩家只能靠数连上几台猜上限。现在主动点卡所有结果都反馈，放设备自动连只弹拒绝、成功不刷屏。至于「只能连 4 台」，代码里没有 4 条链路的上限（默认无限、通讯塔 8 起步），那是 AE2 的频道算术，提示弹出来就能看出是哪条判据拒的。
-3. **普通挖掘接口掉落物补齐方块实体 id**：`InterfacePreserveDrop.attachState` 原来手搓 `saveAdditional` + `CustomData.of`，漏了 `id`（那是 `saveWithId` 那一层写的），而 `BLOCK_ENTITY_DATA` 存盘走 `CODEC_WITH_ID` 强制校验。Molecular Manipulator 往接口 BE 挂队伍 UUID 后，掉落物一进快捷栏存盘就炸 `Missing id for entity`。改用原版 `saveToItem`，由 `BlockItem.setBlockEntityData` 写 id、空 tag 移除组件。
-4. **处理器装配室九宫格能手动装料**：`DisplayOnlyGridSlot` 换成 `AppEngSlot`，放料即按输入反查配方（JSON + 压印器推导 + KubeJS）自动开工，每格扣一留一，产物走原有输出链。九宫格存进 NBT，断电不丢；AE2 供应器推料路径保留。
-5. **eco 21.3.2 适配**：`Host` 新增抽象方法 `isMirrored()`，三处直接 implements Host 的 BE 补齐实现（存储主机返回真实 `mirrored` 字段，Trinity 与通讯塔返回 false）；`hasNormalNetworkSwitch` / `hasHighEnergyNetworkSwitch` 是 L9 专用默认方法，我们的主机不需要覆盖。
+存档兼容：此前因迁移掉落物撑爆而移走溢出实体区块的存档可正常进入；半截升级留下的线程核心 BE 会被 MC 跳过，重新放置该格即可，不影响开档。
+
+### Added / 新增
+
+处理器装配室九宫格支持手动装料：放入材料即按输入反查配方（JSON + 压印器推导 + KubeJS）自动开工，每格扣一留一，产物走原有输出链；九宫格数据写入 NBT，断电不丢，AE2 供应器推料路径保留。
+
+无线链路主动点卡时反馈所有连接结果；设备自动连接仅在拒绝时提示，成功不刷屏。
+
+### Changed / 变更
+
+编译基线跟进 eco 21.3.2。
+
+适配 eco 21.3.2：Host 新增抽象方法 isMirrored()，存储主机返回真实 mirrored 字段，Trinity 与通讯塔返回 false；hasNormalNetworkSwitch / hasHighEnergyNetworkSwitch 为 L9 专用默认方法，本模组主机无需覆盖。
+
+### Fixed / 修复
+
+升格与迁移忙态防护覆盖合成主机和计算主机：合成主机读 NECraftingCluster.getRunningBatchCount() 实时计数，计算主机读 NEComputationCluster.getActiveCPUCount() 并联网累加所有成员活 CPU；存储主机不参与判据。两类主机均拦截并提示「当前主机存在任务，无法升级」，避免迁移磁盘逐格替换把在制品洒进世界、31 MB 实体区块撑爆内存及存档后加载卡死。
+
+修复普通挖掘接口掉落物缺少方块实体 id：InterfacePreserveDrop.attachState 改用原版 saveToItem，由 BlockItem.setBlockEntityData 写入 id，空 tag 移除组件，避免 Molecular Manipulator 挂队伍 UUID 后掉落物进快捷栏存盘报 Missing id for entity。
+
+恢复无线链路拒绝原因反馈：主动点卡所有结果均提示，自动连接仅拒绝时提示；代码中不存在「只能连 4 台」的链路上限，提示会明确显示具体拒绝判据。
 
 ### 验证
 
-- JUnit **260/260**，GameTest **388/388**（eco 21.3.2）。
-- 每条修复都配了控制组：忙态防护退回只认合成主机会红、删掉无线发送语句会红、接口掉落改回旧写法精确红在 `Missing id`、装配室原只读槽守卫改写成手动装料测试。
+JUnit 260/260，GameTest 388/388（eco 21.3.2）。
+
+每条修复均配控制组：忙态防护退回只认合成主机会红；删除无线发送语句会红；接口掉落改回旧写法精确红在 Missing id；装配室原只读槽守卫改写成手动装料测试。
 
 ## 1.5.8 (2026-12-14)
 

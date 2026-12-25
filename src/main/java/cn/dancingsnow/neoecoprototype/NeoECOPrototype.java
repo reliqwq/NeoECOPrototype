@@ -6,7 +6,9 @@ import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.api.parts.RegisterPartCapabilitiesEvent;
 import cn.dancingsnow.neoecoprototype.blockentity.trinity.SimplifyTrinityCraftingModuleBlockEntity;
 import cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig;
+import cn.dancingsnow.neoecoprototype.part.PoweredInterfacePart;
 import cn.dancingsnow.neoecoprototype.part.SimplifyPatternProviderPart;
+import cn.dancingsnow.neoecoprototype.part.SuperconductiveInterfacePart;
 import cn.dancingsnow.neoecoprototype.registration.ModRegistration;
 import cn.dancingsnow.neoecoprototype.integration.beyond.BeyondIntegration;
 import net.neoforged.bus.api.IEventBus;
@@ -244,11 +246,29 @@ public class NeoECOPrototype {
      * already there and only our part class has to be described. Its javadoc promises a walk up the
      * class hierarchy, but the lookup is by exact class, so inheriting {@code PatternProviderPart}
      * does not inherit the capability.
+     *
+     * <p>The same exact-class rule bites the two cable interfaces. AE2 registers its own
+     * {@code InterfacePart} for {@code GENERIC_INTERNAL_INV} and {@code ME_STORAGE}, which is what a
+     * neighbouring interface or storage bus reads when two networks meet through an interface. Our
+     * parts inherit the logic but not the registration, so without these four lines they generate
+     * power and hold markers while staying invisible as the subnet interface from the other side.
      */
     private static void registerPartCapabilities(final RegisterPartCapabilitiesEvent event) {
         event.register(AECapabilities.GENERIC_INTERNAL_INV,
                 (part, side) -> part.getLogic().getReturnInv(),
                 SimplifyPatternProviderPart.class);
+        event.register(AECapabilities.GENERIC_INTERNAL_INV,
+                (part, side) -> part.getInterfaceLogic().getStorage(),
+                PoweredInterfacePart.class);
+        event.register(AECapabilities.ME_STORAGE,
+                (part, side) -> part.getInterfaceLogic().getInventory(),
+                PoweredInterfacePart.class);
+        event.register(AECapabilities.GENERIC_INTERNAL_INV,
+                (part, side) -> part.getInterfaceLogic().getStorage(),
+                SuperconductiveInterfacePart.class);
+        event.register(AECapabilities.ME_STORAGE,
+                (part, side) -> part.getInterfaceLogic().getInventory(),
+                SuperconductiveInterfacePart.class);
     }
 
     private static void registerCapabilities(final RegisterCapabilitiesEvent event) {

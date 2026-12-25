@@ -137,6 +137,12 @@ public final class AddonProviderConversionTestProbe {
             return "AE2 " + label + " source part class mismatch: "
                     + (source == null ? "null" : source.getClass().getName());
         }
+        GenericStack marker = null;
+        if (source instanceof appeng.parts.misc.InterfacePart sourceInterface) {
+            marker = GenericStack.fromItemStack(new ItemStack(net.minecraft.world.item.Items.APPLE));
+            sourceInterface.getInterfaceLogic().getConfig().setStack(0, marker);
+            sourceInterface.setPriority(7);
+        }
         var player = FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(UUID.randomUUID(), "l1-part-upgrade"));
         player.setGameMode(GameType.SURVIVAL);
         player.setPos(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
@@ -154,6 +160,17 @@ public final class AddonProviderConversionTestProbe {
         if (converted == null || converted.getClass() != target.get().getPartClass()) {
             return label + " card did not install the requested L1 part: "
                     + (converted == null ? "null" : converted.getClass().getName());
+        }
+        if (marker != null) {
+            if (!(converted instanceof appeng.parts.misc.InterfacePart convertedInterface)) {
+                return label + " card did not leave an interface part behind";
+            }
+            var logic = convertedInterface.getInterfaceLogic();
+            if (!java.util.Objects.equals(logic.getConfig().getStack(0), marker)
+                    || logic.getPriority() != 7) {
+                return label + " card lost the interface marker or priority: config="
+                        + logic.getConfig().getStack(0) + " priority=" + logic.getPriority();
+            }
         }
         return cardStack.isEmpty() ? null : label + " card was not consumed";
     }
