@@ -7,7 +7,6 @@ navigation:
 item_ids:
   - neoecoprototype:subsystem_channel_module
   - neoecoprototype:wireless_link_card
-  - neoecoprototype:wireless_unlink_card
   - neoecoprototype:l1_signal_booster_card
 ---
 
@@ -27,6 +26,8 @@ ECOP 提供方便快捷的无线方案。将 **ECOP 网络子系统频道通讯�
 2. 手持 <ItemLink id="neoecoprototype:wireless_link_card" />，Shift+右键无线通讯核心进行标记。
 3. 再 Shift+右键任意网络设备，建立无线连接。
 
+手持卡片时 **Shift+滚轮** 在「连接 / 断开」模式间切换：连接模式下放置设备会自动连到卡片标记的出口，Shift+右键设备负责标记或连线；断开模式下放置设备不会自动连接，Shift+右键设备会拆掉它身上的所有无线链路。**右键空气** 可查看标记出口所在网络的剩余频道。
+
 ## 界面查看
 
 右键无线通讯核心打开面板：
@@ -39,7 +40,7 @@ ECOP 提供方便快捷的无线方案。将 **ECOP 网络子系统频道通讯�
 
 ## 必读规则
 
-- **放卡自动连。** 放置网络设备时，若快捷栏里有已标记的链路复用连接卡，设备节点建好后会自动连接到卡片标记的出口。安装 Curios 后，卡片放在饰品栏位也会触发自动连接。
+- **放卡自动连。** 放置网络设备时，若快捷栏里有已标记且处于连接模式的链路复用连接卡，设备节点建好后会自动连接到卡片标记的出口。安装 Curios 后，卡片放在饰品栏位也会触发自动连接；切到断开模式则两者都不触发。
 - **距离限制。** 默认 50 格。无线通讯核心右侧升级槽可放 <ItemLink id="neoecoprototype:l1_signal_booster_card" />：每张使范围翻倍，依次为 100、200、400 格；放满 4 张后不再限制距离。调整范围不会断开已经建立的链路。
 - **耗电。** 默认每条在线链路消耗 50 AE/t，由连接后的网络承担。
 - **会连成环的链路会被拒绝。** AE2 建立链路时会合并网络；若两端已在同一张网，闭环链路不会建立。

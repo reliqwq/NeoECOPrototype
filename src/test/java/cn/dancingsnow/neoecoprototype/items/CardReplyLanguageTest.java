@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * Every sentence the two wireless cards hand a player must go out as a translation key.
+ * Every sentence the wireless link card hands a player must go out as a translation key.
  *
  * <p>Why this is a rule and not a preference: until 2026-11-04 the cards built their refusals as plain English
  * strings and only their successes had keys, so a Chinese player who did something wrong - tapped a controller
@@ -40,8 +40,7 @@ final class CardReplyLanguageTest {
     private static final Path MAIN = Path.of("src/main/java/cn/dancingsnow/neoecoprototype");
     private static final List<Path> CARD_SOURCES = List.of(
             MAIN.resolve("event/WirelessLinks.java"),
-            MAIN.resolve("items/WirelessLinkCardItem.java"),
-            MAIN.resolve("items/WirelessUnlinkCardItem.java"));
+            MAIN.resolve("items/WirelessLinkCardItem.java"));
 
     private static final Path LANG_DIR
             = Path.of("src/main/resources/assets/neoecoprototype/lang");
@@ -63,7 +62,7 @@ final class CardReplyLanguageTest {
     void everyReplyNameHasItsKeyInBothLanguages() throws Exception {
         var names = replyNames();
         // The expected count makes adding or folding a player-facing outcome explicit.
-        assertEquals(36, names.size(), "keyed card replies found: " + names);
+        assertEquals(5, names.size(), "keyed card replies found: " + names);
         var zh = language("zh_cn");
         var en = language("en_us");
         for (String name : names) {
@@ -72,6 +71,46 @@ final class CardReplyLanguageTest {
                     + ", so this reply renders as a bare key for English players");
             assertTrue(zh.has(key), "zh_cn.json has no " + key
                     + ", so this reply renders as a bare key for Chinese players");
+        }
+    }
+
+    /** Only the short player-facing set ships; every fine-grained gate stays a diagnostic in the source. */
+    @Test
+    void onlyThePlayerFacingKeysRemainInBothLanguages() throws Exception {
+        var expected = new java.util.TreeSet<>(List.of("mode_connect", "mode_disconnect", "link_failed",
+                "channels", "channels_none", "dropped", "carries_none"));
+        for (String lang : new String[]{"en_us", "zh_cn"}) {
+            var root = language(lang).getAsJsonObject();
+            var actual = new java.util.TreeSet<String>();
+            for (String key : root.keySet()) {
+                if (key.startsWith(KEY_PREFIX)) {
+                    actual.add(key.substring(KEY_PREFIX.length()));
+                }
+            }
+            assertEquals(expected, actual, lang + ".json still carries keys that no longer reach a player");
+        }
+    }
+
+    /**
+     * Switching modes only flashes "连接模式" / "断开模式" in the action bar; the sentence explaining what
+     * each mode does belongs in the tooltip, like the reference frequency card's green status line. Both
+     * halves have to stay in sync with the item source and both language files.
+     */
+    @Test
+    void modeDescriptionsLiveInTheTooltipNotInTheSwitchMessage() throws Exception {
+        String source = Files.readString(MAIN.resolve("items/WirelessLinkCardItem.java"));
+        assertTrue(source.contains("item.neoecoprototype.wireless_link_card.mode_connect_desc"),
+                "the tooltip stopped describing connect mode");
+        assertTrue(source.contains("item.neoecoprototype.wireless_link_card.mode_disconnect_desc"),
+                "the tooltip stopped describing disconnect mode");
+        assertTrue(source.contains("displayClientMessage("),
+                "the mode switch is back to printing a paragraph in the chat instead of the action bar");
+        for (String lang : new String[]{"en_us", "zh_cn"}) {
+            var root = language(lang);
+            for (String name : new String[]{"mode_connect_desc", "mode_disconnect_desc"}) {
+                String key = "item.neoecoprototype.wireless_link_card." + name;
+                assertTrue(root.has(key), lang + ".json has no " + key);
+            }
         }
     }
 

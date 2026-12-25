@@ -16,6 +16,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.IServerDataProvider;
@@ -59,16 +60,7 @@ public enum SimplifyDriveProvider implements IBlockComponentProvider, IServerDat
                     : Tooltips.typesUsed(used, serverData.getLong("totalItemTypes")));
         }
         ItemStack cell = mountedCellOf(serverData);
-        // The one figure a growing cell's drive panel can carry: it reports no byte numbers by design,
-        // and the number is computed where the clock is, then sent over like any other server data.
-        // The subject comes from the mounted cell because a pack's member of the family grows whatever
-        // key it was built with, and naming it "singularity" on a lava cell would be a lie.
-        if (serverData.contains("singularityStock")
-                && cell.getItem() instanceof SimplifySingularityCellItem grown) {
-            tooltip.add(Component.translatable("tooltip.neoecoprototype.singularity_stock",
-                    Tooltips.ofNumber(serverData.getLong("singularityStock")), grown.stockSubject())
-                    .withStyle(ChatFormatting.AQUA));
-        }
+        appendSelfGrowStock(tooltip, serverData);
         if (!cell.isEmpty()) {
             // Icon first, then the name - the order eco's drive tooltip reads in on screen. Worth knowing
             // where that icon does NOT come from: no class in eco's jar references IElementHelper,
@@ -81,6 +73,47 @@ public enum SimplifyDriveProvider implements IBlockComponentProvider, IServerDat
             tooltip.add(IElementHelper.get().smallItem(cell));
             tooltip.append(Component.translatable("jade.neoecoprototype.mounted_cell",
                     cell.getCount(), cell.getHoverName()));
+        }
+    }
+
+    /**
+     * The one figure a growing cell's drive panel can carry: it reports no byte numbers by design, and
+     * the stock is computed where the clock is, then sent over like any other server data. The subject
+     * comes from the cell because a pack's member of the family grows whatever key it was built with,
+     * and naming it "singularity" on a lava cell would be a lie.
+     *
+     * <p>Shared with {@link EcoDriveSelfGrowProvider}: an L1 → L4/L9 upgrade replaces our drive with
+     * eco's {@code ECODriveBlockEntity} while leaving the installed cell in place, so the line has to
+     * follow the cell, not our drive class.</p>
+     */
+    public static void appendSelfGrowStock(ITooltip tooltip, CompoundTag serverData) {
+        if (!serverData.contains("singularityStock")) {
+            return;
+        }
+        ItemStack cell = mountedCellOf(serverData);
+        if (cell.getItem() instanceof SimplifySingularityCellItem grown) {
+            tooltip.add(Component.translatable("tooltip.neoecoprototype.singularity_stock",
+                    Tooltips.ofNumber(serverData.getLong("singularityStock")), grown.stockSubject())
+                    .withStyle(ChatFormatting.AQUA));
+        }
+    }
+
+    /** The mounted cell as an item id + count, so the client can name the stock's subject. */
+    public static void writeCellIdentity(CompoundTag tag, @Nullable ItemStack cellStack) {
+        if (cellStack != null) {
+            tag.putString("cellItem", BuiltInRegistries.ITEM.getKey(cellStack.getItem()).toString());
+            tag.putInt("cellCount", cellStack.getCount());
+        }
+    }
+
+    /** Server half of the stock line: read the stack on the server, where the world clock is. */
+    public static void writeSelfGrowStock(CompoundTag tag, @Nullable ItemStack cellStack) {
+        if (cellStack != null && cellStack.getItem() instanceof SimplifySingularityCellItem) {
+            long stock = SimplifySingularityCellItem
+                    .stockOf(cellStack, SingularityCellHandler.serverGameTime());
+            if (stock >= 0L) {
+                tag.putLong("singularityStock", stock);
+            }
         }
     }
 
@@ -126,15 +159,8 @@ public enum SimplifyDriveProvider implements IBlockComponentProvider, IServerDat
                     tag.putLong("totalItemTypes", cell.getTotalItemTypes());
                 }
             }
-            // That guard leaves the singularity cell with nothing to say, so its own figure rides here:
-            // read off the mounted stack, on the server, where the world clock is.
-            if (cellStack != null && cellStack.getItem() instanceof SimplifySingularityCellItem) {
-                long stock = SimplifySingularityCellItem
-                        .stockOf(cellStack, SingularityCellHandler.serverGameTime());
-                if (stock >= 0L) {
-                    tag.putLong("singularityStock", stock);
-                }
-            }
+            // That guard leaves the singularity cell with nothing to say, so its own figure rides here.
+            writeSelfGrowStock(tag, cellStack);
         }
     }
 

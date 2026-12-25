@@ -29,9 +29,43 @@ import org.jetbrains.annotations.Nullable;
 public final class SingularityCellHandler implements IECOCellHandler {
 
     private static final SingularityCellHandler INSTANCE = new SingularityCellHandler();
+    /**
+     * Mounted cells this JVM has handed out, weak so a cell leaves on its own once its drive drops it.
+     * Drives do not tick and AE2 does not poll idle cells, so the server clock needs this set to notice
+     * when a growing cell crosses EMPTY/NOT_EMPTY and refresh its LED. The same weak-set shape as
+     * {@link LightningSelfSupplyCells} carries no per-world or per-level key (AGENTS §6).
+     */
+    private static final java.util.Set<Cell> ACTIVE =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    private static long tick;
 
     public static void register() {
         cn.dancingsnow.neoecoae.api.storage.ECOStorageCells.register(INSTANCE);
+    }
+
+    /** Called from the server tick event; checks the state of mounted cells once a second. */
+    public static void onServerTick() {
+        if (++tick % 20L != 0L) {
+            return;
+        }
+        java.util.List<Cell> snapshot;
+        synchronized (ACTIVE) {
+            snapshot = java.util.List.copyOf(ACTIVE);
+        }
+        for (Cell cell : snapshot) {
+            cell.getStatus();
+        }
+    }
+
+    /** Deterministic gate for GameTests that advance the clock without waiting twenty ticks. */
+    public static void checkStatesForTest() {
+        java.util.List<Cell> snapshot;
+        synchronized (ACTIVE) {
+            snapshot = java.util.List.copyOf(ACTIVE);
+        }
+        for (Cell cell : snapshot) {
+            cell.getStatus();
+        }
     }
 
     /**
@@ -77,10 +111,19 @@ public final class SingularityCellHandler implements IECOCellHandler {
         private final ItemStack stack;
         @Nullable
         private final ISaveProvider saveProvider;
+        @Nullable
+        private CellState notifiedState;
 
         private Cell(ItemStack stack, @Nullable ISaveProvider saveProvider) {
             this.stack = stack;
             this.saveProvider = saveProvider;
+            // Only a mounted server cell can have a LED to refresh; tooltip and other display cells
+            // have no save provider and must not be kept alive by the tick scan.
+            if (saveProvider != null) {
+                synchronized (ACTIVE) {
+                    ACTIVE.add(this);
+                }
+            }
         }
 
         /**
@@ -95,17 +138,19 @@ public final class SingularityCellHandler implements IECOCellHandler {
         }
 
         /** The cell's own content and speed, which is the whole difference between ours and a scripted one. */
+        @Nullable
         private SimplifySingularityCellItem cellItem() {
-            return (SimplifySingularityCellItem) stack.getItem();
+            return stack.getItem() instanceof SimplifySingularityCellItem item ? item : null;
         }
 
         private long ready() {
+            SimplifySingularityCellItem item = cellItem();
             long now = serverGameTime();
-            if (now < 0L) {
+            if (item == null || now < 0L) {
                 return 0L;
             }
             var bank = SimplifySingularityCellItem.stampIfNeeded(stack, now, mayStamp());
-            return bank == null ? 0L : cellItem().readyAt(bank, now);
+            return bank == null ? 0L : item.readyAt(bank, now);
         }
 
         @Override
@@ -116,7 +161,8 @@ public final class SingularityCellHandler implements IECOCellHandler {
 
         @Override
         public long extract(AEKey what, long amount, Actionable mode, IActionSource source) {
-            if (!cellItem().content().equals(what)) {
+            SimplifySingularityCellItem item = cellItem();
+            if (item == null || !item.content().equals(what)) {
                 return 0L;
             }
             long ready = ready();
@@ -130,6 +176,9 @@ public final class SingularityCellHandler implements IECOCellHandler {
                     stack.set(SimplifySingularityCellItem.bankComponent(),
                             new SimplifySingularityCellItem.Bank(bank.startGameTime(), bank.drawn() + taken));
                 }
+                // Both our drive and eco's LD drive refresh their LED and persist the stack in
+                // saveChanges(); without this a cell taken down to zero keeps its blue light.
+                notifyStateIfChanged(getStatus());
             }
             return taken;
         }
@@ -144,7 +193,22 @@ public final class SingularityCellHandler implements IECOCellHandler {
 
         @Override
         public CellState getStatus() {
-            return ready() > 0L ? CellState.NOT_EMPTY : CellState.EMPTY;
+            CellState next = ready() > 0L ? CellState.NOT_EMPTY : CellState.EMPTY;
+            notifyStateIfChanged(next);
+            return next;
+        }
+
+        /**
+         * The first read establishes a baseline; every later change is pushed to the mounted drive.
+         * saveChanges() re-enters getStatus() from updateCellState(), and the unchanged baseline stops
+         * that from recursing.
+         */
+        private void notifyStateIfChanged(CellState next) {
+            CellState previous = notifiedState;
+            notifiedState = next;
+            if (previous != null && previous != next && saveProvider != null) {
+                saveProvider.saveChanges();
+            }
         }
 
         @Override

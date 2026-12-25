@@ -13,6 +13,7 @@ import cn.dancingsnow.neoecoprototype.blockentity.crafting.SimplifyPoweredMEInte
 import cn.dancingsnow.neoecoprototype.blockentity.crafting.SimplifySuperconductiveInterfaceBlockEntity;
 import cn.dancingsnow.neoecoprototype.blockentity.storage.SimplifyDriveBlockEntity;
 import cn.dancingsnow.neoecoprototype.blockentity.storage.SimplifyStorageHostBlockEntity;
+import cn.dancingsnow.neoecoprototype.integration.jade.provider.EcoDriveSelfGrowProvider;
 import cn.dancingsnow.neoecoprototype.integration.jade.provider.InterfaceControllerNetworkProvider;
 import cn.dancingsnow.neoecoprototype.integration.jade.provider.SimplifyComputationDriveProvider;
 import cn.dancingsnow.neoecoprototype.integration.jade.provider.SimplifyCraftingHostProvider;
@@ -38,6 +39,8 @@ public class SimplifyJadePlugin implements IWailaPlugin {
         registration.registerBlockDataProvider(
                 SimplifyDriveProvider.INSTANCE, SimplifyDriveBlockEntity.class);
         registration.registerBlockDataProvider(
+                EcoDriveSelfGrowProvider.INSTANCE, cn.dancingsnow.neoecoae.blocks.entity.storage.ECODriveBlockEntity.class);
+        registration.registerBlockDataProvider(
                 SimplifyComputationDriveProvider.INSTANCE, SimplifyComputationDriveBlockEntity.class);
         registration.registerBlockDataProvider(
                 SimplifyStorageHostProvider.INSTANCE, SimplifyStorageHostBlockEntity.class);
@@ -53,6 +56,8 @@ public class SimplifyJadePlugin implements IWailaPlugin {
     @Override
     public void registerClient(IWailaClientRegistration registration) {
         registration.registerBlockComponent(SimplifyDriveProvider.INSTANCE, SimplifyDriveBlock.class);
+        registration.registerBlockComponent(EcoDriveSelfGrowProvider.INSTANCE,
+                cn.dancingsnow.neoecoae.blocks.storage.ECODriveBlock.class);
         registration.registerBlockComponent(
                 SimplifyComputationDriveProvider.INSTANCE, SimplifyComputationDriveBlock.class);
         registration.registerBlockComponent(SimplifyStorageHostProvider.INSTANCE, SimplifyStorageControllerBlock.class);

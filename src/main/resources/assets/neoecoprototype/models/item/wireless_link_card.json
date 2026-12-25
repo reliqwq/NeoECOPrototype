@@ -2,5 +2,11 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "neoecoprototype:item/wireless_link_card"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": { "minecraft:custom_model_data": 1 },
+      "model": "neoecoprototype:item/wireless_link_card_disconnect"
+    }
+  ]
 }

@@ -447,11 +447,11 @@ public final class NeoECOPrototypeServerConfig {
         SINGULARITY_CELL_TICKS_PER_BATCH = builder
                 .comment("Ticks per batch.",
                         "奇点单元产出间隔（刻）。")
-                .defineInRange("ticks_per_batch", 600L, SINGULARITY_CELL_TICKS_PER_BATCH_MIN, 1L << 24);
+                .defineInRange("ticks_per_batch", 300L, SINGULARITY_CELL_TICKS_PER_BATCH_MIN, 1L << 24);
         SINGULARITY_CELL_AMOUNT_PER_BATCH = builder
                 .comment("Singularities per batch.",
                         "每批产出的奇点数量。")
-                .defineInRange("amount_per_batch", 120L, 1L, SINGULARITY_CELL_AMOUNT_PER_BATCH_MAX);
+                .defineInRange("amount_per_batch", 15L, 1L, SINGULARITY_CELL_AMOUNT_PER_BATCH_MAX);
         builder.pop();
         builder.push("sky_stone_dust_cell");
         SKY_STONE_DUST_CELL_TICKS_PER_BATCH = builder
@@ -459,11 +459,11 @@ public final class NeoECOPrototypeServerConfig {
                         "Independent from the singularity cell.",
                         "陨石粉单元产出间隔（刻）。",
                         "与奇点单元配置相互独立。")
-                .defineInRange("ticks_per_batch", 600L, SINGULARITY_CELL_TICKS_PER_BATCH_MIN, 1L << 24);
+                .defineInRange("ticks_per_batch", 300L, SINGULARITY_CELL_TICKS_PER_BATCH_MIN, 1L << 24);
         SKY_STONE_DUST_CELL_AMOUNT_PER_BATCH = builder
                 .comment("Dust per batch.",
                         "每批产出的陨石粉数量。")
-                .defineInRange("amount_per_batch", 120L, 1L, SINGULARITY_CELL_AMOUNT_PER_BATCH_MAX);
+                .defineInRange("amount_per_batch", 15L, 1L, SINGULARITY_CELL_AMOUNT_PER_BATCH_MAX);
         builder.pop();
         builder.push("source_cell");
         SOURCE_CELL_TICKS_PER_BATCH = builder
@@ -481,11 +481,11 @@ public final class NeoECOPrototypeServerConfig {
         LIGHTNING_HIGH_VOLTAGE_PER_BATCH = builder
                 .comment("High-voltage lightning added to the self-supply matrix per refill.",
                         "闪电自产矩阵每批补充的高压闪电数量。")
-                .defineInRange("high_voltage_per_batch", 60L, 1L, SINGULARITY_CELL_AMOUNT_PER_BATCH_MAX);
+                .defineInRange("high_voltage_per_batch", 120L, 1L, SINGULARITY_CELL_AMOUNT_PER_BATCH_MAX);
         LIGHTNING_EXTREME_HIGH_VOLTAGE_PER_BATCH = builder
                 .comment("Extreme-high-voltage lightning added per refill. Much rarer than high voltage.",
                         "闪电自产矩阵每批补充的超高压闪电数量，默认比高压少得多。")
-                .defineInRange("extreme_high_voltage_per_batch", 2L, 1L,
+                .defineInRange("extreme_high_voltage_per_batch", 4L, 1L,
                         SINGULARITY_CELL_AMOUNT_PER_BATCH_MAX);
         builder.pop();
         builder.push("machine_mind");

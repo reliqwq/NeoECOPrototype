@@ -6987,7 +6987,7 @@ public final class NeoECOPrototypeGameTests {
             helper.fail("the outsider control is inside the tab, so the membership test is not the tab");
             return;
         }
-        var members = java.util.List.of("subsystem_channel_module", "wireless_link_card", "wireless_unlink_card");
+        var members = java.util.List.of("subsystem_channel_module", "wireless_link_card");
         for (String path : members) {
             var item = BuiltInRegistries.ITEM.get(
                     ResourceLocation.fromNamespaceAndPath(NeoECOPrototype.MOD_ID, path));
@@ -7004,8 +7004,7 @@ public final class NeoECOPrototypeGameTests {
         var wantedCrafts = java.util.List.of(
                 NeoECOPrototype.id("subsystem_channel_module"),
                 NeoECOPrototype.id("wireless_link_card"),
-                NeoECOPrototype.id("wireless_link_card_clear"),
-                NeoECOPrototype.id("wireless_unlink_card"));
+                NeoECOPrototype.id("wireless_link_card_clear"));
         var seenCrafts = new java.util.ArrayList<net.minecraft.resources.ResourceLocation>();
         for (var holder : manager.getAllRecipesFor(
                 net.minecraft.world.item.crafting.RecipeType.CRAFTING)) {
@@ -9995,16 +9994,26 @@ public final class NeoECOPrototypeGameTests {
                                     + " must refuse now: " + afterTwo + " -> " + refused);
                             return;
                         }
-                        // and the other card does that job in one tap, on whatever it was pointed at.
-                        var unlinkCard = new ItemStack(ModRegistration.WIRELESS_UNLINK_CARD.get());
-                        tapWithCard(helper, player, unlinkCard, hub);
+                        // Shift+scroll switches the same card into disconnect mode; a Shift+right-click on
+                        // the hub then drops every link it carries, without a second item.
+                        player.getInventory().setItem(player.getInventory().selected, card);
+                        if (WirelessLinkCardItem.toggleMode(player,
+                                net.minecraft.world.InteractionHand.MAIN_HAND)) {
+                            helper.fail("shift+scroll did not switch the card into disconnect mode");
+                            return;
+                        }
+                        tapWithCard(helper, player, card, hub);
                         String cleared = WirelessLinks.status(level, ModRegistration.WIRELESS_LINKS, hubPos);
                         if (linksOf(cleared) > start || linksOf(WirelessLinks.status(level,
                                 ModRegistration.WIRELESS_LINKS, onePos)) >= spokeAfterBind) {
-                            helper.fail("the unlink card was expected to drop every link on the hub it was"
+                            helper.fail("disconnect mode was expected to drop every link on the hub it was"
                                     + " clicked on: hub " + refused + " -> " + cleared + ", spoke was "
                                     + spokeAfterBind + " and is now "
                                     + linksOf(WirelessLinks.status(level, ModRegistration.WIRELESS_LINKS, onePos)));
+                            return;
+                        }
+                        if (WirelessLinkCardItem.uniqueMarkedCard(player).isPresent()) {
+                            helper.fail("a card in disconnect mode must never take part in auto-connect");
                             return;
                         }
                         helper.succeed();
@@ -10050,10 +10059,25 @@ public final class NeoECOPrototypeGameTests {
                             helper.fail("crafting a blank copy also cleared the input card's mark");
                             return;
                         }
-                        var unlinkInput = CraftingInput.of(1, 1,
-                                List.of(new ItemStack(ModRegistration.WIRELESS_UNLINK_CARD.get())));
-                        if (level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, unlinkInput, level).isPresent()) {
-                            helper.fail("the clear-mark recipe also matches the stateless unlink card");
+                        ItemStack disconnected = marked.copy();
+                        var data = disconnected.getOrDefault(
+                                net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                                net.minecraft.world.item.component.CustomData.EMPTY).copyTag();
+                        data.putString("linkCardMode", "disconnect");
+                        disconnected.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                                net.minecraft.world.item.component.CustomData.of(data));
+                        var clearInput = CraftingInput.of(1, 1, List.of(disconnected));
+                        var clearRecipe = level.getRecipeManager()
+                                .getRecipeFor(RecipeType.CRAFTING, clearInput, level).orElse(null);
+                        if (clearRecipe == null
+                                || !clearRecipe.id().equals(NeoECOPrototype.id("wireless_link_card_clear"))) {
+                            helper.fail("a marked card in disconnect mode no longer resolves to the clear recipe");
+                            return;
+                        }
+                        ItemStack clearedOut = clearRecipe.value().assemble(clearInput, level.registryAccess());
+                        if (!WirelessLinkCardItem.isConnectMode(clearedOut)
+                                || WirelessLinkCardItem.markedEndpoint(clearedOut) != null) {
+                            helper.fail("the clear recipe did not reset both the mark and disconnect mode");
                             return;
                         }
                         helper.succeed();
@@ -12166,6 +12190,8 @@ public final class NeoECOPrototypeGameTests {
         var absolute = helper.absolutePos(cell);
         var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(absolute),
                 Direction.UP, absolute, false);
+        // The card only acts on a sneak-right-click now; a plain right-click belongs to the block's GUI.
+        player.setShiftKeyDown(true);
         card.getItem().useOn(new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, card, hit));
     }
 
@@ -15135,7 +15161,43 @@ public final class NeoECOPrototypeGameTests {
                     + " of its own sheet");
             return;
         }
+        // Unlike the five other sheets, the storage controller background is a verbatim copy of eco's:
+        // its bottom-right button cluster (the infinite-domain animation, infinity status and built-in
+        // component slot) is painted into the background itself, so blanking those pixels made our panel
+        // differ from eco's even with the same infiniteStorage=false config. A byte-for-byte guard catches
+        // a future upstream sheet change that our copy failed to follow.
+        byte[] ecoStorageSheet = bytesFromMod("neoecoae", ecoSheets.get("Storage-CONTROLLER_ATLAS"));
+        byte[] ourStorageSheet = bytesFromClasspath("assets/neoecoprototype/textures/gui/panel/atlas/"
+                + "storage_controller.png");
+        if (ecoStorageSheet == null || ourStorageSheet == null
+                || !java.util.Arrays.equals(ecoStorageSheet, ourStorageSheet)) {
+            helper.fail("our storage_controller panel sheet no longer matches eco's: the bottom-right"
+                    + " button cluster is painted into the background itself");
+            return;
+        }
         helper.succeed();
+    }
+
+    @javax.annotation.Nullable
+    private static byte[] bytesFromMod(String modId, String... segments) {
+        var owner = net.neoforged.fml.ModList.get().getModFileById(modId);
+        if (owner == null) {
+            return null;
+        }
+        try (var in = java.nio.file.Files.newInputStream(owner.getFile().findResource(segments))) {
+            return in.readAllBytes();
+        } catch (Exception failure) {
+            return null;
+        }
+    }
+
+    @javax.annotation.Nullable
+    private static byte[] bytesFromClasspath(String path) {
+        try (var in = NeoECOPrototype.class.getResourceAsStream("/" + path)) {
+            return in == null ? null : in.readAllBytes();
+        } catch (java.io.IOException failure) {
+            return null;
+        }
     }
 
     /** PNG header width and height, big-endian at byte 16 - no image library needed for a size check. */
@@ -25574,9 +25636,9 @@ public final class NeoECOPrototypeGameTests {
                         return;
                     }
                     String unlinked = WirelessLinks.unlink(level, ModRegistration.WIRELESS_LINKS, a);
-                    if (!unlinked.startsWith("dropped 1 link(s)")) {
+                    if (!unlinked.startsWith("wireless link removed, ")) {
                         helper.fail("unbinding the near end reported \"" + unlinked
-                                + "\", expected exactly one link dropped");
+                                + "\", expected the remaining-channel line");
                         return;
                     }
                     waitUntil(helper, 20,
@@ -26794,19 +26856,10 @@ public final class NeoECOPrototypeGameTests {
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void everyTranslatedCardLineHasItsKeyInBothFilesAndMatchesTheEnglishText(
             GameTestHelper helper) {
-        var names = java.util.List.of("linked", "marked", "dropped", "already_linked", "raised", "already_top",
-                "channels", "channels_none", "same_block", "owner_dim_unloaded", "cross_dim_off",
-                "out_of_range",
-                "not_a_device", "no_device_at", "at_limit", "endpoint_full", "no_free_port", "no_node_yet",
-                "wired_already", "one_network", "module_to_module",
-                "starvation", "recorded_no_node", "recorded_no_edge", "marked_gone_no_device",
-                "marked_gone_remarked", "controller_no_edge", "controller_verdict", "carries_none",
-                "dim_unloaded", "not_on_network", "no_pathing_service", "teardown_moved", "mark_idle",
-                // Three outcomes the manager and the unlink-by-group path speak. They were missing from this
-                // list when it was cut over to groups, so a key dropped from a language file would only have
-                // been caught by the JUnit scan, which checks presence but never reads the slots in order.
-                "group_required", "group_empty", "group_unlinked",
-                "tower_not_formed");
+        // Only the short player-facing set ships. Every fine-grained gate stays a diagnostic in the source
+        // and never renders a translation key or a line in the server log.
+        var names = java.util.List.of("mode_connect", "mode_disconnect", "link_failed", "channels",
+                "channels_none", "dropped", "carries_none");
         for (String lang : new String[]{"en_us", "zh_cn"}) {
             String json = readResource("/assets/neoecoprototype/lang/" + lang + ".json", helper);
             if (json == null) {
@@ -26819,16 +26872,13 @@ public final class NeoECOPrototypeGameTests {
                     return;
                 }
             }
-            // The channel line is the two numbers the player asked for, filled by position; a language file
-            // that drops or renumbers one shows a count in the wrong place, and nothing else on the line would
-            // look wrong enough to notice.
+            // The channel line is now the single number the player asked for; a language file that drops
+            // its slot shows a bare key instead of the core's remaining headroom.
             var channelsValue = langValue(json, "gui.neoecoprototype.wireless_link.channels");
-            for (int slot = 1; slot <= 3; slot++) {
-                if (!channelsValue.contains("%" + slot + "$s")) {
-                    helper.fail("lang/" + lang + ".json's channels line has no %" + slot + "$s, so slot "
-                            + slot + " of the pair is never shown: [" + channelsValue + "]");
-                    return;
-                }
+            if (!channelsValue.contains("%s")) {
+                helper.fail("lang/" + lang + ".json's channels line has no %s for the remaining channels: ["
+                        + channelsValue + "]");
+                return;
             }
         }
         // The seven-field sentence this line replaced printed AE2's controller verdict and power words, and a
@@ -26849,64 +26899,34 @@ public final class NeoECOPrototypeGameTests {
                     if (en == null) {
                         return;
                     }
-                    // Four outcomes get compared to their en_us value: the ladder answer this tap really made,
-                    // and the three refusals a player hits by tapping the wrong thing - the same block twice,
-                    // a square with no device in it, and a device that carries nothing. Each one has to rebuild
-                    // the log sentence out of en_us plus its own args; that equivalence is the only reason the
-                    // log and the chat are still one story rather than two. The two gates on a bind - the
-                    // bookkeeping cap and AE2's width on the landing square - need a world and a config value to
-                    // reach at all, so they make the same comparison in their own fixtures through
-                    // cardLineDriftedFromLog.
+                    // Gate outcomes stay diagnostics: their English sentence is available to tests, but they
+                    // carry no translation key and never reach a client or the server log.
                     var nowhere = GlobalPos.of(level.dimension(), helper.absolutePos(new BlockPos(4, 6, 4)));
-                    var compared = java.util.List.of(reply,
+                    for (var probe : java.util.List.of(reply,
                             WirelessLinks.bindReply(level, ModRegistration.WIRELESS_LINKS, at, at),
-                            WirelessLinks.bindReply(level, ModRegistration.WIRELESS_LINKS, at, nowhere),
-                            WirelessLinks.unlinkReply(level, ModRegistration.WIRELESS_LINKS, at));
-                    for (var probe : compared) {
-                        var value = langValue(en, probe.langKey());
-                        if (value.isEmpty()) {
-                            helper.fail("could not read the en_us value of " + probe.langKey()
-                                    + " back to compare it with " + probe.english());
-                            return;
-                        }
-                        // Rendered, not String.format'd: the arguments are Components now (a device is named,
-                        // not just located), and a Component argument only becomes text on the way out. This is
-                        // the same path a player's chat line takes, so the comparison is between the two things
-                        // that actually exist rather than a simulation of one.
-                        String rendered = probe.asComponent().getString();
-                        if (!rendered.equals(probe.english())) {
-                            helper.fail("the card's log sentence and its rendered lang line have drifted apart"
-                                    + " for " + probe.langKey() + ": log=[" + probe.english() + "] rendered=["
-                                    + rendered + "] value=[" + value + "]");
-                            return;
-                        }
-                        // A labelled line keeps its coordinate, and on a square that really holds a block it has
-                        // to carry a name. Both sides of the comparison above come out of the same function, so
-                        // an unresolved translation would match itself and stay green without these two - and
-                        // the bare-coordinate fallback is exactly what a dedicated server would hand a player.
-                        boolean labelled = probe.langKey().endsWith("not_a_device")
-                                || probe.langKey().endsWith("carries_none");
-                        if (labelled && !rendered.contains(at.pos().toShortString())
-                                && !rendered.contains(nowhere.pos().toShortString())) {
-                            helper.fail("the labelled line dropped the coordinate it is built to keep: ["
-                                    + rendered + "]");
-                            return;
-                        }
-                        if (labelled && rendered.contains("block.")) {
-                            helper.fail("a block name came out as its translation key instead of a name: ["
-                                    + rendered + "] - the server cannot resolve it, so no player can either");
-                            return;
-                        }
-                        if (probe.langKey().endsWith("carries_none")
-                                && rendered.contains(at.dimension().location().toString())) {
-                            helper.fail("the card fell back to bare coordinates on a loaded block it can name:"
-                                    + " [" + rendered + "] expected the block's name in front of "
-                                    + at.pos().toShortString());
+                            WirelessLinks.bindReply(level, ModRegistration.WIRELESS_LINKS, at, nowhere))) {
+                        if (probe.langKey() != null || probe.english().isEmpty()) {
+                            helper.fail("an internal gate leaked a player-facing key or lost its diagnostic: "
+                                    + probe);
                             return;
                         }
                     }
-                    NeoECOPrototype.LOGGER.info("REPLYKEYS compared {} replies, first={}", compared.size(),
-                            compared.get(0).langKey());
+                    // The disconnect line speaks the remaining channels instead of coordinates or link counts.
+                    var unlink = WirelessLinks.unlinkReply(level, ModRegistration.WIRELESS_LINKS, at);
+                    if (!"gui.neoecoprototype.wireless_link.carries_none".equals(unlink.langKey())) {
+                        helper.fail("an empty disconnect should answer the player-facing carries_none key,"
+                                + " got " + unlink);
+                        return;
+                    }
+                    String rendered = unlink.asComponent().getString();
+                    if (!rendered.contains(Long.toString(WirelessLinks.remainingChannels(level, at)))
+                            || rendered.contains(at.pos().toShortString())
+                            || rendered.contains(at.dimension().location().toString())) {
+                        helper.fail("the disconnect line should show only the remaining channels, not"
+                                + " coordinates: [" + rendered + "]");
+                        return;
+                    }
+                    NeoECOPrototype.LOGGER.info("REPLYKEYS raised={}", reply.english());
                     // The player's pair and AE2's own numbers have to be the same read, not two stories about
                     // one device: that is what stops a nicer sentence from inventing anything. The node is
                     // looked up here through AE2's public helper instead of through WirelessLinks, so a mistake
@@ -26928,18 +26948,15 @@ public final class NeoECOPrototypeGameTests {
                                 + sentence + "]: instrument=[" + instrument + "]");
                         return;
                     }
-                    if (!sentence.contains(Integer.toString(node.getMaxChannels()))
-                            || !sentence.contains(Integer.toString(node.getUsedChannels()))
+                    if (!sentence.contains(Long.toString(Math.max(0,
+                            node.getMaxChannels() - node.getUsedChannels())))
                             || sentence.contains("%")) {
-                        helper.fail("the card's channel pair is not AE2's own numbers for that device:"
+                        helper.fail("the card's remaining channels are not AE2's own numbers for that device:"
                                 + " sentence=[" + sentence + "] node(max=" + node.getMaxChannels()
                                 + ", used=" + node.getUsedChannels() + ") instrument=[" + instrument + "]");
                         return;
                     }
-                    NeoECOPrototype.LOGGER.info("REPLYKEYS key={} english=[{}] serverGetString=[{}]",
-                            reply.langKey(), reply.english(),
-                            net.minecraft.network.chat.Component.translatable(reply.langKey(), reply.args())
-                                    .getString());
+                    NeoECOPrototype.LOGGER.info("REPLYKEYS sentence=[{}]", sentence);
                     helper.succeed();
                 });
     }
@@ -26974,7 +26991,7 @@ public final class NeoECOPrototypeGameTests {
      */
     @GameTest(template = "empty", batch = "wireless_marked_tap", timeoutTicks = 600,
             templateNamespace = NeoECOPrototype.MOD_ID)
-    public static void tappingTheMarkedDeviceNamesTheUnlinkCardOnlyWhileItStillCarriesLinks(
+    public static void tappingTheMarkedDeviceNamesDisconnectModeOnlyWhileItStillCarriesLinks(
             GameTestHelper helper) {
         var level = (ServerLevel) helper.getLevel();
         clearWirelessLinksAndBillSnapshots(level);
@@ -26995,9 +27012,9 @@ public final class NeoECOPrototypeGameTests {
                         return;
                     }
                     var whileLinked = WirelessLinkCardItem.tapOnMarkedDevice(level, hubPos);
-                    if (!whileLinked.langKey().endsWith("teardown_moved")) {
-                        helper.fail("a device that carries a link was answered with " + whileLinked.langKey()
-                                + " instead of the unlink-card sentence");
+                    if (!whileLinked.english().contains("Shift+scroll to disconnect mode")) {
+                        helper.fail("a device that carries a link was answered with \""
+                                + whileLinked.english() + "\" instead of the disconnect-mode sentence");
                         return;
                     }
                     WirelessLinks.unlink(level, ModRegistration.WIRELESS_LINKS, hubPos);
@@ -27009,11 +27026,10 @@ public final class NeoECOPrototypeGameTests {
                         return;
                     }
                     var afterUnlink = WirelessLinkCardItem.tapOnMarkedDevice(level, hubPos);
-                    if (!afterUnlink.langKey().endsWith("mark_idle")) {
-                        helper.fail("a device with no link left was still answered with "
-                                + afterUnlink.langKey() + " - the player has just unlinked it, so naming the"
-                                + " unlink card again is the sentence that got reported: \""
-                                + afterUnlink.english() + "\"");
+                    if (!afterUnlink.english().contains("Shift+right-click a second device")) {
+                        helper.fail("a device with no link left was still answered with \""
+                                + afterUnlink.english() + "\" - the player has just unlinked it, so naming the"
+                                + " disconnect mode again is the sentence that got reported");
                         return;
                     }
                     if (afterUnlink.english().equals(whileLinked.english())) {
@@ -27021,10 +27037,10 @@ public final class NeoECOPrototypeGameTests {
                                 + afterUnlink.english() + "]");
                         return;
                     }
-                    // Neither sentence may invent a gesture: the mark really does drop on a right-click in the
-                    // air, and the link really is gone by the time mark_idle is spoken.
-                    if (!afterUnlink.english().contains("right-click the air")
-                            || !afterUnlink.english().contains("tap a second device")) {
+                    // Neither sentence may invent a gesture: the mode really does switch on Shift+scroll,
+                    // and the link really is gone by the time mark_idle is spoken.
+                    if (!afterUnlink.english().contains("Shift+scroll to disconnect mode")
+                            || !afterUnlink.english().contains("Shift+right-click a second device")) {
                         helper.fail("the idle sentence stopped naming what the player can still do: \""
                                 + afterUnlink.english() + "\"");
                         return;
@@ -27037,8 +27053,8 @@ public final class NeoECOPrototypeGameTests {
                             return;
                         }
                     }
-                    NeoECOPrototype.LOGGER.info("marked tap: linked={} idle={}",
-                            whileLinked.langKey(), afterUnlink.langKey());
+                    NeoECOPrototype.LOGGER.info("marked tap: linked=[{}] idle=[{}]",
+                            whileLinked.english(), afterUnlink.english());
                     clearWirelessLinksAndBillSnapshots(level);
                     helper.succeed();
                 });
@@ -27046,13 +27062,15 @@ public final class NeoECOPrototypeGameTests {
 
 
     /**
-     * The chat line and the log sentence have to stay one story: the {@code en_us} value, rendered through the
-     * reply's own arguments, rebuilds the English text byte for byte. The {@code wireless_reply_keys} batch
-     * checks that for the four outcomes a tap can reach; the two gates on a bind - the optional bookkeeping cap
-     * and AE2's channel width on the landing square - each need a world and a config value, so the fixtures
-     * that already trigger them do the comparing. Answers null when they still agree.
+     * The chat line and the English sentence of a player-facing reply have to stay one story: the {@code en_us}
+     * value, rendered through the reply's own arguments, rebuilds the English text byte for byte. Internal
+     * diagnostics carry no key and are skipped - they still keep their English gate for test assertions.
+     * Answers null when they still agree.
      */
     private static String cardLineDriftedFromLog(GameTestHelper helper, WirelessLinks.Reply reply) {
+        if (reply.langKey() == null) {
+            return null;
+        }
         var en = readResource("/assets/neoecoprototype/lang/en_us.json", helper);
         if (en == null) {
             return null;
@@ -27524,9 +27542,8 @@ public final class NeoECOPrototypeGameTests {
                     }
                     // Unlinking the group takes exactly those two and leaves nothing else behind.
                     var removed = WirelessLinks.unlinkGroupReply(level, type, "North");
-                    if (!removed.langKey().endsWith(".group_unlinked") || !removed.english().contains("2")) {
-                        helper.fail("unlinking a two-link group answered " + removed.langKey() + ": "
-                                + removed.english());
+                    if (!removed.english().contains("removed 2 link(s)")) {
+                        helper.fail("unlinking a two-link group answered " + removed.english());
                         return;
                     }
                     if (data.linksInGroup("North") != 0 || !data.links().isEmpty()) {
@@ -27536,7 +27553,8 @@ public final class NeoECOPrototypeGameTests {
                     }
                     // An empty name is not a group, so it cannot be batch-unlinked - the manager says so
                     // instead of quietly deleting every ungrouped link in the world.
-                    if (!WirelessLinks.unlinkGroupReply(level, type, "   ").langKey().endsWith(".group_required")) {
+                    if (!WirelessLinks.unlinkGroupReply(level, type, "   ").english()
+                            .contains("enter a named group")) {
                         helper.fail("an empty group name was accepted as an unlink target");
                         return;
                     }
@@ -27614,7 +27632,6 @@ public final class NeoECOPrototypeGameTests {
             return;
         }
         for (var item : List.of(ModRegistration.WIRELESS_LINK_CARD.get(),
-                ModRegistration.WIRELESS_UNLINK_CARD.get(),
                 ModRegistration.SUBSYSTEM_CHANNEL_MODULE_ITEM.get())) {
             if (cn.dancingsnow.neoecoprototype.tooltip.SimplifyTooltipHandler.isNotImplemented(
                     new ItemStack(item))) {
@@ -28836,7 +28853,7 @@ public final class NeoECOPrototypeGameTests {
                 () -> "the two channel modules were not placed in the fixture",
                 () -> {
                     var reply = WirelessLinks.bindReply(level, ModRegistration.WIRELESS_LINKS, first, second);
-                    if (!"gui.neoecoprototype.wireless_link.module_to_module".equals(reply.langKey())) {
+                    if (!reply.english().contains("cannot join two subsystem channel modules")) {
                         helper.fail("two channel modules did not hit the nesting blacklist: "
                                 + reply.english());
                         return;
@@ -29389,8 +29406,8 @@ public final class NeoECOPrototypeGameTests {
                 .LIGHTNING_HIGH_VOLTAGE_PER_BATCH;
         var extreme = cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig
                 .LIGHTNING_EXTREME_HIGH_VOLTAGE_PER_BATCH;
-        helper.assertTrue(high.getDefault() == 60L && extreme.getDefault() == 2L,
-                "the shipped lightning batches must be 60 high-voltage and 2 extreme-high-voltage, got "
+        helper.assertTrue(high.getDefault() == 120L && extreme.getDefault() == 4L,
+                "the shipped lightning batches must be 120 high-voltage and 4 extreme-high-voltage, got "
                         + high.getDefault() + " / " + extreme.getDefault());
         long oldHigh = high.get();
         long oldExtreme = extreme.get();
@@ -31796,5 +31813,362 @@ public final class NeoECOPrototypeGameTests {
             }
         }
         helper.succeed();
+    }
+
+    /** The singularity and meteorite-dust matrices ship with a 16M component and 15 per 15 seconds. */
+    @GameTest(template = "empty", batch = "self_grow_ship_defaults", timeoutTicks = 200,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void selfGrowMatricesShipWith16mComponentAndFifteenPerFifteenSeconds(GameTestHelper helper) {
+        if (cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig
+                .SINGULARITY_CELL_TICKS_PER_BATCH.getDefault() != 300L
+                || cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig
+                .SINGULARITY_CELL_AMOUNT_PER_BATCH.getDefault() != 15L
+                || cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig
+                .SKY_STONE_DUST_CELL_TICKS_PER_BATCH.getDefault() != 300L
+                || cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig
+                .SKY_STONE_DUST_CELL_AMOUNT_PER_BATCH.getDefault() != 15L) {
+            helper.fail("the shipped self-grow batches must be 15 per 300 ticks for both the singularity"
+                    + " and meteorite-dust matrices, got "
+                    + cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig
+                    .SINGULARITY_CELL_AMOUNT_PER_BATCH.getDefault() + "/"
+                    + cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig
+                    .SINGULARITY_CELL_TICKS_PER_BATCH.getDefault() + " and "
+                    + cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig
+                    .SKY_STONE_DUST_CELL_AMOUNT_PER_BATCH.getDefault() + "/"
+                    + cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig
+                    .SKY_STONE_DUST_CELL_TICKS_PER_BATCH.getDefault());
+            return;
+        }
+        for (String path : new String[]{
+                "/data/neoecoprototype/recipe/simplify_singularity_cell.json",
+                "/data/neoecoprototype/recipe/disassembly/simplify_singularity_cell.json",
+                "/data/neoecoprototype/recipe/simplify_sky_stone_dust_cell.json",
+                "/data/neoecoprototype/recipe/disassembly/simplify_sky_stone_dust_cell.json"}) {
+            try (var in = NeoECOPrototypeGameTests.class.getResourceAsStream(path)) {
+                if (in == null) {
+                    helper.fail("missing self-grow recipe " + path);
+                    return;
+                }
+                String json = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                if (!json.contains("neoecoae:eco_cell_component_16m")
+                        || json.contains("neoecoae:eco_cell_component_64m")) {
+                    helper.fail("self-grow recipe " + path + " must use the 16M component, not 64M");
+                    return;
+                }
+            } catch (java.io.IOException e) {
+                helper.fail("could not read self-grow recipe " + path + ": " + e);
+                return;
+            }
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Upgrading an L1 storage room to L9 trades our drive for eco's {@code ECODriveBlockEntity} and keeps
+     * the installed self-growing matrix. eco's own Jade provider only prints unbounded bytes and the type
+     * count, so the stock line has to be registered on eco's drive too - otherwise the matrix looks empty
+     * from L4 up even though the cell is still growing and the network is reading it. This runs the real
+     * swap and then reads the line back through {@link EcoDriveSelfGrowProbe}.
+     */
+    @GameTest(template = "l1_room", batch = "eco_drive_self_grow_tooltip", timeoutTicks = 600,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void ecoDriveShowsSelfGrowStockAfterUpgrade(GameTestHelper helper) {
+        buildRoomToMaxLength(helper, CARD_HOST,
+                ModRegistration.SIMPLIFY_STORAGE_CONTROLLER_BLOCK.get(),
+                ModRegistration.SIMPLIFY_STORAGE_INTERFACE_BLOCK.get(),
+                host -> {
+                    var level = helper.getLevel();
+                    var anchor = helper.absolutePos(CARD_HOST);
+                    if (!(host instanceof cn.dancingsnow.neoecoprototype.blockentity.storage
+                            .SimplifyStorageHostBlockEntity storageHost)
+                            || storageHost.getCluster() == null
+                            || storageHost.getCluster().getDrives().isEmpty()) {
+                        helper.fail("the L1 room has no drives to mount the self-growing matrix in");
+                        return;
+                    }
+                    long interval = NeoECOPrototypeServerConfig.current(
+                            NeoECOPrototypeServerConfig.SKY_STONE_DUST_CELL_TICKS_PER_BATCH);
+                    long batch = NeoECOPrototypeServerConfig.current(
+                            NeoECOPrototypeServerConfig.SKY_STONE_DUST_CELL_AMOUNT_PER_BATCH);
+                    long now = cn.dancingsnow.neoecoprototype.items.SingularityCellHandler.serverGameTime();
+                    var cell = new ItemStack(ModRegistration.SIMPLIFY_SKY_STONE_DUST_CELL.get());
+                    cell.set(ModRegistration.SINGULARITY_CELL_BANK.get(),
+                            new cn.dancingsnow.neoecoprototype.items.SimplifySingularityCellItem.Bank(
+                                    now - 3L * interval, 0L));
+                    if (!storageHost.getCluster().getDrives().get(0).insertCell(cell.copy())) {
+                        helper.fail("the L1 drive refused the meteorite-dust matrix");
+                        return;
+                    }
+                    var player = cardPlayer(helper);
+                    player.setShiftKeyDown(true);
+                    player.getInventory().clearContent();
+                    giveExpansionCard(player);
+                    player.getInventory().add(new ItemStack(Items.PAPER, 2));
+                    player.getInventory().add(new ItemStack(AEItems.BLANK_PATTERN));
+                    useExpansionCard(helper, player);
+                    var bill = new KeyCounter();
+                    if (printTheCardsBill(helper, player, bill) < 0
+                            || !handOutPrintedDifference(player, bill, 0)) {
+                        clearMachineBox(helper);
+                        helper.fail("the L9 bill could not be printed or paid");
+                        return;
+                    }
+                    useExpansionCard(helper, player);
+                    if (level.getBlockState(anchor).getBlock()
+                            != cn.dancingsnow.neoecoae.all.NEBlocks.STORAGE_SYSTEM_L9.get()) {
+                        clearMachineBox(helper);
+                        helper.fail("the paid swap left the host on "
+                                + name(level.getBlockState(anchor).getBlock()));
+                        return;
+                    }
+                    cn.dancingsnow.neoecoae.blocks.entity.storage.ECODriveBlockEntity ecoDrive = null;
+                    for (var pos : machineSnapshot(helper).keySet()) {
+                        if (level.getBlockEntity(pos)
+                                instanceof cn.dancingsnow.neoecoae.blocks.entity.storage.ECODriveBlockEntity drive
+                                && drive.getCellStack() != null
+                                && drive.getCellStack().is(ModRegistration.SIMPLIFY_SKY_STONE_DUST_CELL.get())) {
+                            ecoDrive = drive;
+                            break;
+                        }
+                    }
+                    if (ecoDrive == null) {
+                        clearMachineBox(helper);
+                        helper.fail("no eco LD drive holds the meteorite-dust matrix after the L9 swap");
+                        return;
+                    }
+                    long expected = 3L * batch;
+                    var tag = new net.minecraft.nbt.CompoundTag();
+                    var lines = EcoDriveSelfGrowProbe.tooltipOf(ecoDrive, tag);
+                    // The LED on eco's LD drive follows the same bank as the stock line: blue (NOT_EMPTY)
+                    // while a batch is ready, green (EMPTY) once spent, and blue again after the clock
+                    // grows the next one. Neither drive ticks, so the state-change notification has to
+                    // reach its save provider on both extract and clock advance.
+                    if (ecoDrive.getCellState() != appeng.api.storage.cells.CellState.NOT_EMPTY) {
+                        clearMachineBox(helper);
+                        helper.fail("an eco LD drive holding " + expected + " meteorite dust should show"
+                                + " a blue LED, got " + ecoDrive.getCellState());
+                        return;
+                    }
+                    long paid = ecoDrive.getCellInventory().extract(
+                            cn.dancingsnow.neoecoprototype.items.SimplifySingularityCellItem.skyStoneDust(),
+                            Long.MAX_VALUE, appeng.api.config.Actionable.MODULATE, null);
+                    if (paid != expected || ecoDrive.getCellState() != appeng.api.storage.cells.CellState.EMPTY) {
+                        clearMachineBox(helper);
+                        helper.fail("draining " + expected + " dust should turn the eco LD drive's LED"
+                                + " green, paid=" + paid + ", state=" + ecoDrive.getCellState());
+                        return;
+                    }
+                    var spentBank = ecoDrive.getCellStack()
+                            .get(ModRegistration.SINGULARITY_CELL_BANK.get());
+                    ecoDrive.getCellStack().set(ModRegistration.SINGULARITY_CELL_BANK.get(),
+                            new cn.dancingsnow.neoecoprototype.items.SimplifySingularityCellItem.Bank(
+                                    spentBank.startGameTime(), 0L));
+                    cn.dancingsnow.neoecoprototype.items.SingularityCellHandler.checkStatesForTest();
+                    if (ecoDrive.getCellState() != appeng.api.storage.cells.CellState.NOT_EMPTY) {
+                        clearMachineBox(helper);
+                        helper.fail("the next grown batch should turn the eco LD drive's LED blue again,"
+                                + " got " + ecoDrive.getCellState());
+                        return;
+                    }
+                    clearMachineBox(helper);
+                    if (tag.getLong("singularityStock") != expected) {
+                        helper.fail("eco's LD drive should report " + expected + " meteorite dust,"
+                                + " but the server data holds " + tag);
+                        return;
+                    }
+                    boolean stockLine = lines.stream().anyMatch(line ->
+                            line.getString().contains(Long.toString(expected))
+                                    && line.getContents()
+                                            instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                                    && "tooltip.neoecoprototype.singularity_stock".equals(tc.getKey()));
+                    if (!stockLine) {
+                        helper.fail("the eco LD drive tooltip should show the self-grown stock "
+                                + expected + ", got " + lines);
+                        return;
+                    }
+                    helper.succeed();
+                });
+    }
+
+    /**
+     * arseng's source medium has a single key, and eco registers {@code neoecoae:source} with a type count
+     * of one. Our five L1 source rungs used to inherit the ordinary L1 256-type budget, so a 1M source
+     * matrix advertised "0 / 256 类型" while eco's own source matrix caps at one. The type cap now follows
+     * eco's registered type, while the per-type opening stays at the shared L1 rate: pricing against a cap
+     * of one would charge a fifth of the whole matrix for its single source type.
+     */
+    @GameTest(template = "empty", batch = "cell_capacity", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void sourceStorageMatricesHaveOneTypeLikeEco(GameTestHelper helper) {
+        if (!ModList.get().isLoaded("arseng")) {
+            NeoECOPrototype.LOGGER.info("cell_capacity: the five source rungs were not read,"
+                    + " arseng is absent from this run");
+            helper.succeed();
+            return;
+        }
+        var registered = cn.dancingsnow.neoecoae.all.NERegistries.CELL_TYPE.get(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("neoecoae", "source"));
+        if (registered == null || registered.typeCount() != 1) {
+            helper.fail("eco's source cell type should cap at one type, got " + registered);
+            return;
+        }
+        Object[][] rungs = {
+                {"1k", ModRegistration.OPTIONAL_SOURCE_CELL_1K,
+                        cn.dancingsnow.neoecoprototype.items.SimplifyStorageCellItem.BYTES_1K},
+                {"16k", ModRegistration.OPTIONAL_SOURCE_CELL_16K,
+                        cn.dancingsnow.neoecoprototype.items.SimplifyStorageCellItem.BYTES_16K},
+                {"64k", ModRegistration.OPTIONAL_SOURCE_CELL_64K,
+                        cn.dancingsnow.neoecoprototype.items.SimplifyStorageCellItem.BYTES_64K},
+                {"1m", ModRegistration.OPTIONAL_SOURCE_CELL_1M,
+                        cn.dancingsnow.neoecoprototype.items.SimplifyStorageCellItem.BYTES_1M},
+                {"4m", ModRegistration.OPTIONAL_SOURCE_CELL_4M,
+                        cn.dancingsnow.neoecoprototype.items.SimplifyStorageCellItem.BYTES_4M},
+        };
+        for (Object[] rung : rungs) {
+            var supplier = (java.util.function.Supplier<? extends net.minecraft.world.item.Item>) rung[1];
+            if (supplier == null) {
+                helper.fail("arseng is loaded, yet the source " + rung[0] + " matrix was never registered");
+                return;
+            }
+            var item = (cn.dancingsnow.neoecoprototype.items.SimplifyStorageCellItem) supplier.get();
+            if (item.getTotalTypes() != 1) {
+                helper.fail("the source " + rung[0] + " matrix advertises " + item.getTotalTypes()
+                        + " types, but eco's source cell type caps at one");
+                return;
+            }
+            if (!registered.equals(item.getCellType())) {
+                helper.fail("the source " + rung[0] + " matrix carries cell type "
+                        + item.getCellType().desc().getString() + " instead of eco's registered source type");
+                return;
+            }
+            long bytes = (Long) rung[2];
+            int expectedFee = cn.dancingsnow.neoecoprototype.items.SimplifyStorageCellItem.typeFee(
+                    bytes, cn.dancingsnow.neoecoprototype.items.SimplifyStorageCellItem.MATRIX_TYPES);
+            if (item.getBytesPerType() != expectedFee) {
+                helper.fail("the source " + rung[0] + " matrix charges " + item.getBytesPerType()
+                        + " bytes per type instead of the shared L1 rate " + expectedFee);
+                return;
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "wireless_card_modes", timeoutTicks = 200,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void wirelessCardModeTogglesAndRightClickAirReadsChannels(GameTestHelper helper) {
+        var level = (ServerLevel) helper.getLevel();
+        var device = new BlockPos(0, 1, 0);
+        helper.setBlock(device, ModRegistration.SUPERCONDUCTIVE_INTERFACE_BLOCK.get());
+        var at = GlobalPos.of(level.dimension(), helper.absolutePos(device));
+        var flag = cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig.WIRELESS_LINKS;
+        flag.set(true);
+        try {
+            waitUntil(helper, 25,
+                    () -> WirelessLinks.channelsReading(level, at).contains("channels "),
+                    () -> "the interface never got an AE2 network node: " + nodeSummary(level, at), () -> {
+                        var player = helper.makeMockPlayer(GameType.CREATIVE);
+                        var card = new ItemStack(ModRegistration.WIRELESS_LINK_CARD.get());
+                        if (!WirelessLinkCardItem.isConnectMode(card)) {
+                            helper.fail("a fresh card should default to connect mode so old cards keep working");
+                            return;
+                        }
+                        tapWithCard(helper, player, card, device);
+                        if (!at.equals(WirelessLinkCardItem.markedEndpoint(card))) {
+                            helper.fail("Shift+right-click did not mark the device");
+                            return;
+                        }
+                        player.getInventory().setItem(player.getInventory().selected, card);
+                        if (WirelessLinkCardItem.toggleMode(player, InteractionHand.MAIN_HAND)) {
+                            helper.fail("Shift+scroll did not switch into disconnect mode");
+                            return;
+                        }
+                        if (WirelessLinkCardItem.isConnectMode(card)
+                                || WirelessLinkCardItem.uniqueMarkedCard(player).isPresent()) {
+                            helper.fail("a card in disconnect mode must be excluded from auto-connect");
+                            return;
+                        }
+                        if (card.getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA,
+                                net.minecraft.world.item.component.CustomModelData.DEFAULT).value() != 1) {
+                            helper.fail("disconnect mode did not set custom_model_data = 1, so the red"
+                                    + " disconnect artwork never shows up");
+                            return;
+                        }
+                        if (!WirelessLinkCardItem.toggleMode(player, InteractionHand.MAIN_HAND)) {
+                            helper.fail("Shift+scroll did not switch back into connect mode");
+                            return;
+                        }
+                        if (card.getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA,
+                                net.minecraft.world.item.component.CustomModelData.DEFAULT).value() != 0) {
+                            helper.fail("connect mode did not clear custom_model_data, so the green card"
+                                    + " artwork never comes back");
+                            return;
+                        }
+                        var balance = WirelessLinkCardItem.balanceReport(level, card);
+                        if (!(balance.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text)
+                                || !"gui.neoecoprototype.wireless_link.channels".equals(text.getKey())) {
+                            helper.fail("the marked card's channel reading should be the channels line, got "
+                                    + balance);
+                            return;
+                        }
+                        card.getItem().use(level, player, InteractionHand.MAIN_HAND);
+                        if (!at.equals(WirelessLinkCardItem.markedEndpoint(card))) {
+                            helper.fail("right-click air is for reading channels, not dropping the mark");
+                            return;
+                        }
+                        helper.succeed();
+                    });
+        } finally {
+            flag.set(cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig.WIRELESS_LINKS_DEFAULT);
+        }
+    }
+
+    /**
+     * The single number the card prints is the communication core's remaining channels across all six
+     * outlets, not the main node's own 32 and not the old "max : allocated : left" triple. With a link
+     * attached, what is left has to come straight off {@code totalPortCapacity() - totalPortUsed()}.
+     */
+    @GameTest(template = "empty", batch = "wireless_card_modes", timeoutTicks = 300,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void cardPrintsTheCommunicationCoresRemainingChannels(GameTestHelper helper) {
+        var level = (ServerLevel) helper.getLevel();
+        var corePos = new BlockPos(0, 1, 0);
+        var farPos = new BlockPos(0, 1, 4);
+        helper.setBlock(corePos, ModRegistration.SUBSYSTEM_CHANNEL_MODULE_BLOCK.get());
+        helper.setBlock(farPos, ModRegistration.SUPERCONDUCTIVE_INTERFACE_BLOCK.get());
+        var coreAt = GlobalPos.of(level.dimension(), helper.absolutePos(corePos));
+        var farAt = GlobalPos.of(level.dimension(), helper.absolutePos(farPos));
+        waitUntil(helper, 40,
+                () -> WirelessLinks.remainingChannels(level, coreAt) >= 0
+                        && WirelessLinks.remainingChannels(level, farAt) >= 0,
+                () -> "the module or the far device never got an AE2 node: core="
+                        + nodeSummary(level, coreAt) + " far=" + nodeSummary(level, farAt),
+                () -> {
+                    var core = helper.getBlockEntity(corePos)
+                            instanceof WirelessChannelModuleBlockEntity be ? be : null;
+                    if (core == null) {
+                        helper.fail("no communication core block entity at " + corePos);
+                        return;
+                    }
+                    long before = WirelessLinks.remainingChannels(level, coreAt);
+                    if (before != core.totalPortCapacity() - core.totalPortUsed()) {
+                        helper.fail("the core's remaining channels read " + before + ", expected "
+                                + (core.totalPortCapacity() - core.totalPortUsed()) + " from its six ports");
+                        return;
+                    }
+                    String bound = WirelessLinks.bind(level, ModRegistration.WIRELESS_LINKS, coreAt, farAt);
+                    if (!bound.startsWith("linked ")) {
+                        helper.fail("could not bind a device to the core: " + bound);
+                        return;
+                    }
+                    long after = WirelessLinks.remainingChannels(level, coreAt);
+                    long expected = core.totalPortCapacity() - core.totalPortUsed();
+                    String sentence = WirelessLinks.channelsText(level, coreAt).getString();
+                    if (after != expected || !sentence.contains(Long.toString(after))) {
+                        helper.fail("the card's remaining-channel line [" + sentence + "] read " + after
+                                + ", expected " + expected + " from the core's ports");
+                        return;
+                    }
+                    helper.succeed();
+                });
     }
 }

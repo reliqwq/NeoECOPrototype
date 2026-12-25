@@ -24,16 +24,21 @@ import java.util.function.Supplier;
  *
  * <p>eco ships source cells at L4/L6/L9 only, and our L1 storage host refuses a cell above its own tier -
  * so without this family an Ars player has no way to put source into our storage at all. The five rungs
- * mirror the item and fluid ladders byte for byte (256 types, 1/256 of the capacity each) and carry our
- * L1 tier, which is what lets them mount in our drives and host.
+ * mirror the item and fluid ladders byte for byte and carry our L1 tier, which is what lets them mount in
+ * our drives and host. Unlike the item and fluid ladders, source has one key: eco registers
+ * {@code neoecoae:source} with a type count of 1, so our five rungs cap at one type too rather than
+ * advertising 256 types that can never be filled.
  *
  * <p>The key type is handed to eco as a supplier: eco only asks it when a stack reports what it holds, so
  * naming arseng's class inside that supplier does not load it during registration. This
  * class itself is only touched inside {@code ModList.isLoaded("arseng")}.
  */
 public final class ArsEnergistiqueIntegration {
-    /** The same type budget every L1 medium carries. */
-    private static final int TOTAL_TYPES = 256;
+    /**
+     * eco's {@code NEArsEnergistiqueCellTypes.SOURCE} registers the source cell type with
+     * {@code typeCount(1)}: arseng has one source key, so a source matrix can hold one type, not 256.
+     */
+    private static final int TOTAL_TYPES = 1;
 
     /**
      * The self-growing member: it grows source and takes nothing in, like the singularity and meteorite-dust
@@ -68,10 +73,14 @@ public final class ArsEnergistiqueIntegration {
     }
 
     private static Supplier<? extends Item> sourceCell(DeferredRegister<Item> items, String id, long bytes) {
+        // The per-type opening stays at the L1 rate (a fifth of the cell spread over the ordinary 256-type
+        // budget); only the type cap drops to one. Pricing against TOTAL_TYPES instead would charge a fifth
+        // of the whole matrix for its single source type, 256 times what every other L1 matrix pays.
         return items.register(id, () -> new SimplifyStorageCellItem(ModRegistration.matrixName(id, bytes).stacksTo(1),
                 ArsEnergistiqueIntegration::sourceKeyType,
                 ArsEnergistiqueIntegration::sourceCellType,
-                bytes, SimplifyStorageCellItem.typeFee(bytes, TOTAL_TYPES), TOTAL_TYPES));
+                bytes, SimplifyStorageCellItem.typeFee(bytes, SimplifyStorageCellItem.MATRIX_TYPES),
+                TOTAL_TYPES));
     }
 
     /** arseng's own key type: 1000 source per AE byte, the ratio its own source cells are built on. */

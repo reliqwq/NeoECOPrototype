@@ -32,6 +32,10 @@ import org.junit.jupiter.api.Test;
  * pays an {@code ae2:annihilation_plane} on 2026-12-07, on both sides of its bill: the dust is what the plane
  * harvests, so the recipe says so.</p>
  *
+ * <p>On 2026-12-25 the first two members stepped back down to {@code neoecoae:eco_cell_component_16m} on
+ * both halves of their bills, to make the self-growing family cheaper to reach while their output rates were
+ * retuned to 15 per 300 ticks. The source member stays off the component ladder.</p>
+ *
  * <p>The source member is priced off that ladder on purpose: the infinite housing is the reagent and the
  * seven pedestal items are an energized superconductive ingot, the treasure-crab token, a source gem block,
  * a magebloom seed and water, fire and earth essence. What it still shares with the family is the rule
@@ -44,7 +48,7 @@ final class SelfGrowingCellBillContractTest {
     private static final Path ROOT = Path.of("src/main/resources/data/neoecoprototype/recipe");
     private static final String HOUSING = "neoecoprototype:simplify_concrete_storage_matrix_housing";
     private static final String LATTICE = "neoecoprototype:simplify_green_crystal_matrix";
-    private static final String COMPONENT_64M = "neoecoae:eco_cell_component_64m";
+    private static final String COMPONENT_16M = "neoecoae:eco_cell_component_16m";
     private static final String COMPONENT_INFINITE = "neoecoae:eco_infinite_cell_component";
     private static final String SINGULARITY = "ae2:singularity";
     private static final String SKY_STONE_DUST = "ae2:sky_dust";
@@ -103,10 +107,10 @@ final class SelfGrowingCellBillContractTest {
     }
 
     @Test
-    void bothCellsArePricedOnTheSixtyFourMComponent() throws Exception {
+    void bothCellsArePricedOnTheSixteenMComponent() throws Exception {
         for (String cell : List.of("simplify_singularity_cell", "simplify_sky_stone_dust_cell")) {
             var bill = craftingBill(read(ROOT.resolve(cell + ".json")));
-            assertTrue(bill.contains(COMPONENT_64M), cell + " does not name the 64M component: " + bill);
+            assertTrue(bill.contains(COMPONENT_16M), cell + " does not name the 16M component: " + bill);
             assertFalse(bill.contains(COMPONENT_INFINITE), cell + " still names the infinite component:" + bill);
         }
         var disassembly = disassemblyBill(
@@ -130,8 +134,8 @@ final class SelfGrowingCellBillContractTest {
     void eachCellSeedsItselfAndSharesTheOtherTwoParts() throws Exception {
         var singularity = craftingBill(read(ROOT.resolve("simplify_singularity_cell.json")));
         var dust = craftingBill(read(ROOT.resolve("simplify_sky_stone_dust_cell.json")));
-        assertEquals(List.of(HOUSING, COMPONENT_64M, LATTICE, SINGULARITY), singularity);
-        assertEquals(List.of(HOUSING, COMPONENT_64M, LATTICE, SKY_STONE_DUST, ANNIHILATION_PLANE), dust);
+        assertEquals(List.of(HOUSING, COMPONENT_16M, LATTICE, SINGULARITY), singularity);
+        assertEquals(List.of(HOUSING, COMPONENT_16M, LATTICE, SKY_STONE_DUST, ANNIHILATION_PLANE), dust);
     }
 
     /**

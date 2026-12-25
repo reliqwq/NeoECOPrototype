@@ -390,53 +390,45 @@ public final class WirelessLinks {
     }
 
     /**
-     * A reply the card can hand to a player.
-     *
-     * <p>Two renderings of one outcome. {@code english} is the fully written sentence and it never loses
-     * information: it is what the log gets and what the guards read, so a reading taken from a session log
-     * and a reading taken from a test failure are the same string. {@code langKey} + {@code args} is what the
-     * player gets, which is the only reason a Chinese client reads Chinese. A reply with no key is a reply
-     * that speaks English to a player who does not read it, and on 2026-11-04 that was the whole content of
-     * every refusal the two cards made - the guarded test now scans the three card sources and fails on one.
-     *
-     * <p>Where the args are values a player can read as-is (a coordinate, a count, a mode name, a device
-     * label) the {@code en_us} value, rendered through {@link #asComponent()}, rebuilds the {@code english}
-     * sentence exactly, and the guard checks that on the replies it can trigger. Where the log sentence embeds
-     * the whole {@link #status} instrument the player's arg is something shorter instead - the device's label
-     * for {@code marked}, {@link #channelsText} for {@code marked_gone_remarked} - because a player should not
-     * read a debug line; those two are deliberately outside the equality check.
-     *
-     * @param args what fills that key's {@code %s} holes, in order
+     * An outcome of a wireless gesture. Only the few lines a player is meant to read carry a {@code langKey};
+     * every other outcome is an internal diagnostic whose {@code english} sentence stays available to
+     * GameTests and to whoever reads this source, without shipping a translation key or adding a line to the
+     * server log.
      */
-    public record Reply(String langKey, Object[] args, String english) {
+    public record Reply(@Nullable String langKey, Object[] args, String english, boolean refusal) {
 
         /**
          * A player-facing outcome. {@code name} is the last part of
          * {@code gui.neoecoprototype.wireless_link.<name>}, which both lang files must carry.
          */
         public static Reply of(String name, String english, Object... args) {
-            return new Reply("gui.neoecoprototype.wireless_link." + name, args, english);
+            return of(name, false, english, args);
+        }
+
+        public static Reply of(String name, boolean refusal, String english, Object... args) {
+            return new Reply("gui.neoecoprototype.wireless_link." + name, args, english, refusal);
+        }
+
+        /** The one screen line for a link that did not happen, whatever internal gate refused it. */
+        public static Reply linkFailed() {
+            return Reply.of("link_failed", true, "wireless link failed - check the network nodes");
+        }
+
+        /** An internal gate reason: diagnostic only, never rendered to a client. */
+        public static Reply diagnostic(String english, boolean refusal) {
+            return new Reply(null, new Object[0], english, refusal);
         }
 
         /** The component the card sends: the key unrendered, so the client writes it in its own language. */
-        public Component asComponent() {
+        public net.minecraft.network.chat.MutableComponent asComponent() {
+            if (langKey == null) {
+                throw new IllegalStateException("diagnostic reply has no player text: " + english);
+            }
             return Component.translatable(langKey, args);
         }
 
-        /**
-         * Whether this outcome is a refusal worth telling the player about on an automatic bind, where they
-         * did not tap a card and a successful link is its own quiet reward. The successful and the merely
-         * "wait / already there" keys are the ones that must not spam a player who is placing a row of
-         * devices with a marked card in hand; everything else names a reason the link was not made, which is
-         * exactly what a player needs when the fifth device in a row silently does not join.
-         */
         public boolean isRefusal() {
-            String name = langKey.substring(langKey.lastIndexOf('.') + 1);
-            return !switch (name) {
-                case "linked", "recorded_no_edge", "recorded_no_node", "already_linked", "no_node_yet",
-                     "one_network" -> true;
-                default -> false;
-            };
+            return refusal;
         }
     }
 
@@ -528,27 +520,26 @@ public final class WirelessLinks {
         return tower != null && tower.isTowerFormed() ? tower.formedLinkCapacity() : configured;
     }
 
-    /** The shared at-limit answer; the key is one, and the sentence names whoever is full. */
+    /** The shared at-limit answer; the sentence names whoever is full. */
     private static Reply atLimitReply(int on, int cap, boolean tower) {
-        return Reply.of("at_limit", tower
+        return Reply.diagnostic(tower
                 ? "the tower is at the capacity its height bought (" + on + " of " + cap + ")"
                 : "this device is at its link limit (" + on + " of " + cap
-                        + ") - wireless_max_links_per_device", on, cap);
+                        + ") - wireless_max_links_per_device", true);
     }
 
     public static Reply bindReply(ServerLevel acting, Supplier<AttachmentType<Data>> type, GlobalPos from,
                                   GlobalPos to, String groupName) {
         String group = normalizeGroup(groupName);
         if (from.equals(to)) {
-            return Reply.of("same_block", "cannot link a device to itself");
+            return Reply.diagnostic("cannot link a device to itself", true);
         }
         int maxLinks = cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig
                 .WIRELESS_MAX_LINKS_PER_DEVICE.get();
         boolean sameWorld = from.dimension().equals(to.dimension());
         if (!sameWorld && !cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig
                 .WIRELESS_ALLOW_CROSS_DIMENSION.get()) {
-            return Reply.of("cross_dim_off",
-                    "cross-dimension links are off in this world's config");
+            return Reply.diagnostic("cross-dimension links are off in this world's config", true);
         }
         int rangeBlocks = rangeLimit(acting, from, to);
         if (rangeBlocks > 0 && sameWorld) {
@@ -557,19 +548,17 @@ public final class WirelessLinks {
             long dz = from.pos().getZ() - to.pos().getZ();
             long apart = Math.round(Math.sqrt((double) (dx * dx + dy * dy + dz * dz)));
             if (apart > rangeBlocks) {
-                return Reply.of("out_of_range", "these two are more than " + apart + " blocks apart",
-                        apart);
+                return Reply.diagnostic("these two are more than " + apart + " blocks apart", true);
             }
         }
         Link link = Link.of(from, to);
         ServerLevel owner = levelOf(acting, link.ownerDimension());
         if (owner == null) {
-            return Reply.of("owner_dim_unloaded", "the dimension that would own this link is not loaded");
+            return Reply.diagnostic("the dimension that would own this link is not loaded", true);
         }
         Data data = owner.getData(type.get());
         if (data.links.contains(link)) {
-            return Reply.of("already_linked", "already linked " + describeLabelled(acting, link),
-                    endLabel(acting, link, true), endLabel(acting, link, false));
+            return Reply.diagnostic("already linked " + describeLabelled(acting, link), false);
         }
         // The module is a hub, not another wireless hop: module-to-module links let players daisy-chain outlet
         // budgets indefinitely. One module may still be one end, and machines or cable buses remain valid far
@@ -577,24 +566,19 @@ public final class WirelessLinks {
         boolean moduleEndpointA = moduleAt(owner, link.a());
         boolean moduleEndpointB = moduleAt(owner, link.b());
         if (moduleEndpointA && moduleEndpointB) {
-            return Reply.of("module_to_module",
-                    "a wireless link cannot join two subsystem channel modules - use a cable bus or a machine");
+            return Reply.diagnostic("a wireless link cannot join two subsystem channel modules"
+                    + " - use a cable bus or a machine", true);
         }
         if (!presenceIsAwake(owner, link.a()) || !presenceIsAwake(owner, link.b())) {
             GlobalPos dead = presence(owner, link.a()) == Presence.AWAKE ? link.b() : link.a();
-            return Reply.of("not_a_device",
-                    "that is not a network device: " + labelText(acting, dead), label(acting, dead));
+            return Reply.diagnostic("that is not a network device: " + labelText(acting, dead), true);
         }
-        // A tower that has not formed is a block with a node but no relay: refusing with the one
-        // sentence that says what to do beats the generic not-a-device, which would read as if the
-        // machine were the wrong kind of device entirely.
+        // A tower that has not formed is a block with a node but no relay.
         CommunicationCoreBlockEntity unformed =
                 unformedTowerAt(owner, link.a(), link.b());
         if (unformed != null) {
-            return Reply.of("tower_not_formed",
-                    "the communication core at " + unformed.getBlockPos().toShortString()
-                            + " is not formed yet - sneak-right-click its base to raise the column",
-                    unformed.getBlockPos().toShortString());
+            return Reply.diagnostic("the communication core at " + unformed.getBlockPos().toShortString()
+                    + " is not formed yet - sneak-right-click its base to raise the column", true);
         }
         int onA = linksAtEverywhere(owner, type, link.a());
         int capA = linkCeilingAt(owner, link.a(), maxLinks);
@@ -639,12 +623,11 @@ public final class WirelessLinks {
             b = port;
         }
         if (physicallyWiredTogether(a, b)) {
-            return Reply.of("wired_already", "those two are already wired together with blocks");
+            return Reply.diagnostic("those two are already wired together with blocks", true);
         }
         if (a.getGrid() == b.getGrid()) {
             int nodes = gridNodes(a.getGrid());
-            return Reply.of("one_network", "those two are already on one network of " + nodes + " nodes",
-                    nodes);
+            return Reply.diagnostic("those two are already on one network of " + nodes + " nodes", false);
         }
         // This pre-check is intentionally limited to two controllerless networks. AE2's own controller
         // validator follows physical controller-block connectivity; a virtual edge does not turn two separate
@@ -652,22 +635,19 @@ public final class WirelessLinks {
         // The remaining all-or-nothing case is controllerless ad-hoc capacity.
         Starvation risk = starvationRisk(a, b);
         if (risk != null) {
-            return Reply.of("starvation", "the joined network needs " + risk.demand()
+            return Reply.diagnostic("the joined network needs " + risk.demand()
                     + " channels and the smaller ad-hoc ceiling is " + risk.fits()
-                    + " - put an AE2 controller in one of them",
-                    risk.demand(), risk.fits());
+                    + " - put an AE2 controller in one of them", true);
         }
         Full fullA = fullLanding(a);
         if (fullA != null) {
-            return Reply.of("endpoint_full", "that square is full (" + fullA.used() + " of the " + fullA.max()
-                    + " channels it can carry) - use a subsystem channel module or a dense cable face",
-                    fullA.used(), fullA.max());
+            return Reply.diagnostic("that square is full (" + fullA.used() + " of the " + fullA.max()
+                    + " channels it can carry) - use a subsystem channel module or a dense cable face", true);
         }
         Full fullB = fullLanding(b);
         if (fullB != null) {
-            return Reply.of("endpoint_full", "that square is full (" + fullB.used() + " of the " + fullB.max()
-                    + " channels it can carry) - use a subsystem channel module or a dense cable face",
-                    fullB.used(), fullB.max());
+            return Reply.diagnostic("that square is full (" + fullB.used() + " of the " + fullB.max()
+                    + " channels it can carry) - use a subsystem channel module or a dense cable face", true);
         }
         data.record(link, group);
         // No dirty flag to set: LevelAttachmentsSavedData.isDirty() answers true unconditionally, so a
@@ -675,21 +655,14 @@ public final class WirelessLinks {
         EdgeResult result = ensureEdge(owner, data, link, a, b);
         if (result.edge() != null) {
             data.verifyUntil.put(link, owner.getGameTime() + MERGE_VERIFY_TICKS);
-            // No promise here about the Network Tool: measured in the client on 2026-10-30, reopening the tool
-            // after a join still showed nothing, so the retired-grid object (batch wireless_tool_stalegrid) is
-            // a real effect of a merge but not the whole of what he sees. The status line carries AE2's own
-            // machine table below, which is what lets a player compare the tool against the source.
-            return Reply.of("linked", "linked " + describeLabelled(acting, link) + " ("
+            return Reply.diagnostic("linked " + describeLabelled(acting, link) + " ("
                             + readings(result.edge(), result.a(), result.b()) + ")",
-                    endLabel(acting, link, true), endLabel(acting, link, false),
-                    channelsTextOf(tappedNode(acting, link, from, result),
-                            from.equals(link.a()) ? link.a() : link.b()));
+                    false);
         }
         if (result.missingNode() != null) {
-            GlobalPos missing = result.missingNode();
-            return Reply.of("recorded_no_node", "recorded, but that square has no network node yet");
+            return Reply.diagnostic("recorded, but that square has no network node yet", false);
         }
-        return Reply.of("recorded_no_edge", "recorded, but no edge was made (see log)");
+        return Reply.diagnostic("recorded, but no edge was made (see log)", false);
     }
 
     /**
@@ -736,21 +709,21 @@ public final class WirelessLinks {
         return raiseModeReply(acting, at).english();
     }
 
-    /** {@link #raiseMode} as the card needs it: the same ladder, plus the key each answer speaks in. */
+    /** {@link #raiseMode} as the card needs it: the same ladder, with a diagnostic for each outcome. */
     public static Reply raiseModeReply(ServerLevel acting, GlobalPos at) {
         ServerLevel owner = levelOf(acting, at.dimension());
         if (owner == null) {
-            return Reply.of("dim_unloaded", "that dimension is not loaded");
+            return Reply.diagnostic("that dimension is not loaded", true);
         }
         var node = node(owner, at);
         if (node == null || node.getGrid() == null) {
-            return Reply.of("not_on_network", labelText(acting, at)
-                    + " is not on a network yet, so there is no channel mode to raise", label(acting, at));
+            return Reply.diagnostic(labelText(acting, at)
+                    + " is not on a network yet, so there is no channel mode to raise", true);
         }
         var pathing = node.getGrid().getService(appeng.api.networking.pathing.IPathingService.class);
         if (!(pathing instanceof appeng.me.service.PathingService service)) {
-            return Reply.of("no_pathing_service", "AE2 no longer hands a pathing service this can set ("
-                    + pathing + "), so the card cannot raise a mode", String.valueOf(pathing));
+            return Reply.diagnostic("AE2 no longer hands a pathing service this can set ("
+                    + pathing + "), so the card cannot raise a mode", true);
         }
         var current = service.getChannelMode();
         var next = switch (current) {
@@ -760,18 +733,13 @@ public final class WirelessLinks {
             default -> null;
         };
         if (next == null) {
-            return Reply.of("already_top", "already at " + current.name()
-                    + ", the highest mode this card offers", current.name());
+            return Reply.diagnostic("already at " + current.name()
+                    + ", the highest mode this card offers", true);
         }
         service.setForcedChannelMode(next);
-        // Stated as AE2's own arithmetic rather than read off the block that was tapped: a controller's node
-        // answers getMaxChannels() == 0 because it carries channels rather than using them, so "this node
-        // reads max=0" was a true fact about the wrong object and read like the raise had failed. The ladder
-        // guard asserts the same number straight off a device node, so the sentence and the test agree.
-        return Reply.of("raised", "raised this network to " + next.name() + ": a device without dense"
+        return Reply.diagnostic("raised this network to " + next.name() + ": a device without dense"
                         + " capacity now takes " + 8 * next.getCableCapacityFactor() + " channels per face (8 x "
-                        + next.getCableCapacityFactor() + ")",
-                next.name(), 8 * next.getCableCapacityFactor(), next.getCableCapacityFactor());
+                        + next.getCableCapacityFactor() + ")", false);
     }
 
     /** AE2's controller verdict for a position's network, spelled out because the card has to say it back. */
@@ -885,11 +853,10 @@ public final class WirelessLinks {
             }
         }
         NeoECOPrototype.LOGGER.info("wireless link: unbind {} dropped={} link(s)", describe(endpoint), dropped);
+        long left = remainingChannels(acting, endpoint);
         return dropped == 0
-                ? Reply.of("carries_none", labelText(acting, endpoint) + " carries no wireless link",
-                        label(acting, endpoint))
-                : Reply.of("dropped", "dropped " + dropped + " link(s) at " + labelText(acting, endpoint),
-                        dropped, label(acting, endpoint));
+                ? Reply.of("carries_none", "no wireless link here, " + left + " channels left", left)
+                : Reply.of("dropped", "wireless link removed, " + left + " channels left", left);
     }
 
     /** The newest recorded links first; the serialized list preserves the same append order after reload. */
@@ -941,11 +908,11 @@ public final class WirelessLinks {
             data.links.remove(requested);
             NeoECOPrototype.LOGGER.info("wireless link: unlink exact {} held={} provable={}",
                     describe(requested), held != null, provable);
-            return Reply.of("dropped", "dropped 1 link at " + labelText(acting, endpointA),
-                    1, label(acting, endpointA));
+            long left = remainingChannels(acting, endpointA);
+            return Reply.of("dropped", "wireless link removed, " + left + " channels left", left);
         }
-        return Reply.of("carries_none", labelText(acting, endpointA) + " carries no wireless link",
-                label(acting, endpointA));
+        long left = remainingChannels(acting, endpointA);
+        return Reply.of("carries_none", "no wireless link here, " + left + " channels left", left);
     }
 
     /** Drops every link at one endpoint and answers in English - what the log and the guards read. */
@@ -1099,7 +1066,7 @@ public final class WirelessLinks {
                                                    GlobalPos endpoint, String groupName) {
         String group = normalizeGroup(groupName);
         if (group.isEmpty()) {
-            return Reply.of("group_required", "enter a group name before unlinking it");
+            return Reply.diagnostic("enter a group name before unlinking it", true);
         }
         int removed = 0;
         for (ServerLevel level : acting.getServer().getAllLevels()) {
@@ -1123,19 +1090,17 @@ public final class WirelessLinks {
         NeoECOPrototype.LOGGER.info("wireless link: group unlink '{}' at {} removed={} link(s)",
                 groupLabel(group), describe(endpoint), removed);
         return removed == 0
-                ? Reply.of("group_empty", "wireless group '" + groupLabel(group)
-                        + "' has no links at " + labelText(acting, endpoint),
-                        groupLabel(group), label(acting, endpoint))
-                : Reply.of("group_unlinked", "wireless group '" + groupLabel(group) + "' removed "
-                        + removed + " link(s) at " + labelText(acting, endpoint),
-                        groupLabel(group), removed);
+                ? Reply.diagnostic("wireless group '" + groupLabel(group)
+                        + "' has no links at " + labelText(acting, endpoint), true)
+                : Reply.diagnostic("wireless group '" + groupLabel(group) + "' removed "
+                        + removed + " link(s) at " + labelText(acting, endpoint), false);
     }
 
     public static Reply unlinkGroupReply(ServerLevel acting, Supplier<AttachmentType<Data>> type,
                                          String groupName) {
         String group = normalizeGroup(groupName);
         if (group.isEmpty()) {
-            return Reply.of("group_required", "enter a named group before unlinking it");
+            return Reply.diagnostic("enter a named group before unlinking it", true);
         }
         int removed = 0;
         for (ServerLevel level : acting.getServer().getAllLevels()) {
@@ -1154,10 +1119,9 @@ public final class WirelessLinks {
         }
         NeoECOPrototype.LOGGER.info("wireless link: group unlink '{}' removed={} link(s)", groupLabel(group), removed);
         return removed == 0
-                ? Reply.of("group_empty", "wireless group '" + groupLabel(group) + "' has no links",
-                        groupLabel(group))
-                : Reply.of("group_unlinked", "wireless group '" + groupLabel(group) + "' removed " + removed
-                        + " link(s)", groupLabel(group), removed);
+                ? Reply.diagnostic("wireless group '" + groupLabel(group) + "' has no links", true)
+                : Reply.diagnostic("wireless group '" + groupLabel(group) + "' removed " + removed
+                        + " link(s)", false);
     }
 
     public static String groupLabel(String groupName) {
@@ -1194,26 +1158,40 @@ public final class WirelessLinks {
     }
 
     /**
-     * The one line a player gets about a device: the channel budget AE2 gives it and what is allocated right
-     * now, as {@code 拥有 : 已分配}. Both numbers are AE2's own - {@code IGridNode.getMaxChannels()} and
-     * {@code getUsedChannels()} are on the public interface, and the maximum already carries the network's
-     * multiplier (measured on 19.2.17: a node without {@code DENSE_CAPACITY} answers {@code 8 x factor}, a
-     * dense one {@code 32 x factor}, {@code ChannelMode.INFINITE} short-circuits both to
-     * {@code Integer.MAX_VALUE}). The line also includes the remainder on this node, max minus used; that is
-     * local headroom, not a network-wide total. The pair is the whole answer to "how many devices will this link
-     * actually carry", which is why it replaced the seven-field sentence this card used to print on 2026-11-04: the
-     * verdict, the power state and the device count were either not this device's business or already visible
-     * in AE2's own panels, and a player asked for the two numbers and nothing else.
+     * The one number a player is told: how many channels the communication core still has to give. On the
+     * module itself that is six outlets worth ({@code totalPortCapacity() - totalPortUsed()}), not the main
+     * node's own 32 - the ports are where links land and where AE2 bills them. On any other device it is
+     * AE2's own {@code getMaxChannels() - getUsedChannels()}. Returns -1 when there is no node to read, and
+     * {@code Integer.MAX_VALUE} on an unlimited channel mode.
      *
-     * <p>{@link #status} keeps printing all of it, because that string is the instrument the guards and the
-     * session log read; this method is the player's view of the same tick.
+     * <p>{@link #status} keeps printing the whole instrument, because that string is what the guards and the
+     * session log read; this number is what the card prints on a right-click in the air and after a link or
+     * unlink. The old "max : allocated : left" triple and the link-count-and-coordinate disconnect line
+     * passed numbers nobody acted on - the remaining headroom is the whole question.
      */
-    public static Component channelsText(ServerLevel acting, GlobalPos at) {
+    public static long remainingChannels(ServerLevel acting, GlobalPos at) {
         var node = node(acting, at);
         if (node == null) {
+            return -1;
+        }
+        var module = moduleOf(node);
+        if (module != null) {
+            return Math.max(0L, module.totalPortCapacity() - module.totalPortUsed());
+        }
+        int max = node.getMaxChannels();
+        return max == Integer.MAX_VALUE
+                ? Integer.MAX_VALUE
+                : Math.max(0, max - node.getUsedChannels());
+    }
+
+    /** The single remaining-channel line, or the none-sentence when there is no node to ask. */
+    public static Component channelsText(ServerLevel acting, GlobalPos at) {
+        long left = remainingChannels(acting, at);
+        if (left < 0) {
             return Component.translatable("gui.neoecoprototype.wireless_link.channels_none", describe(at));
         }
-        return channelsTextOf(node, at);
+        return Component.translatable("gui.neoecoprototype.wireless_link.channels",
+                left == Integer.MAX_VALUE ? "∞" : Long.toString(left));
     }
 
     /**
@@ -1242,19 +1220,6 @@ public final class WirelessLinks {
             }
         }
         return tappedNode;
-    }
-
-    /** The {@code channels} line for a node already in hand; nothing in hand is the none-sentence. */
-    private static Component channelsTextOf(@Nullable IGridNode node, GlobalPos fallback) {
-        if (node == null) {
-            return Component.translatable("gui.neoecoprototype.wireless_link.channels_none", describe(fallback));
-        }
-        int max = node.getMaxChannels();
-        int used = node.getUsedChannels();
-        String remaining = max == Integer.MAX_VALUE
-                ? "∞"
-                : Integer.toString(Math.max(0, max - used));
-        return Component.translatable("gui.neoecoprototype.wireless_link.channels", max, used, remaining);
     }
 
     /** The channel numbers as a plain pair, for a guard or a log line that has no component to send. */
@@ -1438,11 +1403,11 @@ public final class WirelessLinks {
             data.pendingAutoConnect.remove(placedPos);
             WirelessLinks.Reply reply =
                     bindReply(acting, type, pending.marked(), placed, pending.group());
-            // A successful auto-link is its own quiet reward; a refused one must say why. Without this the
-            // fifth device simply did not join and the player had no idea a limit had been hit - the report
-            // this fixes. The log always carries the full English line either way.
+            // A successful auto-link is its own quiet reward - Jade shows the live link on the device. A
+            // refused one gets one short line; the specific reason stays in the log so the player is not
+            // handed a wall of internal checks they cannot act on.
             if (reply.isRefusal()) {
-                player.sendSystemMessage(reply.asComponent());
+                player.sendSystemMessage(Reply.linkFailed().asComponent());
             }
         }
     }
@@ -2035,9 +2000,8 @@ public final class WirelessLinks {
 
     /** The endpoint has a block and no node yet: AE2 builds nodes on the block's first tick. */
     private static Reply noNodeYet(ServerLevel acting, GlobalPos at) {
-        return Reply.of("no_node_yet", labelText(acting, at)
-                        + " has no network node yet - bind again in a moment",
-                label(acting, at));
+        return Reply.diagnostic(labelText(acting, at)
+                + " has no network node yet - bind again in a moment", false);
     }
 
     /**
@@ -2047,10 +2011,9 @@ public final class WirelessLinks {
      * the far side is full when it is the near module that ran out of ports goes looking in the wrong network.
      */
     private static Reply noFreePort(ServerLevel acting, GlobalPos at) {
-        return Reply.of("no_free_port", "no channel port is free - all "
-                        + WirelessChannelModuleBlockEntity.MAX_PORTS
-                        + " of them already carry another network; add a module or unbind one",
-                WirelessChannelModuleBlockEntity.MAX_PORTS);
+        return Reply.diagnostic("no channel port is free - all "
+                + WirelessChannelModuleBlockEntity.MAX_PORTS
+                + " of them already carry another network; add a module or unbind one", true);
     }
 
     /**

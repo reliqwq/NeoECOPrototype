@@ -8,8 +8,8 @@
 
 | 档位 | 每次补货（默认） | 配置键 |
 |---|---|---|
-| 高压 | 60 | `lightning_matrix.high_voltage_per_batch` |
-| 超高压 | 2 | `lightning_matrix.extreme_high_voltage_per_batch` |
+| 高压 | 120 | `lightning_matrix.high_voltage_per_batch` |
+| 超高压 | 4 | `lightning_matrix.extreme_high_voltage_per_batch` |
 
 配置无上限、下限 1，改完现读、不用重启。服务器暂停时不补货。没取走的额度留到下一周期累加，两档各自饱和到 long 上限。
 

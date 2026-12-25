@@ -11,26 +11,27 @@ item_ids:
 
 # L1 Singularity Matrix
 
-Once it sits in a drive it **produces 120 singularities every 30 seconds**. It needs no input and consumes nothing, and it is drawn from like any other storage cell - it is there for saves that want singularities before they build an <ItemLink id="ae2:condenser" />.
+Once it sits in a drive it **produces 15 singularities every 15 seconds**. It needs no input and consumes nothing, and it is drawn from like any other storage cell - it is there for saves that want singularities before they build an <ItemLink id="ae2:condenser" />.
 
 ## How fast
 
-One **batch** is one payout of 120: the stock - what this page and the config call the bank - jumps by that much each interval instead of trickling. The shipped interval is 600 ticks (30 s), which averages about 4 a second.
+One **batch** is one payout of 15: the stock - what this page and the config call the bank - jumps by that much each interval instead of trickling. The shipped interval is 300 ticks (15 s), which averages about 1 a second.
 
 | Time in a drive | Ready |
 |-----------------|-------|
-| 30 s | 120 |
-| 1 min | 240 |
-| 5 min | 1,200 |
-| 30 min | 7,200 |
-| 1 hour | 14,400 |
-| 24 hours | 345,600 |
+| 15 s | 15 |
+| 30 s | 30 |
+| 1 min | 60 |
+| 5 min | 300 |
+| 30 min | 1,800 |
+| 1 hour | 3,600 |
+| 24 hours | 86,400 |
 
 | What you want it for | Needs | At the default rate |
 |----------------------|-------|---------------------|
-| This addon's three L1 interfaces | 6 | the first batch covers it (30 s) |
-| one eco MEGA 4G matrix, or one infinite storage component | 128 | two batches, 60 s |
-| eco's infinite storage unlock (64 components) | 8,192 | 69 batches, about 35 min |
+| This addon's three L1 interfaces | 6 | the first batch covers it (15 s) |
+| one eco MEGA 4G matrix, or one infinite storage component | 128 | 9 batches, about 2 min 15 s |
+| eco's infinite storage unlock (64 components) | 8,192 | 547 batches, about 2 h 17 min |
 
 ## How far it can be tuned
 
@@ -38,8 +39,8 @@ Both keys live in the `singularity_cell` section of the server config and are re
 
 | Key | Default | Range |
 |-----|---------|-------|
-| `ticks_per_batch` | 600 ticks (30 s) | 60 ticks (3 s) minimum |
-| `amount_per_batch` | 120 | 1 - 9,223,372,036,854,775,807 (the top of a `long`); any value in between is accepted |
+| `ticks_per_batch` | 300 ticks (15 s) | 60 ticks (3 s) minimum |
+| `amount_per_batch` | 15 | 1 - 9,223,372,036,854,775,807 (the top of a `long`); any value in between is accepted |
 
 The stock figure itself is a `long`, and **9,223,372,036,854,775,807 is where it stops**: past that it saturates instead of wrapping, and since production is pinned at the same figure, whatever you draw afterwards stays drawn. The world clock running out saturates the same way rather than turning the stock negative.
 
@@ -59,15 +60,15 @@ A disassembly recipe returns the four materials.
 
 ## The other member: sky stone dust matrix
 
-The same engine, the same tile and the same default pace (120 per 600 ticks) - it grows **sky stone dust** (`ae2:sky_dust`, AE2's own) instead of singularities. It has its own config section, `sky_stone_dust_cell`, with the same two keys and the same defaults: they are separate entries because the two resources sit far apart in cost, and tuning one cell must not move the other.
+The same engine, the same tile and the same default pace (15 per 300 ticks) - it grows **sky stone dust** (`ae2:sky_dust`, AE2's own) instead of singularities. It has its own config section, `sky_stone_dust_cell`, with the same two keys and the same defaults: they are separate entries because the two resources sit far apart in cost, and tuning one cell must not move the other.
 
 <RecipeFor id="neoecoprototype:simplify_sky_stone_dust_cell" />
 
-Its bill differs from the singularity matrix's only in the last ingredient: infinite matrix housing + 64M ECO storage component + green crystal lattice + one sky stone dust. A disassembly recipe returns the same four.
+Its bill differs from the singularity matrix's only in the last ingredient: infinite matrix housing + 16M ECO storage component + green crystal lattice + one sky stone dust. A disassembly recipe returns the same four.
 
 ## The third member: source cell
 
-It needs Ars Énergistique (that mod supplies the source medium; Ars Nouveau is its own hard dependency). Same engine, same tile, same default pace - it grows **source** instead. It has its own config section, `source_cell`, with the same two keys and the same defaults.
+It needs Ars Énergistique (that mod supplies the source medium; Ars Nouveau is its own hard dependency). Same engine, same tile - it grows **source** instead. It has its own config section, `source_cell`, with the same two keys and range, but its defaults stay at 120 per 600 ticks.
 
 > This member is **only registered when Ars Énergistique is installed**, so this page carries no icon or recipe box for it: a tag that cannot resolve an item writes a line of red text onto the page. With Ars Énergistique installed it is in JEI.
 

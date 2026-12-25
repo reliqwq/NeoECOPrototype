@@ -164,8 +164,8 @@ final class CurioDollTestProbe {
             return "Curios slot validation rejects the link card after its validator passed: slot="
                     + slotType.getIdentifier() + " validators=" + slotType.getValidators();
         }
-        if (CuriosApi.isStackValid(context, new ItemStack(ModRegistration.WIRELESS_UNLINK_CARD.get()))) {
-            return "the " + slot + " slot also accepts the unlink card";
+        if (CuriosApi.isStackValid(context, new ItemStack(ModRegistration.L1_SIGNAL_BOOSTER_CARD.get()))) {
+            return "the " + slot + " slot also accepts the signal booster card";
         }
         ICuriosItemHandler curios = CuriosApi.getCuriosInventory(player).orElse(null);
         if (curios == null || curios.getStacksHandler(slot).isEmpty()) {

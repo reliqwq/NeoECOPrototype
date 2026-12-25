@@ -107,7 +107,6 @@ import cn.dancingsnow.neoecoprototype.items.SimplifySmallBulkFluidStorageCellIte
 import cn.dancingsnow.neoecoprototype.items.SimplifySmallBulkStorageCellItem;
 import cn.dancingsnow.neoecoprototype.event.WirelessLinks;
 import cn.dancingsnow.neoecoprototype.items.WirelessLinkCardItem;
-import cn.dancingsnow.neoecoprototype.items.WirelessUnlinkCardItem;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import cn.dancingsnow.neoecoprototype.recipe.ProcessorAssemblerRecipe;
@@ -1000,19 +999,12 @@ public class ModRegistration {
 
     /**
      * The wireless link card's gesture, not its memory: the pairs themselves are filed on the level, so an
-     * edge outlives the card that made it.
+     * edge outlives the card that made it. Shift+scroll switches it between connect and disconnect modes,
+     * so taking links off no longer needs a second item.
      */
     public static final Supplier<WirelessLinkCardItem> WIRELESS_LINK_CARD =
             ITEMS.register("wireless_link_card",
                     () -> new WirelessLinkCardItem(new Item.Properties().stacksTo(1)));
-
-    /**
-     * The other half of the pair: this one only takes links off, and it holds no mark, so the tap that
-     * dismantles a hub is a card the player has to pick up on purpose.
-     */
-    public static final Supplier<WirelessUnlinkCardItem> WIRELESS_UNLINK_CARD =
-            ITEMS.register("wireless_unlink_card",
-                    () -> new WirelessUnlinkCardItem(new Item.Properties().stacksTo(1)));
 
     public static final Supplier<Item> L1_SIGNAL_BOOSTER_CARD = ITEMS.register(
             "l1_signal_booster_card", () -> new Item(new Item.Properties()));
@@ -2349,7 +2341,6 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
                         // from the tab while its modules and recipes are disabled.
                         output.accept(L1_SIGNAL_BOOSTER_CARD.get());
                         output.accept(WIRELESS_LINK_CARD.get());
-                        output.accept(WIRELESS_UNLINK_CARD.get());
                         // --- Fumo dolls ---------------------------------------------------------------
 
                         output.accept(FUMO_DOLL_RELIQWQ_ITEM.get());

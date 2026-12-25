@@ -149,8 +149,41 @@ public final class NeoECOPrototypeClient {
                 cn.dancingsnow.neoecoprototype.particle.MigrationParticle.Provider::new);
     }
 
+    /**
+     * Shift+scroll flips the link card's connect/disconnect mode. The event is cancelled while the card is
+     * held so the scroll never reaches the hotbar; the actual flip is decided on the server because
+     * placement auto-connect reads the mode there one tick after a block is placed.
+     */
+    public static void registerWirelessCardScroll() {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                (net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent event) -> {
+                    if (event.getScrollDeltaY() == 0
+                            || !net.minecraft.client.gui.screens.Screen.hasShiftDown()) {
+                        return;
+                    }
+                    var minecraft = net.minecraft.client.Minecraft.getInstance();
+                    if (minecraft.screen != null || minecraft.level == null || minecraft.player == null) {
+                        return;
+                    }
+                    var main = minecraft.player.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND);
+                    var off = minecraft.player.getItemInHand(net.minecraft.world.InteractionHand.OFF_HAND);
+                    net.minecraft.world.InteractionHand hand;
+                    if (main.getItem() instanceof cn.dancingsnow.neoecoprototype.items.WirelessLinkCardItem) {
+                        hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+                    } else if (off.getItem() instanceof cn.dancingsnow.neoecoprototype.items.WirelessLinkCardItem) {
+                        hand = net.minecraft.world.InteractionHand.OFF_HAND;
+                    } else {
+                        return;
+                    }
+                    event.setCanceled(true);
+                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                            new cn.dancingsnow.neoecoprototype.network.WirelessCardModePayload(hand));
+                });
+    }
+
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
+        registerWirelessCardScroll();
         // The 4M crafting storage's formed model is built by AE2's public model hook rather than a JSON
         // model: its model provider has to hand AE2's LightBakedModel our own base/light sprites, and
         // AE2's own provider cannot express a custom unit type (it casts to its CraftingUnitType enum).

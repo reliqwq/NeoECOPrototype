@@ -7,7 +7,6 @@ navigation:
 item_ids:
   - neoecoprototype:subsystem_channel_module
   - neoecoprototype:wireless_link_card
-  - neoecoprototype:wireless_unlink_card
   - neoecoprototype:l1_signal_booster_card
 ---
 
@@ -31,6 +30,11 @@ the channel capacity of one ME controller face: **6 × 32 = 192 channels**.
 2. Hold the <ItemLink id="neoecoprototype:wireless_link_card" /> and sneak-right-click the core to mark it.
 3. Sneak-right-click any network device to establish the wireless link.
 
+**Shift+scroll** while holding the card switches between connect and disconnect mode. In connect mode,
+placed devices auto-connect to the card's marked outlet and Shift+right-click marks or links a device.
+In disconnect mode, placed devices stay unlinked and Shift+right-click takes every wireless link off
+the device under the cursor. **Right-click air** to read the remaining channels of the marked network.
+
 A dense cable bus is the better far end: it carries 32 channels, while a machine endpoint is limited by that
 machine's own channel capacity.
 
@@ -46,10 +50,10 @@ Right-click the Wireless Communication Core to open its panel:
 
 ## Rules to know
 
-- **Auto-connect on placement.** If a marked <ItemLink id="neoecoprototype:wireless_link_card" /> is in your hotbar,
-  a placed network device automatically connects to its marked outlet after AE2 creates its node. When Curios is
-  installed, a card in an accessory slot also triggers auto-connect. If cards marked for different networks are
-  present, the target is not guessed.
+- **Auto-connect on placement.** If a marked <ItemLink id="neoecoprototype:wireless_link_card" /> in connect mode
+  is in your hotbar, a placed network device automatically connects to its marked outlet after AE2 creates its
+  node. When Curios is installed, a card in an accessory slot also triggers auto-connect. Switching the card to
+  disconnect mode turns both off. If cards marked for different networks are present, the target is not guessed.
 - **Distance limit.** The default range is 50 blocks. The core's right-hand upgrade slots accept
   <ItemLink id="neoecoprototype:l1_signal_booster_card" />: each doubles the range to 100, 200, then 400 blocks;
   four cards remove the limit. Changing the range does not break links already established.
