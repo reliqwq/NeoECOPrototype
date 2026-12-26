@@ -40,6 +40,7 @@ Neo ECO AE Extension（下称 eco）的 **L1 超前期扩展**：给 eco 的 L4 
 | LDLib2 | 2.2.40，硬依赖 | `[2.2.40,)` | `build.gradle`、`neoforge.mods.toml` |
 | 数据能源 | 3.4.0，`compileOnly`；dev 不装 | 可选 | `build.gradle` |
 | ae2lt / thunderbolt | 2.2.0-alpha / 2.1.0-alpha，ae2lt `compileOnly` + `runtimeOnly`、thunderbolt `runtimeOnly`；Java 引用只在 `integration/lightning/LightningKeys` | 可选 | `build.gradle` |
+| Extended AE Plus (EAEP) | 1.6.3，`compileOnly` 参考 + dev 运行时加载（`run/mods`、`run-gametest/mods`）；代码不引用其类 | 可选 | `build.gradle` |
 
 - eco 基线文件：`neoecobeta/neoecoae-21.3.3.jar`；SHA-256 `37c6dc944a33a5f16da7cf478702f54d5f5642938c8d3036c6a6cda3748b5209`。上一个基线 21.3.2 的 SHA-256 是 `8229c22729a36016f7b365cd1f76e702cc093d3a819106b1af749df123c167b9`，再上一档 21.3.1 是 `0d27a95d1ee584a15b8c14b3916af144fa1f703a9f90843cc6b30f8e8b170bdf`。上游 jar 目录 `neoecobeta/`、`libs/` 都被 gitignore，新克隆须按 `build.gradle` 的文件名补齐。
 - 模组版本号是 `build.gradle` 里的字面量，没有 `gradle.properties`。CI 只跑 `git diff --check` 与 grep，不编译；“CI 绿”不证明能构建或能启动。
@@ -70,8 +71,9 @@ Neo ECO AE Extension（下称 eco）的 **L1 超前期扩展**：给 eco 的 L4 
 **可选依赖恢复 / 添加要点**：
 
 - 数据能源 3.4.0 自己要求 AE2 `[19.2.18,)`、LDLib2 `[2.2.44,)` 和 `ae2wtlib`。接回 dev 必须同时：恢复 `runtimeOnly`、把这两条运行时版本抬到 19.2.18 / 2.2.44、去掉 `run/mods/` 中 jar 的 `.disabled` 后缀（改名，不删除）。发布地板仍保持 19.2.17 / 2.2.40。
+- EAEP 取 **1.6.3 而不是 1.6.4.2**：后者把 `jei` 的 optional 版本闸抬到 `[19.64.0.455,)`，而我们 dev 的 JEI 是 19.57.0.445（那颗是同时满足 LDLib2 与 ae2_pattern_disk 的唯一 build）——optional 依赖「装了但版本不够」同样会被 FML 在依赖校验期拒绝。1.6.3 的闸是 `[19.56.0,)`，硬依赖只有 `extendedae` + neoforge `[21.1.1,)` + minecraft `[1.21.1]`，所以 GameTest 侧要同时放 ExtendedAE 那颗。2026-12-27 两个方向都实测过：**装**——GameTest 模组列表出现 `ExtendedAE 1.21-2.2.38` 与 `ExtendedAE-Plus 1.6.3`，EAEP 自己打 `Bound AE2 CraftingBlockEntity to ExtendedAE Plus accelerators.`，eco 原先点名 `com/extendedae_plus/...` 的 `Error loading class` 警告归零，JUnit 299/299、GameTest 405/405；**摘**（改名 `.disabled`，不删）——模组列表无 `extendedae*`、服务端照常启动、同样 299/299 与 405/405。进服后的画面仍需客户端眼验。
 - 闪电科技只有 `runtimeOnly`，用于过载处理器配方；现量 ae2lt 2.2.0-alpha 要求 AE2 `[19.2.17,19.3)`、`ae2wtlib_api`、thunderbolt `[2.1.0-alpha,3.0.0)`，不要求抬 LDLib2。2026-12-22 从 2.1.4-beta3 / 2.0.3 升上来：eco 21.3.2 把 ae2lt 地板抬到 `[2.1.5,)`，旧版让 FML 加载期直接拒绝（GameTest 服务端起不来）。两颗必须一起升——新版 ae2lt 要 thunderbolt ≥ 2.1.0-alpha。
-- 未装时模组必须能启动、能进服的可选族：MEGA Cells、AE2 OmniCells、AppliedFlux、Mekanism + Applied Mekanistics、Ars Nouveau + arseng、Curios、KubeJS、JEI/EMI/Jade、Beyond Dimensions、数据能源、闪电科技。
+- 未装时模组必须能启动、能进服的可选族：MEGA Cells、AE2 OmniCells、AppliedFlux、Mekanism + Applied Mekanistics、Ars Nouveau + arseng、Curios、KubeJS、JEI/EMI/Jade、Beyond Dimensions、数据能源、闪电科技、ExtendedAE + EAEP。
 - 新增 Mixin 的类头版本锁写实际编译基线，例如 `/* Version lock: NeoForge 21.1.251, eco 21.3.0. */`；历史 Mixin 的旧号只在动那条注入时改。
 - 面板换图只走 eco 公开口子：五个方块 implements `IHostPanelTextureProvider`，两个档位 implements `IECOTier.getPanelAtlas(String)`；上游两张换图查表类是包私有 final，addon 注册不了。
 
