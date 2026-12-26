@@ -141,9 +141,11 @@ public final class NeoECOPrototypeServerConfig {
     /** Whether the floating End comet generates at all; it is the family's only remaining world entry. */
     public static final ModConfigSpec.BooleanValue CRYOTHEUM_METEORITE_ENABLED;
     /**
-     * Out of the box the comet generates nowhere too. {@link #CRYOTHEUM_ORE_DIMENSIONS_DEFAULT} already
-     * turns the veins off, and the comet is the one other thing that puts this family in front of a player:
-     * its mother rock, buds and clusters are the ore's only source and the crystal has no recipe yet.
+     * Out of the box the comet generates nowhere. {@link #CRYOTHEUM_ORE_DIMENSIONS_DEFAULT} already turns
+     * the veins off, and the family it would seed is still unfinished: mother rock can be crushed into
+     * {@code grette_crystal_dust} in the inscriber, but nothing consumes that dust yet, so a fresh End
+     * would fill with a resource that leads nowhere. The structure, its loot and the guard on this
+     * constant all stay in place so turning it on is one line.
      */
     public static final boolean CRYOTHEUM_METEORITE_ENABLED_DEFAULT = false;
 

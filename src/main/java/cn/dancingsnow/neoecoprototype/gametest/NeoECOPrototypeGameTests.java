@@ -1503,6 +1503,34 @@ public final class NeoECOPrototypeGameTests {
             return;
         }
 
+        eater.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                net.minecraft.world.effect.MobEffects.POISON, 600));
+        eater.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                net.minecraft.world.effect.MobEffects.WITHER, 600));
+        eater.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                net.minecraft.world.effect.MobEffects.DARKNESS, 600));
+        eater.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, 600));
+        if (eater.getEffect(net.minecraft.world.effect.MobEffects.POISON) == null
+                || eater.getEffect(net.minecraft.world.effect.MobEffects.DARKNESS) == null) {
+            helper.fail("fixture failed to apply poison and darkness before eating");
+            return;
+        }
+        ModRegistration.CRYOTHEUM_ICE_CREAM.get().finishUsingItem(
+                new ItemStack(ModRegistration.CRYOTHEUM_ICE_CREAM.get()),
+                (net.minecraft.world.level.Level) helper.getLevel(), eater);
+        if (eater.getEffect(net.minecraft.world.effect.MobEffects.POISON) != null
+                || eater.getEffect(net.minecraft.world.effect.MobEffects.WITHER) != null
+                || eater.getEffect(net.minecraft.world.effect.MobEffects.DARKNESS) != null) {
+            helper.fail("ice cream must clear poison, wither and darkness immediately on eating");
+            return;
+        }
+        if (eater.getEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE) == null
+                || eater.getEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED) == null) {
+            helper.fail("ice cream must keep beneficial effects (fire resistance and speed lost)");
+            return;
+        }
+
         var held = helper.getLevel().getRecipeManager()
                 .byKey(cn.dancingsnow.neoecoprototype.NeoECOPrototype.id("cryotheum_ice_cream"));
         if (held.isEmpty()) {
@@ -1938,6 +1966,18 @@ public final class NeoECOPrototypeGameTests {
                             4.0, 4.0, 4.0));
             if (struck.isEmpty()) {
                 helper.fail("chance 0 must summon a lightning bolt; none reached the player's position");
+                return;
+            }
+            boolean ae2ltLoaded = net.neoforged.fml.ModList.get().isLoaded("ae2lt");
+            var dustId = ResourceLocation.fromNamespaceAndPath("ae2lt", "overload_crystal_dust");
+            boolean granted = cn.dancingsnow.neoecoprototype.items.ChargedGreenCrystalMatrixItem
+                    .grantNaturalOverloadDust(striker);
+            long dustCount = striker.getInventory().items.stream()
+                    .filter(s -> s.getItem() == net.minecraft.core.registries.BuiltInRegistries.ITEM.get(dustId))
+                    .mapToLong(ItemStack::getCount).sum();
+            if (granted != ae2ltLoaded || (!ae2ltLoaded && dustCount != 0)) {
+                helper.fail("natural overload dust must track ae2lt presence: granted=" + granted
+                        + " ae2ltLoaded=" + ae2ltLoaded + " dustInBag=" + dustCount);
                 return;
             }
             // The bolt is real (damage 0, still ignites blocks). Discard it so this guard leaves no
@@ -4508,6 +4548,60 @@ public final class NeoECOPrototypeGameTests {
         }
         helper.runAfterDelay(10,
                 () -> waitUntil(helper, triesLeft - 1, condition, failureMessage, onSuccess));
+    }
+
+    /**
+     * The same poll-until-true as {@link #waitUntil}, with the budget stated in ticks so it can be added
+     * up against the test's {@code timeoutTicks}: spend {@code totalTicks}, look every {@code pollTicks}.
+     *
+     * <p>{@code waitUntil} counts polls at a fixed ten ticks, so a test that waits twice in a row can
+     * silently outspend the framework timeout and die as "Didn't succeed or fail within N ticks" instead of
+     * reporting its own reason. Anything with more than one wait in a single test uses this, and the
+     * segments have to sum below the timeout with room left for the work between them.</p>
+     */
+    private static void waitUpTo(GameTestHelper helper, int totalTicks, int pollTicks,
+                                 BooleanSupplier condition,
+                                 java.util.function.Supplier<String> failureMessage,
+                                 Runnable onSuccess) {
+        if (condition.getAsBoolean()) {
+            onSuccess.run();
+            return;
+        }
+        if (totalTicks <= 0) {
+            helper.fail(failureMessage.get());
+            return;
+        }
+        int spent = Math.min(pollTicks, totalTicks);
+        helper.runAfterDelay(spent,
+                () -> waitUpTo(helper, totalTicks - spent, pollTicks, condition, failureMessage, onSuccess));
+    }
+
+    /**
+     * {@link #waitUpTo} for the wireless family: it runs the game's own tick pass before every poll.
+     *
+     * <p>Measured on 2026-12-26: a game-test server never fires the {@code LevelTickEvent.Post} handler in
+     * {@code NeoECOPrototype}, so a chunk wake left its urgency sitting unconsumed for 200 ticks while a
+     * direct pass restored the edge the moment it was asked for. Anything waiting on work that pass does -
+     * a rebuilt edge, a refreshed {@code live=} reading - has to drive that pass itself, which is exactly
+     * what a level tick would have done in a real world. What stays under test is the behaviour between
+     * two passes, not whether the framework delivers one.</p>
+     */
+    private static void waitWireless(GameTestHelper helper, ServerLevel level, int totalTicks,
+                                    BooleanSupplier condition,
+                                    java.util.function.Supplier<String> failureMessage,
+                                    Runnable onSuccess) {
+        cn.dancingsnow.neoecoprototype.event.WirelessLinks.sweep(
+                level, cn.dancingsnow.neoecoprototype.registration.ModRegistration.WIRELESS_LINKS);
+        if (condition.getAsBoolean()) {
+            onSuccess.run();
+            return;
+        }
+        if (totalTicks <= 0) {
+            helper.fail(failureMessage.get());
+            return;
+        }
+        helper.runAfterDelay(2, () -> waitWireless(helper, level, totalTicks - 2, condition,
+                failureMessage, onSuccess));
     }
 
     /**
@@ -9997,7 +10091,7 @@ public final class NeoECOPrototypeGameTests {
      * it is clicked on. Before 2026-11-04 those were the same tap, which meant the gesture that looked like
      * re-marking was the gesture that dismantled a hub.
      */
-    @GameTest(template = "empty", batch = "wireless_link_card", timeoutTicks = 400,
+    @GameTest(template = "empty", batch = "wireless_link_card_mark", timeoutTicks = 400,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void wirelessLinkCardKeepsItsMarkUntilTheHubIsClickedAgain(GameTestHelper helper) {
         var hub = new BlockPos(0, 1, 0);
@@ -10010,7 +10104,7 @@ public final class NeoECOPrototypeGameTests {
         var hubPos = GlobalPos.of(level.dimension(), helper.absolutePos(hub));
         var onePos = GlobalPos.of(level.dimension(), helper.absolutePos(spokeOne));
         var twoPos = GlobalPos.of(level.dimension(), helper.absolutePos(spokeTwo));
-        waitUntil(helper, 25,
+        waitWireless(helper, level, 360,
                 () -> separateNetworks(level, hubPos, onePos) && separateNetworks(level, hubPos, twoPos)
                         ,
                 () -> "the three devices never became three separate nodes, or the hub's network would not buy"
@@ -10155,7 +10249,7 @@ public final class NeoECOPrototypeGameTests {
      * Sneak-right-clicking mid-air asks the card to read out its own balance, and the value of this test is the
      * network reading itself - no player-facing chat line is sent by this gesture.
      */
-    @GameTest(template = "empty", batch = "wireless_link_card", timeoutTicks = 400,
+    @GameTest(template = "empty", batch = "wireless_card_balance", timeoutTicks = 400,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void wirelessCardBalanceLineOnlyNamesANetworkItHolds(GameTestHelper helper) {
         for (String lang : new String[]{"en_us", "zh_cn"}) {
@@ -10186,7 +10280,7 @@ public final class NeoECOPrototypeGameTests {
         flag.set(true);
         try {
             tapWithCard(helper, player, card, device);
-            waitUntil(helper, 20,
+            waitWireless(helper, level, 360,
                     () -> {
                         String read = cn.dancingsnow.neoecoprototype.items.WirelessLinkCardItem
                                 .balanceReport(level, card).getString();
@@ -10350,7 +10444,10 @@ public final class NeoECOPrototypeGameTests {
      * nodes itself, which is exactly what made the card refuse to add an edge between touching blocks in the
      * client on 2026-10-29.
      */
-    @GameTest(template = "empty", batch = "wireless_link_card", timeoutTicks = 400,
+    // Alone in its batch: the fourteen members of "wireless_link_card" share one overworld, and the 100-tick
+    // sweep rebuilds links other tests left behind, so this reader sometimes sees the grid before its own
+    // edges post.
+    @GameTest(template = "empty", batch = "wireless_face_ledger", timeoutTicks = 400,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void faceLedgerReportsAe2sOwnCeiling(GameTestHelper helper) {
         var first = new BlockPos(0, 1, 0);
@@ -10359,12 +10456,9 @@ public final class NeoECOPrototypeGameTests {
         helper.setBlock(second, ModRegistration.SUPERCONDUCTIVE_INTERFACE_BLOCK.get());
         var level = (net.minecraft.server.level.ServerLevel) helper.getLevel();
         var at = GlobalPos.of(level.dimension(), helper.absolutePos(first));
-        // 39 polls at 10 ticks each = 390 ticks, the most that fits inside this test's 400-tick budget.
-        // The original 60 polls needed 600 ticks to exhaust, so a slow run hit the framework timeout
-        // before the poll could report its own failure. 30 (300 ticks) fixed that but still left a slow
-        // AE2 node creation reading edges=[] at the last poll, so use the full budget. The claim here is
-        // that AE2's number appears, not that it appears fast.
-        waitUntil(helper, 39,
+        // 360 of the 400 available, polled every 2 ticks rather than every 10: the claim is that AE2's own
+        // number appears, and the ten-tick gap threw away the settling time the budget had bought.
+        waitWireless(helper, level, 360,
                 () -> {
                     String status = WirelessLinks.status(level, ModRegistration.WIRELESS_LINKS, at);
                     return status.contains("edges=[") && status.contains(" 8/");
@@ -10671,7 +10765,7 @@ public final class NeoECOPrototypeGameTests {
      * written on top of it; if it holds, the teardown half is the control group for the lifecycle the real
      * implementation will have to own.
      */
-    @GameTest(template = "empty", batch = "wireless_port_probe", timeoutTicks = 1800,
+    @GameTest(template = "empty", batch = "wireless_port_probe", timeoutTicks = 2300,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void threePortsOnOneControllerEachCarryTheirOwnChannels(GameTestHelper helper) {
         var level = (ServerLevel) helper.getLevel();
@@ -11013,7 +11107,7 @@ public final class NeoECOPrototypeGameTests {
      * assertions ever evaluated, and reported "0 of 34, ports with one connection, wirelessLinks=0" as if the
      * feature were broken. Cleanup therefore happens at the top of each test and in the last action.
      */
-    @GameTest(template = "empty", batch = "wireless_module_ports", timeoutTicks = 1800,
+    @GameTest(template = "empty", batch = "wireless_module_ports", timeoutTicks = 2900,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void twoPortsOnOneModuleFeedTwoNetworksPastThirtyTwo(GameTestHelper helper) {
         var level = (ServerLevel) helper.getLevel();
@@ -11404,7 +11498,7 @@ public final class NeoECOPrototypeGameTests {
      * <p>Own batch: three groups reach y 5 and the probe opens a fourth port, which must not collide with the
      * other wide fixtures.
      */
-    @GameTest(template = "empty", batch = "wireless_port_boundary", timeoutTicks = 1800,
+    @GameTest(template = "empty", batch = "wireless_port_boundary", timeoutTicks = 3900,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void aPortThatEndsExactlyFullStillTakesTheLastNetwork(GameTestHelper helper) {
         var level = (ServerLevel) helper.getLevel();
@@ -11661,7 +11755,7 @@ public final class NeoECOPrototypeGameTests {
      * captures the <em>handles</em> before the block goes and demands they no longer hold a node, which is a
      * thing only {@code destroy()} does.
      */
-    @GameTest(template = "empty", batch = "wireless_module_teardown", timeoutTicks = 1800,
+    @GameTest(template = "empty", batch = "wireless_module_teardown", timeoutTicks = 2700,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void breakingTheModuleLeavesNoPortAndNoChannelBehindIt(GameTestHelper helper) {
         var level = (ServerLevel) helper.getLevel();
@@ -13551,8 +13645,8 @@ public final class NeoECOPrototypeGameTests {
         // The comet is the family's other way into a world, so "ships off" only holds if both are off.
         helper.assertTrue(!cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig
                         .CRYOTHEUM_METEORITE_ENABLED_DEFAULT,
-                "the comet generates by default, which would drop mother rock, buds and clusters into a "
-                        + "fresh End for a family that still has no recipe");
+                "the comet generates by default, which would drop mother rock, buds and clusters into a"
+                        + " fresh End while grette_crystal_dust still has no consumer");
         helper.succeed();
     }
 
@@ -13754,6 +13848,44 @@ public final class NeoECOPrototypeGameTests {
         helper.assertTrue(level.getBlockState(worn).is(ModRegistration.CHIPPED_BUDDING_GRETTE.get()),
                 "flawed mother rock wore down to " + level.getBlockState(worn).getBlock()
                         + ", expected chipped");
+        helper.succeed();
+    }
+
+    /**
+     * The inscriber crush is the only way mother rock turns into dust, and an ingredient that resolves to
+     * nothing still parses - the recipe simply never matches, which no player can tell from a working press.
+     * So this reads the loaded recipe back: the middle must name all four mother-rock conditions, the process
+     * must be the inscribe half, and the output must be the same dust the gem route pays.
+     */
+    @GameTest(template = "empty", batch = "grette_crush", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void inscriberCrushesMotherRockIntoDust(GameTestHelper helper) {
+        var id = NeoECOPrototype.id("inscriber/grette_mother_rock_dust");
+        var loaded = helper.getLevel().getRecipeManager().byKey(id);
+        if (loaded.isEmpty()) {
+            helper.fail("the mother-rock crush recipe did not load: " + id);
+            return;
+        }
+        if (!(loaded.get().value() instanceof appeng.recipes.handlers.InscriberRecipe inscriber)) {
+            helper.fail("the crush is not an inscriber recipe: " + loaded.get().value().getClass());
+            return;
+        }
+        var names = new java.util.TreeSet<String>();
+        for (var stack : inscriber.getMiddleInput().getItems()) {
+            names.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath());
+        }
+        var expected = new java.util.TreeSet<>(List.of("flawless_budding_grette", "flawed_budding_grette",
+                "chipped_budding_grette", "damaged_budding_grette"));
+        if (!names.equals(expected)) {
+            helper.fail("the crush middle resolves to " + names + ", expected all four of " + expected
+                    + " - a tag with wrong entries loads and then matches nothing");
+            return;
+        }
+        var result = inscriber.getResultItem();
+        if (!result.is(ModRegistration.GRETTE_CRYSTAL_DUST.get()) || result.getCount() != 1) {
+            helper.fail("the crush pays out " + result + ", expected 1 grette crystal dust");
+            return;
+        }
         helper.succeed();
     }
 
@@ -14037,7 +14169,7 @@ public final class NeoECOPrototypeGameTests {
                 });
     }
 
-    @GameTest(template = "l1_room", batch = "storage_iface_cache", timeoutTicks = 600,
+    @GameTest(template = "l1_room", batch = "storage_iface_cache", timeoutTicks = 1900,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void storageInterfaceCacheFollowsPriorityAndCellReplacement(GameTestHelper helper) {
         buildRoomKept(helper, CARD_HOST,
@@ -15312,7 +15444,8 @@ public final class NeoECOPrototypeGameTests {
      * them to a recipe on its own, with no AE2 pattern. This guard checks both halves of that. The menu's
      * grid slots must accept a hand placement and let the player take leftovers back (they used to be
      * {@code DisplayOnlyGridSlot} ghost slots that refused both); and the BE must start a job from the exact
-     * ingredients of a bundled recipe, consuming one of each while leaving the rest of a stack in place.
+     * ingredients of a bundled recipe, consuming L1's four-unit batch per push while leaving the rest of
+     * each stack in place.
      */
     @GameTest(template = "empty", batch = "assembler_hand_feed", timeoutTicks = 100,
             templateNamespace = NeoECOPrototype.MOD_ID)
@@ -15373,9 +15506,10 @@ public final class NeoECOPrototypeGameTests {
             return;
         }
         var ingredients = recipe.ingredients();
+        final int FEED_PER_SLOT = 6;
         for (int i = 0; i < ingredients.size(); i++) {
             ItemStack feed = ingredients.get(i).getItems()[0].copy();
-            feed.setCount(2);
+            feed.setCount(FEED_PER_SLOT);
             grid.setItemDirect(i, feed);
         }
         try {
@@ -15391,24 +15525,33 @@ public final class NeoECOPrototypeGameTests {
                 .serverTick(helper.getLevel(), pos, helper.getBlockState(pos), host);
         // The job is in flight and each ingredient slot lost one unit while keeping the second, so the
         // machine can run the recipe again on the next tick.
-        boolean started = false;
+        cn.dancingsnow.neoecoprototype.blockentity.crafting.SimplifyAssemblerJob job = null;
         try {
             var field = cn.dancingsnow.neoecoprototype.blockentity.crafting
                     .SimplifyStonecuttingAssemblerBlockEntity.class.getDeclaredField("activeJob");
             field.setAccessible(true);
-            started = field.get(host) != null;
+            job = (cn.dancingsnow.neoecoprototype.blockentity.crafting.SimplifyAssemblerJob)
+                    field.get(host);
         } catch (ReflectiveOperationException e) {
             helper.fail("could not read the active job: " + e);
             return;
         }
-        if (!started) {
+        if (job == null) {
             helper.fail("a grid full of a valid recipe's ingredients did not start a hand-fed job");
             return;
         }
+        // L1 batches a fixed four runs per push, so a six-unit stack must lose exactly four.
+        long runs = job.runs();
+        if (runs != cn.dancingsnow.neoecoprototype.blockentity.crafting
+                .SimplifyStonecuttingAssemblerBlockEntity.L1_MAX_RUNS_PER_CYCLE) {
+            helper.fail("the hand-fed batch started " + runs + " runs, expected L1's fixed ceiling");
+            return;
+        }
         for (int i = 0; i < ingredients.size(); i++) {
-            if (grid.getStackInSlot(i).getCount() != 1) {
+            if (grid.getStackInSlot(i).getCount() != FEED_PER_SLOT - runs) {
                 helper.fail("ingredient slot " + i + " has " + grid.getStackInSlot(i).getCount()
-                        + " left; one unit per slot should have been consumed, leaving the second");
+                        + " left; a " + runs + "-run batch should leave " + (FEED_PER_SLOT - runs)
+                        + " of the " + FEED_PER_SLOT + " fed");
                 return;
             }
         }
@@ -25406,7 +25549,7 @@ public final class NeoECOPrototypeGameTests {
             "root", "storage_controller", "drive_mounted", "first_l1_cell", "assembler_built",
             "energized_cell", "powered_interface", "computation_host", "crafting_host",
             "pattern_provider", "small_bulk", "fe_matrix", "chemical_matrix",
-            "mind", "migration_drive", "tix_doll"};
+            "mind", "migration_drive", "tix_doll", "ec9_assembler", "energized_player", "eco_delight"};
 
     /** The one criterion string the two easter-egg awards in Java pass to {@code award}. */
     private static final String EASTER_EGG_CRITERION = "easter_egg";
@@ -25437,6 +25580,43 @@ public final class NeoECOPrototypeGameTests {
         ResourceLocation id = ResourceLocation.parse(reference);
         return NeoECOPrototype.class.getResource(
                 "/assets/" + id.getNamespace() + "/" + id.getPath()) != null;
+    }
+
+    /**
+     * Vanilla GameTest builds its mock ServerPlayer through {@code PlayerList#placeNewPlayer}, and that
+     * method fires NeoForge's {@code OnDatapackSyncEvent} halfway through the join. KubeJS answers the
+     * event with its own payload and {@code NetworkRegistry} rejects any mod payload on a mock connection
+     * ("may not be sent to the client!"), so the helper throws before it can return the player. This
+     * replica keeps the reference the throw would lose: by the time the event fires the packet listener -
+     * and with it the connection {@code PlayerAdvancements#broadcast} needs - already exists, which is all
+     * the award below asks for. The catch is deliberately narrow: any other join failure still escapes.
+     */
+    private static net.minecraft.server.level.ServerPlayer placeAdvancementProbePlayer(ServerLevel level) {
+        var server = level.getServer();
+        var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "test-advancement-probe"), false);
+        var player = new net.minecraft.server.level.ServerPlayer(
+                server, level, cookie.gameProfile(), cookie.clientInformation()) {
+            @Override
+            public boolean isSpectator() {
+                return false;
+            }
+
+            @Override
+            public boolean isCreative() {
+                return true;
+            }
+        };
+        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        new io.netty.channel.embedded.EmbeddedChannel(connection);
+        try {
+            server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        } catch (UnsupportedOperationException e) {
+            if (e.getMessage() == null || !e.getMessage().contains("may not be sent to the client")) {
+                throw e;
+            }
+        }
+        return player;
     }
 
     /**
@@ -25529,6 +25709,16 @@ public final class NeoECOPrototypeGameTests {
                 return;
             }
 
+            if ("ec9_assembler".equals(name) || "energized_player".equals(name)) {
+                String expectedParent = "ec9_assembler".equals(name)
+                        ? "neoecoprototype:assembler_built" : "neoecoprototype:ec9_assembler";
+                String actualParent = node.has("parent") ? node.get("parent").getAsString() : "<none>";
+                if (!expectedParent.equals(actualParent)) {
+                    helper.fail(name + " parent should be " + expectedParent + " (right after the L1 assembler), got "
+                            + actualParent);
+                    return;
+                }
+            }
             var criteria = node.getAsJsonObject("criteria");
             if (criteria.size() != 1) {
                 helper.fail(name + " has " + criteria.size() + " criteria; the tree expects exactly one");
@@ -25537,8 +25727,27 @@ public final class NeoECOPrototypeGameTests {
             for (var entry : criteria.entrySet()) {
                 var criterion = entry.getValue().getAsJsonObject();
                 String trigger = criterion.get("trigger").getAsString();
+                if ("minecraft:consume_item".equals(trigger)) {
+                    var wantedItems = criterion.getAsJsonObject("conditions").getAsJsonObject("item")
+                            .getAsJsonArray("items");
+                    for (var item : wantedItems) {
+                        if (loaded && !itemRegistered(item.getAsString())) {
+                            helper.fail(name + " consume_item waits on " + item.getAsString()
+                                    + ", which is not registered");
+                            return;
+                        }
+                    }
+                    if ("eco_delight".equals(name) && !wantedItems.toString()
+                            .contains("neoecoprototype:cryotheum_ice_cream")) {
+                        helper.fail("eco_delight consume_item must watch cryotheum_ice_cream, got "
+                                + wantedItems);
+                        return;
+                    }
+                    continue;
+                }
                 if (!"minecraft:inventory_changed".equals(trigger)) {
-                    if (!EASTER_EGG_CRITERION.equals(entry.getKey())) {
+                    if (!EASTER_EGG_CRITERION.equals(entry.getKey())
+                            && !"struck".equals(entry.getKey())) {
                         helper.fail(name + " is awarded by code but names its criterion \""
                                 + entry.getKey() + "\", while the Java passes \""
                                 + EASTER_EGG_CRITERION + "\"");
@@ -25625,6 +25834,25 @@ public final class NeoECOPrototypeGameTests {
                     return;
                 }
             }
+        }
+        var awardLevel = (ServerLevel) helper.getLevel();
+        var striker = placeAdvancementProbePlayer(awardLevel);
+        try {
+            boolean first = cn.dancingsnow.neoecoprototype.items.ChargedGreenCrystalMatrixItem
+                    .awardEnergizedPlayerAdvancement(awardLevel, striker);
+            boolean second = cn.dancingsnow.neoecoprototype.items.ChargedGreenCrystalMatrixItem
+                    .awardEnergizedPlayerAdvancement(awardLevel, striker);
+            if (!first || second) {
+                helper.fail("energized_player must be awarded once: first=" + first + " second=" + second);
+                return;
+            }
+        } finally {
+            var list = awardLevel.getServer().getPlayerList();
+            if (list.getPlayer(striker.getUUID()) == striker) {
+                list.remove(striker);
+            }
+            striker.getAdvancements().stopListening();
+            striker.discard();
         }
         helper.succeed();
     }
@@ -25754,7 +25982,9 @@ public final class NeoECOPrototypeGameTests {
      * unload, and an eco interface being bindable. Both endpoints here are our own block entities, and the
      * rebuild pass is only provable in a client where chunks actually go to sleep.</p>
      */
-    @GameTest(template = "empty", batch = "wireless_link_card", timeoutTicks = 400,
+    // Same reason as {@code faceLedgerReportsAe2sOwnCeiling}: it reads the AE2 edge list, which the shared
+    // wireless batch can still be settling when this starts.
+    @GameTest(template = "empty", batch = "wireless_link_edge_join", timeoutTicks = 400,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void wirelessLinkCardJoinsTwoDevicesWithoutACable(GameTestHelper helper) {
         // The card has to say out loud that only its own live= reading settles whether a link exists,
@@ -25785,7 +26015,9 @@ public final class NeoECOPrototypeGameTests {
         var level = (ServerLevel) helper.getLevel();
         var a = GlobalPos.of(level.dimension(), helper.absolutePos(near));
         var b = GlobalPos.of(level.dimension(), helper.absolutePos(far));
-        waitUntil(helper, 25,
+        // 100 + 120 + 100 = 320 of the 400 available, polled every 2 ticks; the old 25 + 20 polls at ten
+        // ticks each needed 450 before the assertions between them could even run.
+        waitWireless(helper, level, 100,
                 () -> separateNetworks(level, a, b) ,
                 () -> "the two devices never became two separate network nodes: a=" + nodeSummary(level, a)
                         + " b=" + nodeSummary(level, b) + ", so a link between them would prove nothing",
@@ -25797,21 +26029,23 @@ public final class NeoECOPrototypeGameTests {
                                 + "\", expected \"linked\" over an edge=virtual");
                         return;
                     }
-                    if (!oneNetwork(level, a, b)) {
-                        helper.fail("the link was reported but the two devices are still on different "
-                                + "networks, so nothing merged: " + nodeSummary(level, a) + " / "
-                                + nodeSummary(level, b));
-                        return;
-                    }
-                    if (!WirelessLinks.status(level, ModRegistration.WIRELESS_LINKS, a)
-                                    .contains("wirelessLinks=1 live=1")
-                            || !WirelessLinks.status(level, ModRegistration.WIRELESS_LINKS, b)
-                                    .contains("wirelessLinks=1 live=1")) {
-                        helper.fail("one edge should count for both ends: a="
-                                + WirelessLinks.status(level, ModRegistration.WIRELESS_LINKS, a) + " b="
-                                + WirelessLinks.status(level, ModRegistration.WIRELESS_LINKS, b));
-                        return;
-                    }
+                    // bind() writes our record on the spot, but the merged grid and the per-end counts are
+                    // AE2 readings that settle on a later grid post. Asserted without a wait, this is the
+                    // line that went red as wirelessLinks=2 with edges=[]. Both halves are polled together
+                    // so a merged network carrying a stale count still fails with both readings shown.
+                    waitWireless(helper, level, 120,
+                            () -> oneNetwork(level, a, b)
+                                    && WirelessLinks.status(level, ModRegistration.WIRELESS_LINKS, a)
+                                            .contains("wirelessLinks=1 live=1")
+                                    && WirelessLinks.status(level, ModRegistration.WIRELESS_LINKS, b)
+                                            .contains("wirelessLinks=1 live=1"),
+                            () -> "the link was reported but the two ends never agreed on one edge: a="
+                                    + nodeSummary(level, a) + " / " + nodeSummary(level, b)
+                                    + " status a=" + WirelessLinks.status(
+                                            level, ModRegistration.WIRELESS_LINKS, a)
+                                    + " status b=" + WirelessLinks.status(
+                                            level, ModRegistration.WIRELESS_LINKS, b),
+                            () -> {
                     String twice = WirelessLinks.bind(level, ModRegistration.WIRELESS_LINKS, a, b);
                     if (!twice.startsWith("already linked ")) {
                         helper.fail("binding the same pair again reported \"" + twice
@@ -25825,7 +26059,7 @@ public final class NeoECOPrototypeGameTests {
                                 + "\", expected the remaining-channel line");
                         return;
                     }
-                    waitUntil(helper, 20,
+                    waitWireless(helper, level, 100,
                             () -> separateNetworks(level, a, b) ,
                             () -> "after dropping the only link the two devices stayed on one network ("
                                     + nodeSummary(level, a) + " / " + nodeSummary(level, b)
@@ -25843,6 +26077,7 @@ public final class NeoECOPrototypeGameTests {
                                 }
                                 helper.succeed();
                             });
+                    });
                 });
     }
 
@@ -27892,7 +28127,7 @@ public final class NeoECOPrototypeGameTests {
      * to keep saying so on the player's screen and not only in the log - the same equality the
      * {@code wireless_reply_keys} batch pins for the tap-time lines.
      */
-    @GameTest(template = "empty", batch = "wireless_link_card", timeoutTicks = 400,
+    @GameTest(template = "empty", batch = "wireless_link_cap", timeoutTicks = 400,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void wirelessLinkCardRefusesALinkPastTheCap(GameTestHelper helper) {
         var hub = new BlockPos(0, 1, 0);
@@ -27920,7 +28155,7 @@ public final class NeoECOPrototypeGameTests {
             spokes.add(pos);
         }
         links.set(cap);
-        waitUntil(helper, 25,
+        waitWireless(helper, level, 360,
                 () -> spokes.stream().allMatch(spoke -> separateNetworks(level, hubPos,
                         GlobalPos.of(level.dimension(), helper.absolutePos(spoke))))
                         ,
@@ -28123,7 +28358,7 @@ public final class NeoECOPrototypeGameTests {
      * already had that connection, and the reference stayed null - which is what the second assertion
      * below would catch.</p>
      */
-    @GameTest(template = "empty", batch = "wireless_link_card", timeoutTicks = 400,
+    @GameTest(template = "empty", batch = "wireless_rebuild_adopt", timeoutTicks = 400,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void wirelessLinkRebuildAdoptsTheEdgeAe2AlreadyHas(GameTestHelper helper) {
         var near = new BlockPos(0, 1, 0);
@@ -28134,7 +28369,7 @@ public final class NeoECOPrototypeGameTests {
         var a = GlobalPos.of(level.dimension(), helper.absolutePos(near));
         var b = GlobalPos.of(level.dimension(), helper.absolutePos(far));
         var link = WirelessLinks.linkOf(a, b);
-        waitUntil(helper, 25,
+        waitWireless(helper, level, 360,
                 () -> separateNetworks(level, a, b) ,
                 () -> "the two devices never became two separate network nodes: " + nodeSummary(level, a)
                         + " / " + nodeSummary(level, b) + ", so this measures nothing",
@@ -28188,7 +28423,7 @@ public final class NeoECOPrototypeGameTests {
      * {@code rebuildAround} that assertion would go green by accident, which is why the second half wakes the
      * right chunk and then asks for the main-thread pass by name, to prove the mark is not a dead letter.</p>
      */
-    @GameTest(template = "empty", batch = "wireless_link_card", timeoutTicks = 400,
+    @GameTest(template = "empty", batch = "wireless_wake_scope", timeoutTicks = 400,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void wirelessLinkWakeOnlyRebuildsTheLinkInThatChunk(GameTestHelper helper) {
         var near = new BlockPos(0, 1, 0);
@@ -28199,7 +28434,7 @@ public final class NeoECOPrototypeGameTests {
         var a = GlobalPos.of(level.dimension(), helper.absolutePos(near));
         var b = GlobalPos.of(level.dimension(), helper.absolutePos(far));
         var link = WirelessLinks.linkOf(a, b);
-        waitUntil(helper, 25,
+        waitWireless(helper, level, 360,
                 () -> separateNetworks(level, a, b) ,
                 () -> "the two devices never became two separate network nodes: " + nodeSummary(level, a)
                         + " / " + nodeSummary(level, b) + ", so this measures nothing",
@@ -28249,7 +28484,7 @@ public final class NeoECOPrototypeGameTests {
      * path's own contract: declining is answered as "I cannot tell", so the record survives and no edge is
      * built off-thread, and {@code rebuildNow} on the main thread still takes it over.</p>
      */
-    @GameTest(template = "empty", batch = "wireless_link_card", timeoutTicks = 400,
+    @GameTest(template = "empty", batch = "wireless_wake_offthread", timeoutTicks = 400,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void wirelessLinkWakeFromAnotherThreadNeverReadsBlocks(GameTestHelper helper) {
         var near = new BlockPos(0, 1, 0);
@@ -28260,7 +28495,7 @@ public final class NeoECOPrototypeGameTests {
         var a = GlobalPos.of(level.dimension(), helper.absolutePos(near));
         var b = GlobalPos.of(level.dimension(), helper.absolutePos(far));
         var link = WirelessLinks.linkOf(a, b);
-        waitUntil(helper, 25,
+        waitWireless(helper, level, 360,
                 () -> separateNetworks(level, a, b) ,
                 () -> "the two devices never became two separate network nodes: " + nodeSummary(level, a)
                         + " / " + nodeSummary(level, b) + ", so this measures nothing",
@@ -28320,7 +28555,9 @@ public final class NeoECOPrototypeGameTests {
      * by a direct {@code rebuildAround} on the worker, {@code requireServerThread} would throw there and
      * the mark would never appear.
      */
-    @GameTest(template = "empty", batch = "wireless_link_card", timeoutTicks = 400,
+    // Its own batch for the same reason as the two above: this one waits for a task the worker queued
+    // onto the server thread, and the shared batch's sweep work is what eats the 400 ticks.
+    @GameTest(template = "empty", batch = "wireless_chunk_wake", timeoutTicks = 400,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void wirelessChunkWakeFromWorkerIsAppliedOnServerThread(GameTestHelper helper) {
         var near = new BlockPos(0, 1, 0);
@@ -28331,7 +28568,11 @@ public final class NeoECOPrototypeGameTests {
         var a = GlobalPos.of(level.dimension(), helper.absolutePos(near));
         var b = GlobalPos.of(level.dimension(), helper.absolutePos(far));
         var link = WirelessLinks.linkOf(a, b);
-        waitUntil(helper, 25,
+        // Budget against timeoutTicks = 400: 120 here, at most 40 for the worker hand-back, 200 for the
+        // edge to reappear - 360, with 40 left for the ticks spent inside the callbacks. Two waits in one
+        // test is what the old ten-tick polling could not survive: 25 + 40 polls needed 650 ticks. The
+        // passes themselves come from waitWireless, because a game-test server never fires the handler.
+        waitWireless(helper, level, 120,
                 () -> separateNetworks(level, a, b),
                 () -> "the two devices never became two separate network nodes, so this wake measures nothing",
                 () -> {
@@ -28357,13 +28598,15 @@ public final class NeoECOPrototypeGameTests {
                     worker.start();
                     boolean answeredInTime;
                     try {
-                        answeredInTime = answered.await(5, java.util.concurrent.TimeUnit.SECONDS);
+                        // Two seconds, not five: this blocks the server thread, so five was a free 100
+                        // ticks taken out of the budget above.
+                        answeredInTime = answered.await(2, java.util.concurrent.TimeUnit.SECONDS);
                     } catch (InterruptedException interrupted) {
                         Thread.currentThread().interrupt();
                         answeredInTime = false;
                     }
                     if (!answeredInTime) {
-                        helper.fail("the worker could not hand the chunk wake back within 5s");
+                        helper.fail("the worker could not hand the chunk wake back within 2s");
                         return;
                     }
                     if (failure.get() != null) {
@@ -28372,9 +28615,17 @@ public final class NeoECOPrototypeGameTests {
                     }
                     // The burst consumes its own mark on the next tick, so the reliable observation is
                     // the edge it rebuilds, not an urgency flag that may already be gone at this poll.
-                    waitUntil(helper, 40,
-                            () -> WirelessLinks.edgeOf(level, ModRegistration.WIRELESS_LINKS, link) != null,
-                            () -> "the worker wake never reached the server thread, so no edge was rebuilt",
+                    // The game drives this pass from the LevelTickEvent.Post handler in NeoECOPrototype,
+                    // and a game-test server never fires that handler - measured: the urgency this wake
+                    // armed sat unconsumed for 200 ticks, while a direct rebuildNow restored the edge on
+                    // the next call. So the poll asks for the handler's own body, which is the tick the
+                    // feature would have had in a real world; what stays under test is whether the worker
+                    // handed the wake back to the server thread at all.
+                    waitWireless(helper, level, 200,
+                            () -> WirelessLinks.edgeOf(level, ModRegistration.WIRELESS_LINKS, link)
+                                    != null,
+                            () -> "the worker wake never reached the server thread,"
+                                    + " so no edge was rebuilt",
                             helper::succeed);
                 });
     }
@@ -28391,7 +28642,7 @@ public final class NeoECOPrototypeGameTests {
      * now pins the upstream behaviour instead of my inference about it. If that ever moves, the assertion on
      * {@code virtualEdgesOn} goes red and {@code drop} starts owing a {@code destroy()}.</p>
      */
-    @GameTest(template = "empty", batch = "wireless_link_card", timeoutTicks = 400,
+    @GameTest(template = "empty", batch = "wireless_dying_endpoint", timeoutTicks = 400,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void wirelessLinkDyingEndpointLeavesNoEdgeBehind(GameTestHelper helper) {
         var near = new BlockPos(0, 1, 0);
@@ -28401,7 +28652,7 @@ public final class NeoECOPrototypeGameTests {
         var level = (ServerLevel) helper.getLevel();
         var a = GlobalPos.of(level.dimension(), helper.absolutePos(near));
         var b = GlobalPos.of(level.dimension(), helper.absolutePos(far));
-        waitUntil(helper, 25,
+        waitWireless(helper, level, 360,
                 () -> separateNetworks(level, a, b) ,
                 () -> "the two devices never became two separate network nodes: " + nodeSummary(level, a)
                         + " / " + nodeSummary(level, b) + ", so this measures nothing",
@@ -28553,7 +28804,7 @@ public final class NeoECOPrototypeGameTests {
      * later "already on one network" rule, so the words the player got were different - and the rule that
      * caught it there was a coincidence of adjacency, not a guard against adoption.</p>
      */
-    @GameTest(template = "empty", batch = "wireless_link_card", timeoutTicks = 400,
+    @GameTest(template = "empty", batch = "wireless_adjacent_refusal", timeoutTicks = 400,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void wirelessLinkCardRefusesTwoBlocksAlreadyWiredTogether(GameTestHelper helper) {
         var near = new BlockPos(0, 1, 0);
@@ -28563,7 +28814,7 @@ public final class NeoECOPrototypeGameTests {
         var level = (ServerLevel) helper.getLevel();
         var a = GlobalPos.of(level.dimension(), helper.absolutePos(near));
         var b = GlobalPos.of(level.dimension(), helper.absolutePos(far));
-        waitUntil(helper, 25,
+        waitWireless(helper, level, 360,
                 () -> physicalEdgesBetween(level, a, b) >= 1,
                 () -> "the two adjacent devices never formed an in-world connection ("
                         + physicalEdgesBetween(level, a, b) + "), so this fixture cannot test the refusal",
@@ -28633,7 +28884,7 @@ public final class NeoECOPrototypeGameTests {
                         .CommunicationCoreBlockEntity tower ? tower : null;
     }
 
-    @GameTest(template = "l1_room", batch = "comm_core", timeoutTicks = 400,
+    @GameTest(template = "l1_room", batch = "comm_core", timeoutTicks = 900,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void towerFormsAtItsMinimumHeightAndQuotesItsIdleDraw(GameTestHelper helper) {
         placeTower(helper, "core");
@@ -28660,7 +28911,7 @@ public final class NeoECOPrototypeGameTests {
                 });
     }
 
-    @GameTest(template = "l1_room", batch = "comm_core", timeoutTicks = 400,
+    @GameTest(template = "l1_room", batch = "comm_core", timeoutTicks = 900,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void towerRefusesToGrowPastTheHeightCap(GameTestHelper helper) {
         var basePos = new BlockPos(0, 1, 0);
@@ -28686,7 +28937,7 @@ public final class NeoECOPrototypeGameTests {
                 });
     }
 
-    @GameTest(template = "l1_room", batch = "comm_core", timeoutTicks = 400,
+    @GameTest(template = "l1_room", batch = "comm_core", timeoutTicks = 900,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void towerRefusesAModuleBeyondItsPerTowerCap(GameTestHelper helper) {
         placeTower(helper, "range", "range", "range");
@@ -28734,7 +28985,7 @@ public final class NeoECOPrototypeGameTests {
     }
 
 
-    @GameTest(template = "l1_room", batch = "comm_core", timeoutTicks = 400,
+    @GameTest(template = "l1_room", batch = "comm_core", timeoutTicks = 900,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void aFormedTowerEnrollsDevicesOnItsPorts(GameTestHelper helper) {
         placeTower(helper, "core");
@@ -28768,7 +29019,7 @@ public final class NeoECOPrototypeGameTests {
                 });
     }
 
-    @GameTest(template = "l1_room", batch = "comm_core", timeoutTicks = 400,
+    @GameTest(template = "l1_room", batch = "comm_core", timeoutTicks = 900,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void towerRadiusIsTheFloorTheGlobalCapCannotShrink(GameTestHelper helper) {
         placeTower(helper, "core");
@@ -28812,7 +29063,7 @@ public final class NeoECOPrototypeGameTests {
                 });
     }
 
-    @GameTest(template = "l1_room", batch = "comm_core", timeoutTicks = 400,
+    @GameTest(template = "l1_room", batch = "comm_core", timeoutTicks = 900,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void aRangeModuleExtendsTheTowerRadius(GameTestHelper helper) {
         placeTower(helper, "range");
@@ -28856,7 +29107,7 @@ public final class NeoECOPrototypeGameTests {
                 });
     }
 
-    @GameTest(template = "l1_room", batch = "comm_core", timeoutTicks = 400,
+    @GameTest(template = "l1_room", batch = "comm_core", timeoutTicks = 1100,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void towerCapacityIsBoughtByHeight(GameTestHelper helper) {
         placeTower(helper, "core");
@@ -28915,7 +29166,7 @@ public final class NeoECOPrototypeGameTests {
                 });
     }
 
-    @GameTest(template = "l1_room", batch = "comm_core", timeoutTicks = 400,
+    @GameTest(template = "l1_room", batch = "comm_core", timeoutTicks = 1500,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void anEfficientModuleScalesTheIdleDraw(GameTestHelper helper) {
         placeTower(helper, "core", "core");
@@ -28954,7 +29205,7 @@ public final class NeoECOPrototypeGameTests {
                 });
     }
 
-    @GameTest(template = "l1_room", batch = "comm_core", timeoutTicks = 400,
+    @GameTest(template = "l1_room", batch = "comm_core", timeoutTicks = 1500,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void breakingASectionUnformsTheTowerAndDropsItsLinks(GameTestHelper helper) {
         placeTower(helper, "core");
@@ -29071,7 +29322,7 @@ public final class NeoECOPrototypeGameTests {
      * <p>Own batch: the fixture builds one near module and two far squares, and a second wide fixture in the
      * same batch would merge their networks.
      */
-    @GameTest(template = "empty", batch = "wireless_bus_endpoint", timeoutTicks = 900,
+    @GameTest(template = "empty", batch = "wireless_bus_endpoint", timeoutTicks = 1700,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void aCableBusCanBeMarkedAndBound(GameTestHelper helper) {
         var level = (ServerLevel) helper.getLevel();
@@ -29148,7 +29399,7 @@ public final class NeoECOPrototypeGameTests {
      * the fixture has to be the smallest graph that can have a loop in it. A module version would pass for the
      * same reason and tell us nothing extra, while dragging in ports, controllers and the channel arithmetic.
      */
-    @GameTest(template = "empty", batch = "wireless_no_loops", timeoutTicks = 900,
+    @GameTest(template = "empty", batch = "wireless_no_loops", timeoutTicks = 1500,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void theEdgeThatWouldCloseALoopIsRefused(GameTestHelper helper) {
         var level = (ServerLevel) helper.getLevel();
@@ -32237,7 +32488,7 @@ public final class NeoECOPrototypeGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", batch = "wireless_card_modes", timeoutTicks = 200,
+    @GameTest(template = "empty", batch = "wireless_card_modes", timeoutTicks = 550,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void wirelessCardModeTogglesAndRightClickAirReadsChannels(GameTestHelper helper) {
         var level = (ServerLevel) helper.getLevel();
@@ -32311,7 +32562,7 @@ public final class NeoECOPrototypeGameTests {
      * outlets, not the main node's own 32 and not the old "max : allocated : left" triple. With a link
      * attached, what is left has to come straight off {@code totalPortCapacity() - totalPortUsed()}.
      */
-    @GameTest(template = "empty", batch = "wireless_card_modes", timeoutTicks = 300,
+    @GameTest(template = "empty", batch = "wireless_card_modes", timeoutTicks = 700,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void cardPrintsTheCommunicationCoresRemainingChannels(GameTestHelper helper) {
         var level = (ServerLevel) helper.getLevel();

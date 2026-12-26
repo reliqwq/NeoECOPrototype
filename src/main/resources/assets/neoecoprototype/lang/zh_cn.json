@@ -176,7 +176,7 @@
 
   "item.neoecoprototype.simplify_green_crystal_matrix": "绿晶晶格",
 
-  "tooltip.neoecoprototype.charged_green_crystal_matrix": "将绿晶晶格放入压印器加工制成（上方放充能赛特斯水晶，下方放福禄伊克斯水晶粉）。潜行右键引雷将其击碎。",
+  "tooltip.neoecoprototype.charged_green_crystal_matrix": "Shift 右键击碎。",
   "tooltip.neoecoprototype.charged_green_crystal_matrix.chance": "引雷概率较低",
 
   "item.neoecoprototype.charged_green_crystal_matrix": "充能绿晶晶格",
@@ -655,6 +655,8 @@
 
   "tag.neoecoprototype.storage_matrices": "L1 存储矩阵",
 
+  "tag.neoecoprototype.budding_grette": "格里特母岩",
+
   "advancement.neoecoprototype.root.title": "Neo ECO Prototype",
 
   "advancement.neoecoprototype.root.description": "闪亮开局——获得一个绿晶晶格。品质优秀，造价低廉",
@@ -674,6 +676,18 @@
   "advancement.neoecoprototype.assembler_built.title": "再见了压印器",
 
   "advancement.neoecoprototype.assembler_built.description": "获得一个 L1 处理器装配室，以取代效率低下的压印器。",
+
+  "advancement.neoecoprototype.ec9_assembler.title": "速度高峰",
+
+  "advancement.neoecoprototype.ec9_assembler.description": "获得一个L1-EC9处理器装配室",
+
+  "advancement.neoecoprototype.energized_player.title": "盈能玩家",
+
+  "advancement.neoecoprototype.energized_player.description": "被充能绿晶晶格召唤的雷电首次击中",
+
+  "advancement.neoecoprototype.eco_delight.title": "ECO乐事",
+
+  "advancement.neoecoprototype.eco_delight.description": "味道有点奇怪，不过十分提神",
 
   "advancement.neoecoprototype.computation_host.title": "算力支持",
 

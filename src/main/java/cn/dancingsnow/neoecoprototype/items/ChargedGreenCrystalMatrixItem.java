@@ -41,6 +41,27 @@ public final class ChargedGreenCrystalMatrixItem extends Item {
         lines.add(Component.translatable("tooltip.neoecoprototype.charged_green_crystal_matrix.chance"));
     }
 
+    public static boolean awardEnergizedPlayerAdvancement(
+            net.minecraft.server.level.ServerLevel level, net.minecraft.server.level.ServerPlayer player) {
+        var holder = level.getServer().getAdvancements().get(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                        cn.dancingsnow.neoecoprototype.NeoECOPrototype.MOD_ID, "energized_player"));
+        if (holder == null || player.getAdvancements().getOrStartProgress(holder).isDone()) {
+            return false;
+        }
+        return player.getAdvancements().award(holder, "struck");
+    }
+
+    public static boolean grantNaturalOverloadDust(Player player) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("ae2lt")) {
+            return false;
+        }
+        Item dust = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("ae2lt", "overload_crystal_dust"))
+                .orElse(null);
+        return dust != null && player.addItem(new ItemStack(dust));
+    }
+
     /** The tenths slider, clamped by the config helper so a hand-edited file cannot exceed 0..10. */
     public static boolean injuredBranch(ServerLevel level) {
         return level.getRandom().nextInt(10) < NeoECOPrototypeServerConfig.dischargeInjuryChance();
@@ -58,7 +79,14 @@ public final class ChargedGreenCrystalMatrixItem extends Item {
             // behaviour identical to the bolt branch - only the visual differs.
             player.hurt(new DamageSources(serverLevel.registryAccess()).lightningBolt(), DISCHARGE_DAMAGE);
         } else {
-            summonBolt(serverLevel, player, serverLevel.getRandom().nextBoolean());
+            boolean natural = serverLevel.getRandom().nextBoolean();
+            summonBolt(serverLevel, player, natural);
+            if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                awardEnergizedPlayerAdvancement(serverLevel, serverPlayer);
+            }
+            if (natural) {
+                grantNaturalOverloadDust(player);
+            }
         }
 
         // The discharge consumes the charged lattice outright - nothing is returned to the hand.

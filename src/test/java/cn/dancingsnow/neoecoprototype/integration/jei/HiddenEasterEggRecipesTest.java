@@ -31,6 +31,13 @@ class HiddenEasterEggRecipesTest {
         verify(manager).hideRecipes(type, List.of(hidden));
         assertTrue(HiddenEasterEggRecipes.isHidden(ResourceLocation.parse(
             "jei:/neoecoprototype/compat/useless_stretcher/infinite_sand_cell")));
+        assertTrue(HiddenEasterEggRecipes.isHidden(HiddenEasterEggRecipes.GRETTE_MOTHER_ROCK_DUST));
+        assertTrue(HiddenEasterEggRecipes.isHidden(ResourceLocation.parse(
+            "jei:/neoecoprototype/inscriber/grette_mother_rock_dust")),
+            "EMI hands the viewer-side id, so the crush must hide through that form too");
+        assertFalse(HiddenEasterEggRecipes.isHidden(ResourceLocation.parse(
+            "neoecoprototype:inscriber/grette_crystal_dust")),
+            "the gem route stays visible; only the rock crush is hidden");
         assertFalse(HiddenEasterEggRecipes.isHidden(null));
         assertFalse(HiddenEasterEggRecipes.isHiddenRecipe(normal));
     }

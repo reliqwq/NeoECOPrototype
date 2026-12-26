@@ -631,7 +631,11 @@ public class ModRegistration {
     public static final DeferredRegister<net.minecraft.world.level.material.Fluid> FLUIDS =
             DeferredRegister.create(Registries.FLUID, NeoECOPrototype.MOD_ID);
 
-    /** What every comet carries at its middle, and the only thing a dissociation table takes as input. */
+    /**
+     * What every comet carries at its middle. The file name of the shipped dissociation table still
+     * says {@code meteorite_core}, but that table now takes eco's energized fluix crystal block -
+     * {@code dissociationTableLoadsAndNormalises} fails if this block grows a table of its own again.
+     */
     public static final Supplier<Block> METEORITE_CORE = BLOCKS.register("meteorite_core",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(4.0F, 12.0F)
                     .requiresCorrectToolForDrops()));
@@ -2171,9 +2175,10 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
 
                         output.accept(SIMPLIFY_STORAGE_CASING_ITEM.get());
                         output.accept(SIMPLIFY_GREEN_ALUMINUM_CASING_ITEM.get());
-                        // The cryotheum ore family stays out of the tab: it generates nowhere by default
-                        // and no recipe names one of its ids. The blocks stay registered so existing
-                        // worlds keep them.
+                        // The cryotheum ore family stays out of the tab: the ore features generate
+                        // nowhere by default (the dimension list ships empty) and no recipe names one of
+                        // its ids, so the only way in is the comet's own banded ore. The blocks stay
+                        // registered so existing worlds keep them.
                         output.accept(SIMPLIFY_STORAGE_INTERFACE_ITEM.get());
                         output.accept(SIMPLIFY_STORAGE_NETWORK_INTERFACE_ITEM.get());
                         output.accept(SIMPLIFY_STORAGE_VENT_ITEM.get());
@@ -2385,11 +2390,12 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
                         // output.accept(MUSIC_JUKEBOX_ITEM.get());
                         // output.accept(MUSIC_RECORDER_ITEM.get());
                         // output.accept(MUSIC_DATA_DISC_ITEM.get());
-                        // The dissociator family is registered but withheld: it has no survival recipe, its
-                        // input comes from the comet, and the comet generates nowhere by default. Keeping the
-                        // four items out of the tab is the whole hiding - registrations, models, the
-                        // dissociation table and the suite all stay, so a world that already has one still
-                        // loads and still runs.
+                        // The dissociator family is registered but withheld: it has no survival recipe, and
+                        // its input block only comes out of the comet - which does generate by default
+                        // since 1.5.10, so the withholding here is a tab decision, not a worldgen one.
+                        // Keeping the four items out of the tab is the whole hiding - registrations,
+                        // models, the dissociation table and the suite all stay, so a world that already
+                        // has one still loads and still runs.
                         // The Trinity family is registered but withheld for this release: its four recipes are
                         // out of the jar and it stays out of JEI. Keeping the four items out of the tab is the
                         // player-facing half - registrations, models, loot tables, the structure definition and

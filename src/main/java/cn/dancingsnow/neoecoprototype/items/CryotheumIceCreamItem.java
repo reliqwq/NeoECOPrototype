@@ -6,7 +6,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * The dessert, and the only thing it does beyond the FOOD component: it leaves frost on the eater.
+ * The dessert, and what it does beyond the FOOD component: it leaves frost on the eater and clears
+ * harmful mob effects once (poison, wither, darkness, etc.), leaving beneficial ones alone.
  *
  * <p>The cold is deliberately not a mob effect. {@code MobEffects} carries 39 entries on 1.21.1 and none of
  * them is a freezing (counted, not recalled), because powder snow's cold lives on the entity instead -
@@ -33,6 +34,12 @@ public final class CryotheumIceCreamItem extends Item {
         var remainder = super.finishUsingItem(stack, level, livingEntity);
         if (!level.isClientSide) {
             livingEntity.setTicksFrozen(Math.max(livingEntity.getTicksFrozen(), FREEZE_TICKS));
+            for (var instance : java.util.List.copyOf(livingEntity.getActiveEffects())) {
+                if (instance.getEffect().value().getCategory()
+                        == net.minecraft.world.effect.MobEffectCategory.HARMFUL) {
+                    livingEntity.removeEffect(instance.getEffect());
+                }
+            }
         }
         return remainder;
     }

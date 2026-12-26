@@ -208,7 +208,7 @@
 
   "item.neoecoprototype.simplify_green_crystal_matrix": "Green Crystal Matrix",
 
-  "tooltip.neoecoprototype.charged_green_crystal_matrix": "Process a Green Crystal Matrix in an Inscriber (Charged Certus Quartz Crystal on top, Fluix Dust on the bottom). Sneak-right-click to shatter it with lightning.",
+  "tooltip.neoecoprototype.charged_green_crystal_matrix": "Shift-right-click to shatter.",
   "tooltip.neoecoprototype.charged_green_crystal_matrix.chance": "Low chance of summoning lightning",
 
   "item.neoecoprototype.charged_green_crystal_matrix": "Charged Green Crystal Lattice",
@@ -655,6 +655,8 @@
 
   "tag.neoecoprototype.storage_matrices": "L1 Storage Matrix",
 
+  "tag.neoecoprototype.budding_grette": "Budding Grette Rock",
+
   "advancement.neoecoprototype.root.title": "Neo ECO Prototype",
 
   "advancement.neoecoprototype.root.description": "A shiny start - obtain a Green Crystal Matrix. Good quality, cheap.",
@@ -674,6 +676,18 @@
   "advancement.neoecoprototype.assembler_built.title": "Goodbye, inscriber",
 
   "advancement.neoecoprototype.assembler_built.description": "Obtain an L1 processor assembler, in place of the slow inscriber.",
+
+  "advancement.neoecoprototype.ec9_assembler.title": "Speed Peak",
+
+  "advancement.neoecoprototype.ec9_assembler.description": "Obtain an L1-EC9 Processor Assembler",
+
+  "advancement.neoecoprototype.energized_player.title": "Energized Player",
+
+  "advancement.neoecoprototype.energized_player.description": "First struck by lightning summoned by a Charged Green Crystal Lattice",
+
+  "advancement.neoecoprototype.eco_delight.title": "ECO's Delight",
+
+  "advancement.neoecoprototype.eco_delight.description": "A strange taste, but it really perks you up",
 
   "advancement.neoecoprototype.computation_host.title": "Compute support",
 

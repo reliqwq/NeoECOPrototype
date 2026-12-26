@@ -98,7 +98,7 @@ Use one ME channel and pass up to **8 channels**; all six faces accept AE or FE 
 
 ## Energy Cells
 
-**L1 Energy Cell -> LT1 Density Energy Cell** (crafting chain): first craft the upstream intermediate <ItemLink id="neoecoprototype:l1_energy_cell" /> from storage casing, quartz glass and certus quartz, then combine it into the multiblock's <ItemLink id="neoecoprototype:simplify_energy_cell" />:
+**L1 Energy Cell -> LT1 Density Energy Cell** (crafting chain): first craft the upstream intermediate <ItemLink id="neoecoprototype:l1_energy_cell" /> from storage casing, glass and certus quartz, then combine it into the multiblock's <ItemLink id="neoecoprototype:simplify_energy_cell" />:
 
 <RecipeFor id="neoecoprototype:l1_energy_cell" />
 <RecipeFor id="neoecoprototype:simplify_energy_cell" />

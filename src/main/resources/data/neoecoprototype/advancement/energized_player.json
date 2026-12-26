@@ -1,0 +1,23 @@
+{
+  "parent": "neoecoprototype:ec9_assembler",
+  "display": {
+    "icon": {
+      "id": "neoecoprototype:charged_green_crystal_matrix"
+    },
+    "title": {
+      "translate": "advancement.neoecoprototype.energized_player.title"
+    },
+    "description": {
+      "translate": "advancement.neoecoprototype.energized_player.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "struck": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

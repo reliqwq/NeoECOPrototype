@@ -79,7 +79,7 @@ final class L1EnergyCellModelContractTest {
         assertEquals("ABA", own.getAsJsonArray("pattern").get(2).getAsString());
         assertEquals("ae2:certus_quartz_crystal",
                 own.getAsJsonObject("key").getAsJsonObject("A").get("item").getAsString());
-        assertEquals("ae2:quartz_glass",
+        assertEquals("minecraft:glass",
                 own.getAsJsonObject("key").getAsJsonObject("B").get("item").getAsString());
         assertEquals("neoecoprototype:simplify_storage_casing",
                 own.getAsJsonObject("key").getAsJsonObject("C").get("item").getAsString());
@@ -94,7 +94,7 @@ final class L1EnergyCellModelContractTest {
                 upgrade.getAsJsonObject("key").getAsJsonObject("D").get("item").getAsString());
         assertEquals("neoecoprototype:l1_energy_cell",
                 upgrade.getAsJsonObject("key").getAsJsonObject("E").get("item").getAsString());
-        assertEquals("ae2:quartz_glass",
+        assertEquals("minecraft:glass",
                 upgrade.getAsJsonObject("key").getAsJsonObject("B").get("item").getAsString());
         assertEquals("minecraft:redstone_block",
                 upgrade.getAsJsonObject("key").getAsJsonObject("R").get("item").getAsString());

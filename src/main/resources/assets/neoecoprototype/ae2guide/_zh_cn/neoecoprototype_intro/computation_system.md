@@ -90,9 +90,7 @@ ECOP 并行合成单元自身的合成配方：
 
 <RecipeFor id="neoecoprototype:simplify_crafting_unit" />
 
-它还是 <ItemLink id="neoecoprototype:simplify_computation_parallel_core" />（CT1 并行核心）的合成材料，CT1 并行核心的配方如下：
-
-<RecipeFor id="neoecoprototype:simplify_computation_parallel_core" />
+它还是 <ItemLink id="neoecoprototype:simplify_computation_parallel_core" />（CT1 并行核心）的合成材料。
 
 4M ECOP 合成存储器的配方：
 

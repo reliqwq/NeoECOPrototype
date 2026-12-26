@@ -11,6 +11,7 @@ item_ids:
   - neoecoprototype:processor_assembly_workstation_card
   - neoecoprototype:charged_green_crystal_matrix
   - neoecoprototype:simplify_green_crystal_matrix
+  - neoecoae:energized_crystal
 ---
 
 # L1 处理器装配室

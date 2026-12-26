@@ -2,12 +2,15 @@
   "neoforge:conditions": [
     { "type": "neoforge:mod_loaded", "modid": "megacells" }
   ],
-  "type": "minecraft:crafting_shaped",
+  "type": "minecraft:crafting_shapeless",
   "category": "misc",
-  "key": {
-    "A": { "item": "megacells:cell_component_1m" },
-    "B": { "item": "neoecoprototype:simplify_small_bulk_storage_matrix_housing" }
-  },
-  "pattern": [" A ", "BAB", "   "],
-  "result": { "count": 1, "id": "neoecoprototype:simplify_small_bulk_storage_cell" }
+  "ingredients": [
+    { "item": "megacells:cell_component_1m" },
+    { "item": "megacells:cell_component_1m" },
+    { "item": "neoecoprototype:simplify_small_bulk_storage_matrix_housing" }
+  ],
+  "result": {
+    "count": 1,
+    "id": "neoecoprototype:simplify_small_bulk_storage_cell"
+  }
 }
