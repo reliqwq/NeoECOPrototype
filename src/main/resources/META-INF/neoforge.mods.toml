@@ -74,14 +74,16 @@ side = "BOTH"
 # ECOInfiniteStorageMember.isMember(ItemStack); we follow the moved descriptors and read the legacy
 # marker through Minecraft's data-component API. 21.3.1 is where ECOMultiblockReplacement first ships,
 # and MigrationManager names that class directly in a field type, so a 21.3.0 player would take
-# NoClassDefFoundError opening a migration. 21.3.2 is the current compile baseline and runtime floor:
-# the three-axis audit against it reports the same missing-member false positives and the same 0
-# missing constructors as 21.3.1, so the floor moves with the compile baseline. A version range is not
-# a safety net; the three-axis ABI audit and a rebuild catch the next surprise.
+# NoClassDefFoundError opening a migration. 21.3.3 is the current compile baseline and runtime floor:
+# the three-axis audit against it lists the same missing members as 21.3.2 (0 new, 0 gone) and the
+# same 0 missing constructors, and every eco type our bytecode names is present, so the floor moves
+# with the compile baseline. 21.3.3 also interpolates LargeWorkstationOverclock.forCoolingTier, so a
+# coolant tier outside 2/6/9 now yields a profile instead of null. A version range is not a safety
+# net; the three-axis ABI audit and a rebuild catch the next surprise.
 [[dependencies.neoecoprototype]]
 modId = "neoecoae"
 mandatory = true
-versionRange = "[21.3.2,)"
+versionRange = "[21.3.3,)"
 # AFTER for the same reason as AE2 above: several of our items extend eco's cell items, so binding our
 # registry entry loads eco's class and runs its statics, which read eco's and AE2's registries.
 ordering = "AFTER"

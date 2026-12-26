@@ -36,16 +36,17 @@ Neo ECO AE Extension（下称 eco）的 **L1 超前期扩展**：给 eco 的 L4 
 | Minecraft | 1.21.1 | `[1.21.1,1.22)` | `neoforge.mods.toml` |
 | NeoForge | 21.1.251 | `[21.1.0,)` | `build.gradle`、`neoforge.mods.toml` |
 | AE2 | 19.2.17 | `[19.2.17,)` | `build.gradle`、`neoforge.mods.toml` |
-| Neo ECO AE Extension | **21.3.2** | `[21.3.2,)` | `build.gradle`、`neoforge.mods.toml` |
+| Neo ECO AE Extension | **21.3.3** | `[21.3.3,)` | `build.gradle`、`neoforge.mods.toml` |
 | LDLib2 | 2.2.40，硬依赖 | `[2.2.40,)` | `build.gradle`、`neoforge.mods.toml` |
 | 数据能源 | 3.4.0，`compileOnly`；dev 不装 | 可选 | `build.gradle` |
 | ae2lt / thunderbolt | 2.2.0-alpha / 2.1.0-alpha，ae2lt `compileOnly` + `runtimeOnly`、thunderbolt `runtimeOnly`；Java 引用只在 `integration/lightning/LightningKeys` | 可选 | `build.gradle` |
 
-- eco 基线文件：`neoecobeta/neoecoae-21.3.2.jar`；SHA-256 `8229c22729a36016f7b365cd1f76e702cc093d3a819106b1af749df123c167b9`。上一个基线 21.3.1 的 SHA-256 是 `0d27a95d1ee584a15b8c14b3916af144fa1f703a9f90843cc6b30f8e8b170bdf`。上游 jar 目录 `neoecobeta/`、`libs/` 都被 gitignore，新克隆须按 `build.gradle` 的文件名补齐。
+- eco 基线文件：`neoecobeta/neoecoae-21.3.3.jar`；SHA-256 `37c6dc944a33a5f16da7cf478702f54d5f5642938c8d3036c6a6cda3748b5209`。上一个基线 21.3.2 的 SHA-256 是 `8229c22729a36016f7b365cd1f76e702cc093d3a819106b1af749df123c167b9`，再上一档 21.3.1 是 `0d27a95d1ee584a15b8c14b3916af144fa1f703a9f90843cc6b30f8e8b170bdf`。上游 jar 目录 `neoecobeta/`、`libs/` 都被 gitignore，新克隆须按 `build.gradle` 的文件名补齐。
 - 模组版本号是 `build.gradle` 里的字面量，没有 `gradle.properties`。CI 只跑 `git diff --check` 与 grep，不编译；“CI 绿”不证明能构建或能启动。
 
-**当前地板为什么是 21.3.2**（逐档推演见 [eco-floor-history.md](_internal/history/eco-floor-history.md)）：
+**当前地板为什么是 21.3.3**（逐档推演见 [eco-floor-history.md](_internal/history/eco-floor-history.md)）：
 
+- **21.3.3**：小改一档（77 个 class 内容变化、5 增 2 删，删掉的两枚都是匿名内部类），没有新的包路径迁移，AE2 / LDLib2 / ae2lt 的地板也没动（仍是 `[19.2.17,)` / `[2.2.40,)` / `[2.1.5,)`）。三把尺：我们源码点名的 141 个 eco 类型在 21.3.3 全在（未解析的 16 项是包名与字面量碎片，不是缺类）；`tools/audit_eco_abi.py` 的缺失表与 21.3.2 **逐行相同**（210 条，0 新增 0 消失，全是已知的父类成员 / 接口默认方法 / 构造子 javap 假阳性）；`tools/audit_eco_ctors.py` 71 个描述符 0 缺。行为上唯一和我们有关的变化：`LargeWorkstationOverclock.forCoolingTier` 的 `default` 不再返回 null，而是 `interpolate` 出任意 tier 的并行数（并加了 `tier <= 0 -> null` 守卫），所以 21.3.1 时代「冷却档位只有 2/6/9 有效」的限制在这版消失——我们把某档位从 8 挪到 9 的绕法已非必要，留作可调。2026-12-26 落地：`compileJava` + `compileTestJava` 通过、JUnit **299/299**、GameTest **405/405**（服务端日志确认加载 21.3.3）；客户端 GUI 与渲染路径待眼验。
 - **21.3.2**：合成执行/调度与存储列出大改（214 个 class 内容变化，`ECOBatchDispatchPlanning` / `ECOCraftingDispatchStrategy` 等被删，`ECOLinearBatchDispatch` 等新增）。我们引用的 166 个 eco 类型在 21.3.2 全在、0 缺；成员级缺失列表与 21.3.1 完全相同（只那几条 javap 假阳性），构造子 71 个描述符两边都 0 缺。没有强制理由，但编译基线 = 运行地板，跟到上游最新并据此重编验证。同时 eco 把 ae2lt 地板抬到 `[2.1.5,)`，dev 的 ae2lt/thunderbolt 一并升到 2.2.0-alpha / 2.1.0-alpha（见 §2 可选依赖要点）。2026-12-23 落地：重编通过、JUnit 全绿、GameTest **387/387**。
 - **21.3.1**：新增 `api/multiblock/ECOMultiblockReplacement` 及六只 BE 上的 `isMultiblockReplacementInProgress()` 守卫。升格迁移用它的逐格替换会话替掉三只外观冻结 Mixin；`MigrationManager.SESSIONS` 字段类型点名 `ECOMultiblockReplacement.Session`，21.3.0 用户第一次用升格卡就 NoClassDefFoundError。2026-12-08 落地：编译通过、构造子 71 个描述符 0 缺、GameTest 381/381。
 - **21.3.0**：`crafting.*` / `storage.*` 迁到 `grid.crafting.*` / `grid.storage.*`；删除 `ECOInfiniteStorageMember.isMember(ItemStack)`。驱动器灯色改读 MC 公开数据组件 `neoecoae_infinite_member`，保留匿名旧元件的紫色灯语义。

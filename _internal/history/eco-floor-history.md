@@ -60,3 +60,11 @@
 ## 附录：测试与检查点
 *   **Data Energistics (DE) 的编译/运行分离**：发布地板是 AE2 `19.2.17`，但 DE 3.4.0 要求 `19.2.18`。所以我们编译用 `19.2.17`，运行用 `19.2.18`。
 *   **同版本号 ≠ 同一颗 jar**：21.2.19 有两个版本（beta2 和 cbd282778）。`cbd282778` 修复了 `StorageHostUI$CellExtractor` 缺失导致的 1.4.11 崩溃。永远只认 `name + CRC + length` 或 SHA-256。
+
+## 21.3.2 -> 21.3.3（2026-12-26）
+
+jar：`neoecobeta/neoecoae-21.3.3.jar`，SHA-256 `37c6dc944a33a5f16da7cf478702f54d5f5642938c8d3036c6a6cda3748b5209`，2003 个 class（21.3.2 是 2000）。逐条目 `name + CRC + length` 对照：**77 个内容变化、5 增、2 删**，删掉的两枚是 `SmartCoolingModuleUI$1` 与 `ECOOverloadCpuAccountingBridge$2`（匿名内部类，编号重排），没有类型被移除，也没有包路径迁移。它自己的 `neoforge.mods.toml` 里 AE2 / LDLib2 / ae2lt 地板与 21.3.2 完全一致，所以 §2 的可选依赖要点不用动。
+
+三把尺：类级——源码点名的 141 个 eco 类型全在；成员级——`audit_eco_abi.py` 的 210 条缺失与 21.3.2 逐行相同（父类成员、接口默认方法、构造子三类 javap 假阳性）；构造子级——`audit_eco_ctors.py` 71 个描述符 0 缺。重编（main + test）通过，JUnit 299/299、GameTest 405/405，服务端 mod 列表确认 `Neo ECO AE Extension 21.3.3`。
+
+唯一影响我们设计判断的行为变化在冷却：`LargeWorkstationOverclock.forCoolingTier` 的 `default` 分支从 `aconst_null` 改成 `new LargeWorkstationOverclock(tier, (int) interpolate(tier, 256.0, TIER_2.maxParallelism, TIER_6.max, TIER_9.max), 1)`，并在入口加了 `tier <= 0 -> null`。也就是说 2/6/9 仍是硬编码锚点，其余 tier 现在会插值出一个并行数而不是退回 NORMAL。2026-12-09 我们把某个档位从 8 挪到 9 来绕开「只认 2/6/9」的限制（见 `NeoECOPrototypeGameTests` 里那条注释），这层绕法在 21.3.3 之后不再必要——是否回退属于设计选择，不是兼容性要求。
