@@ -1,6 +1,27 @@
 {
-  "type":"minecraft:crafting_shaped","category":"misc",
-  "key":{"A":{"item":"neoecoprototype:simplify_crafting_casing"},"B":{"item":"ae2:calculation_processor"},"C":{"item":"minecraft:piston"}},
-  "pattern":["AAA","BCB","AAA"],
-  "result":{"count":2,"id":"neoecoprototype:simplify_crafting_worker"}
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": {
+      "item": "ae2:16k_crafting_storage"
+    },
+    "B": {
+      "item": "neoecoprototype:simplify_powered_me_interface"
+    },
+    "C": {
+      "item": "neoecoprototype:simplify_crafting_casing"
+    },
+    "D": {
+      "item": "ae2:fluix_block"
+    }
+  },
+  "pattern": [
+    "ABA",
+    "DCD",
+    "ACA"
+  ],
+  "result": {
+    "count": 2,
+    "id": "neoecoprototype:simplify_crafting_worker"
+  }
 }

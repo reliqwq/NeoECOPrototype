@@ -50,11 +50,10 @@ final class NetworkInterfaceRecipeContractTest {
                 JsonObject json = JsonParser.parseString(
                         Files.readString(LANG_DIR.resolve(lang + ".json"))).getAsJsonObject();
                 assertNotNull(json.get(key), lang + " missing " + key);
-                String value = json.get(key).getAsString();
-                assertTrue(value.contains(json.get("block.neoecoprototype.simplify_"
-                        + sys + "_network_interface").getAsString()), key + " omits target name: " + value);
-                assertTrue(value.contains(json.get("block.neoecoprototype.simplify_powered_me_interface")
-                        .getAsString()), key + " omits powered interface: " + value);
+                assertEquals("zh_cn".equals(lang)
+                        ? "子系统通讯接口"
+                        : "Subsystem Communication Interface",
+                        json.get(key).getAsString(), key);
             }
         }
     }

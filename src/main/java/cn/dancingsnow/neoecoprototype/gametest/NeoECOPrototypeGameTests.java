@@ -1679,13 +1679,13 @@ public final class NeoECOPrototypeGameTests {
     }
 
     /**
-     * The L1 computation host used to ask for two CT1 parallel cores at the sides of its pattern. The
-     * user moved those two slots to our L1 crafting unit, so the host now ties the crafting chain into
-     * the computation one. Guard the whole ingredient list: the old core must be gone, not merely joined
-     * by a second recipe, or the EMI page would still show a much more expensive route.
+     * Those two side slots on the L1 computation host went parallel cores -> crafting units -> parallel
+     * cores at the user's direction (the ECOP unit recipe no longer eats CT1 cores). Guard the whole
+     * ingredient list: crafting units must be gone, not merely joined by a second recipe, or the EMI page
+     * would still show a stale route.
      */
     @GameTest(template = "empty", batch = "computation_core_recipe", timeoutTicks = 100)
-    public static void computationHostRecipeUsesCraftingUnitsInsteadOfParallelCores(GameTestHelper helper) {
+    public static void computationHostRecipeUsesParallelCoresInsteadOfCraftingUnits(GameTestHelper helper) {
         var recipeId = NeoECOPrototype.id("simplify_computation_system");
         var recipe = helper.getLevel().getRecipeManager().byKey(recipeId);
         if (recipe.isEmpty()) {
@@ -1703,20 +1703,20 @@ public final class NeoECOPrototypeGameTests {
             return;
         }
         var units = 0;
-        var oldCores = 0;
+        var cores = 0;
         for (var ingredient : value.getIngredients()) {
             for (var stack : ingredient.getItems()) {
                 if (stack.is(ModRegistration.CRAFTING_UNIT_ITEM.get())) {
                     units++;
                 }
                 if (stack.is(ModRegistration.SIMPLIFY_COMPUTATION_PARALLEL_CORE_ITEM.get())) {
-                    oldCores++;
+                    cores++;
                 }
             }
         }
-        if (units != 2 || oldCores != 0) {
-            helper.fail("the host recipe must take two crafting units and no CT1 parallel cores, got "
-                    + units + " units / " + oldCores + " old cores");
+        if (cores != 2 || units != 0) {
+            helper.fail("the host recipe must take two CT1 parallel cores and no crafting units, got "
+                    + cores + " cores / " + units + " crafting units");
             return;
         }
         helper.succeed();
@@ -1822,8 +1822,40 @@ public final class NeoECOPrototypeGameTests {
         }
 
         var chargeId = NeoECOPrototype.id("charger/charged_green_crystal_matrix");
-        if (recipes.byKey(chargeId).isEmpty()) {
-            helper.fail("no AE2 charger recipe can charge the green crystal lattice: " + chargeId);
+        if (recipes.byKey(chargeId).isPresent()) {
+            helper.fail("the old AE2 charger recipe for the green crystal lattice must be removed: " + chargeId);
+            return;
+        }
+        var latticeCraftId = NeoECOPrototype.id("charged_green_crystal_matrix");
+        var latticeCraft = recipes.byKey(latticeCraftId);
+        if (latticeCraft.isEmpty()
+                || !(latticeCraft.get().value()
+                        instanceof appeng.recipes.handlers.InscriberRecipe latticeRecipe)) {
+            helper.fail("charged green crystal matrix is not an inscriber recipe: " + latticeCraftId);
+            return;
+        }
+        var middleIds = new java.util.HashSet<ResourceLocation>();
+        for (var stack : latticeRecipe.getMiddleInput().getItems()) {
+            middleIds.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()));
+        }
+        var topIds = new java.util.HashSet<ResourceLocation>();
+        for (var stack : latticeRecipe.getTopOptional().getItems()) {
+            topIds.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()));
+        }
+        var bottomIds = new java.util.HashSet<ResourceLocation>();
+        for (var stack : latticeRecipe.getBottomOptional().getItems()) {
+            bottomIds.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()));
+        }
+        if (!middleIds.equals(java.util.Set.of(NeoECOPrototype.id("simplify_green_crystal_matrix")))
+                || !topIds.equals(java.util.Set.of(ResourceLocation.parse("ae2:charged_certus_quartz_crystal")))
+                || !bottomIds.equals(java.util.Set.of(ResourceLocation.parse("ae2:fluix_dust")))
+                || latticeRecipe.getProcessType() != appeng.recipes.handlers.InscriberProcessType.INSCRIBE) {
+            helper.fail("charged lattice inscriber recipe wrong slots: middle=" + middleIds + " top=" + topIds + " bottom=" + bottomIds);
+            return;
+        }
+        if (latticeRecipe.getResultItem(helper.getLevel().registryAccess()).getItem()
+                != ModRegistration.CHARGED_GREEN_CRYSTAL_MATRIX.get()) {
+            helper.fail("charged lattice inscriber recipe does not output the charged lattice");
             return;
         }
 
@@ -3580,7 +3612,7 @@ public final class NeoECOPrototypeGameTests {
      * The batch ceiling is a config value, and the control is the same push twice with only the config
      * changed: a pattern above the cap must be refused with nothing consumed and nothing started, and the
      * identical pattern must be accepted once the cap covers it. The rig is the EC9 - the config is that
-     * machine's policy; the L1 assembler is pinned at one run per push and reads no config at all.
+     * machine's policy; the L1 assembler has its own fixed four-run cap and reads no config at all.
      */
     @GameTest(template = "empty", batch = "processor_assembler_batch_cap", timeoutTicks = 100,
             templateNamespace = NeoECOPrototype.MOD_ID)
@@ -3821,8 +3853,8 @@ public final class NeoECOPrototypeGameTests {
      * The machine's intake contract, on a real placed EC9: a push that IS one job is consumed whole and
      * installed; a push carrying anything beyond the job's demand is refused without taking a single item,
      * because a returned true owns everything handed over and the extra would vanish. The same 4-run push
-     * on the L1 machine is refused whole as well - it is deliberately single-run - which is the family
-     * split asserted side by side. The job's output math rides the record: an item run count caps at one
+     * on the L1 machine is accepted as its full base parallel batch, while a 5-run push on L1 is refused
+     * whole - which is the family split asserted side by side. The job's output math rides the record: an item run count caps at one
      * ejected stack (the rest goes to the network through the surplus path), and a fluid run count scales
      * by the recipe's own millibuckets.
      */
@@ -3841,7 +3873,7 @@ public final class NeoECOPrototypeGameTests {
                 new ItemStack(Items.SNOWBALL, 16));
         var block = new GenericStack(AEItemKey.of(Items.SNOW_BLOCK), 1);
         // Four runs of the shipped recipe: 16 outputs/run, hence 64 snowballs and 16 of each ingredient
-        // across the four repeated slots. EC9 accepts the whole batch; L1 below must refuse this same push.
+        // across the four repeated slots. EC9 accepts the whole batch; L1 accepts this exact 4-run batch below.
         var pattern = new HandmadePattern(AEItemKey.of(Items.SNOWBALL),
                 List.of(new HandmadeInput(1, new GenericStack(AEItemKey.of(Items.SNOW_BLOCK), 4)),
                         new HandmadeInput(1, new GenericStack(AEItemKey.of(Items.SNOW_BLOCK), 4)),
@@ -3893,8 +3925,8 @@ public final class NeoECOPrototypeGameTests {
             return;
         }
 
-        // The family split, machine-side: the identical 4-run push on the L1 assembler is refused whole
-        // (it is deliberately single-run; batching belongs to the EC9), and refusal consumes nothing.
+        // The family split, machine-side: L1's base parallelism is 4, so the identical 4-run push is
+        // accepted whole and consumes all 16 snow blocks on the first L1 machine.
         var l1Pos = new BlockPos(4, 1, 0);
         helper.setBlock(l1Pos, ModRegistration.SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK.get());
         if (!(helper.getBlockEntity(l1Pos) instanceof cn.dancingsnow.neoecoprototype
@@ -3904,16 +3936,48 @@ public final class NeoECOPrototypeGameTests {
         }
         var l1Push = new KeyCounter[] {new KeyCounter(), new KeyCounter(), new KeyCounter(), new KeyCounter()};
         for (KeyCounter counter : l1Push) counter.add(AEItemKey.of(Items.SNOW_BLOCK), 4L);
-        if (l1.pushPattern(pattern, l1Push, net.minecraft.core.Direction.UP)) {
-            helper.fail("the L1 assembler accepted a 4-run push - batching belongs to the EC9");
+        if (!l1.pushPattern(pattern, l1Push, net.minecraft.core.Direction.UP)
+                || l1.getCurrentPattern() != pattern) {
+            helper.fail("the L1 assembler refused its 4-run base parallel push");
             return;
         }
         long l1Left = 0;
         for (KeyCounter counter : l1Push) {
             for (var entry : counter) l1Left += entry.getLongValue();
         }
-        if (l1Left != 16L) {
-            helper.fail("the L1 single-run refusal consumed material: " + l1Left + " of 16 left");
+        if (l1Left != 0L) {
+            helper.fail("the L1 4-run push left " + l1Left + " snow blocks unconsumed");
+            return;
+        }
+
+        // One run past L1's ceiling: a 5-run push must be refused whole on a fresh L1 machine, consuming
+        // nothing and installing nothing; the same machine then still accepts a one-run push.
+        var l1SecondPos = new BlockPos(6, 1, 0);
+        helper.setBlock(l1SecondPos, ModRegistration.SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK.get());
+        if (!(helper.getBlockEntity(l1SecondPos) instanceof cn.dancingsnow.neoecoprototype
+                .blockentity.crafting.SimplifyStonecuttingAssemblerBlockEntity l1Refusal)) {
+            helper.fail("the second L1 assembler did not come into existence");
+            return;
+        }
+        var fiveRunPattern = new HandmadePattern(AEItemKey.of(Items.SNOWBALL),
+                List.of(new HandmadeInput(1, new GenericStack(AEItemKey.of(Items.SNOW_BLOCK), 5)),
+                        new HandmadeInput(1, new GenericStack(AEItemKey.of(Items.SNOW_BLOCK), 5)),
+                        new HandmadeInput(1, new GenericStack(AEItemKey.of(Items.SNOW_BLOCK), 5)),
+                        new HandmadeInput(1, new GenericStack(AEItemKey.of(Items.SNOW_BLOCK), 5))),
+                List.of(new GenericStack(AEItemKey.of(Items.SNOWBALL), 80)));
+        var fivePush = new KeyCounter[] {new KeyCounter(), new KeyCounter(), new KeyCounter(), new KeyCounter()};
+        for (KeyCounter counter : fivePush) counter.add(AEItemKey.of(Items.SNOW_BLOCK), 5L);
+        if (l1Refusal.pushPattern(fiveRunPattern, fivePush, net.minecraft.core.Direction.UP)) {
+            helper.fail("the L1 assembler accepted a 5-run push above its 4-run cap");
+            return;
+        }
+        long fiveLeft = 0;
+        for (KeyCounter counter : fivePush) {
+            for (var entry : counter) fiveLeft += entry.getLongValue();
+        }
+        if (fiveLeft != 20L || l1Refusal.getCurrentPattern() != null) {
+            helper.fail("the L1 5-run refusal left " + fiveLeft + " of 20 blocks and pattern "
+                    + l1Refusal.getCurrentPattern());
             return;
         }
         var oneRunPattern = new HandmadePattern(AEItemKey.of(Items.SNOWBALL),
@@ -3922,9 +3986,9 @@ public final class NeoECOPrototypeGameTests {
                 List.of(new GenericStack(AEItemKey.of(Items.SNOWBALL), 16)));
         var oneRunInputs = new KeyCounter[] {new KeyCounter(), new KeyCounter(), new KeyCounter(), new KeyCounter()};
         for (KeyCounter counter : oneRunInputs) counter.add(AEItemKey.of(Items.SNOW_BLOCK), 1L);
-        if (!l1.pushPattern(oneRunPattern, oneRunInputs, net.minecraft.core.Direction.UP)
-                || l1.getCurrentPattern() != oneRunPattern) {
-            helper.fail("the L1 assembler refused a declared one-run pattern while applying its single-run policy");
+        if (!l1Refusal.pushPattern(oneRunPattern, oneRunInputs, net.minecraft.core.Direction.UP)
+                || l1Refusal.getCurrentPattern() != oneRunPattern) {
+            helper.fail("the L1 assembler refused a one-run pattern after refusing a 5-run push");
             return;
         }
 
@@ -17228,8 +17292,9 @@ public final class NeoECOPrototypeGameTests {
         }
         var expectedInputs = new java.util.TreeMap<String, Integer>();
         expectedInputs.put("neoecoae:integrated_working_station_module_empty", 1);
-        expectedInputs.put("neoecoprototype:ec9_processor_assembler", 8);
+        expectedInputs.put("neoecoprototype:ec9_processor_assembler", 2);
         expectedInputs.put("neoecoprototype:energized_computation_core", 1);
+        expectedInputs.put("neoecoprototype:energized_computation_threading_core", 1);
         expectedInputs.put("neoecoprototype:simplify_green_crystal_matrix", 32);
         var seenInputs = new java.util.TreeMap<String, Integer>();
         for (var sized : cardRecipe.display().inputItems()) {
@@ -19553,6 +19618,68 @@ public final class NeoECOPrototypeGameTests {
                     }
                     NeoECOPrototypeServerConfig.MIGRATION_DRIVE_REFUND_BLOCKS.set(false);
                     helper.succeed();
+                });
+    }
+
+    @GameTest(template = "l1_room", batch = "migration_energized_core_refund", timeoutTicks = 600,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void migrationReturnsEnergizedComputationCoreWhenBlockRefundIsOff(GameTestHelper helper) {
+        buildRoomToMaxLength(helper, CARD_HOST,
+                ModRegistration.SIMPLIFY_COMPUTATION_SYSTEM_BLOCK.get(),
+                ModRegistration.SIMPLIFY_COMPUTATION_INTERFACE_BLOCK.get(),
+                host -> {
+                    var level = helper.getLevel();
+                    var anchor = helper.absolutePos(CARD_HOST);
+                    BlockPos coreCell = SimplifyComputationClusterCalculator.energizedCoreCell(
+                            anchor, level.getBlockState(anchor));
+                    if (!level.getBlockState(coreCell)
+                            .is(ModRegistration.SIMPLIFY_COMPUTATION_CASING_BLOCK.get())) {
+                        helper.fail("the allotted energized-core cell is not a casing before the swap: "
+                                + level.getBlockState(coreCell));
+                        return;
+                    }
+                    level.setBlock(coreCell,
+                            ModRegistration.ENERGIZED_COMPUTATION_CORE_BLOCK.get().defaultBlockState(),
+                            Block.UPDATE_ALL);
+                    var player = cardPlayer(helper);
+                    player.setShiftKeyDown(true);
+                    player.getInventory().clearContent();
+                    NeoECOPrototypeServerConfig.MIGRATION_DRIVE_REFUND_BLOCKS.set(false);
+                    try {
+                        var disk = ModRegistration.MIGRATION_DRIVE_1_4.get();
+                        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(disk));
+                        useCard(helper, player, disk);
+                        for (int tick = 0; tick < 100
+                                && cn.dancingsnow.neoecoprototype.items.MigrationManager.isMigrating(level, anchor);
+                                tick++) {
+                            if (!migrationTick(helper, anchor, player, null)) {
+                                return;
+                            }
+                        }
+                        if (cn.dancingsnow.neoecoprototype.items.MigrationManager.isMigrating(level, anchor)) {
+                            helper.fail("the computation migration did not finish in 100 ticks");
+                            return;
+                        }
+                        var bag = onlyBag(player);
+                        if (bag.isEmpty()) {
+                            helper.fail("the energized core was not returned in a backup drive (no bag in inventory)");
+                            return;
+                        }
+                        int cores = 0;
+                        for (var stack : cn.dancingsnow.neoecoprototype.items.BackupDriveItem.contentsOf(
+                                bag, level.registryAccess())) {
+                            if (stack.is(ModRegistration.ENERGIZED_COMPUTATION_CORE_ITEM.get())) {
+                                cores += stack.getCount();
+                            }
+                        }
+                        if (cores != 1) {
+                            helper.fail("expected 1 energized computation core back from the upgrade, got " + cores);
+                            return;
+                        }
+                        helper.succeed();
+                    } finally {
+                        NeoECOPrototypeServerConfig.MIGRATION_DRIVE_REFUND_BLOCKS.set(false);
+                    }
                 });
     }
 

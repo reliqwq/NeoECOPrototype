@@ -77,6 +77,8 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
     private static final double[] SPEED_TAX = {1.0, 1.3, 1.7, 2.0, 2.5, 5.0, 10.0};
     /** L1's cycle is 200% longer than the EC9's, so its progress bar advances a third as fast per tick. */
     private static final double L1_PROGRESS_FACTOR = 1.0D / 3.0D;
+    /** Base L1 parallelism: at most four runs per cycle, independent of the EC9's server config cap. */
+    public static final int L1_MAX_RUNS_PER_CYCLE = 4;
 
     private final AppEngInternalInventory outputInventory = new AppEngInternalInventory(this, 1);
     private final AppEngInternalInventory previewInventory = new AppEngInternalInventory(this, 9);
@@ -100,8 +102,8 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
 
     /**
      * Which half of the split recipe family this machine answers. Both read declared and inscriber-derived
-     * recipes; {@code L1} stays the basic machine - one run per push (a batched pattern is refused whole) and
-     * a cycle three times as long. {@code EC9} is the advanced machine: the EC9-only folder too, batched up
+     * recipes; {@code L1} stays the basic machine - up to {@value #L1_MAX_RUNS_PER_CYCLE} runs per push (a
+     * larger pattern is refused whole) and a cycle three times as long. {@code EC9} is the advanced machine: the EC9-only folder too, batched up
      * to the server config's per-cycle cap, at AE2's original speed.
      */
     public enum Family {
@@ -272,19 +274,23 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
     }
 
     /**
-     * Whether a matched push can run now. The run ceiling splits by family: the L1 machine is deliberately
-     * single-run (batching belongs to the EC9), and the EC9 reads the server config's per-cycle cap. A refused
-     * push is silent: eco's fastpath keeps offering the same batch at a smaller size on the next tick, so
-     * logging here only produced a stream of WARNs for jobs that were completing normally.
+     * Whether a matched push can run now. The run ceiling splits by family: L1 caps at
+     * {@link #L1_MAX_RUNS_PER_CYCLE} runs and ignores config, while the EC9 reads the server config's
+     * per-cycle cap. A refused push is silent: eco's fastpath keeps offering the same batch at a smaller
+     * size on the next tick, so logging here only produced a stream of WARNs for jobs completing normally.
      */
     private boolean canRun(ProcessorAssemblerRecipe recipe, long runs) {
-        if (runs <= 0) return false;
-        int cap = family == Family.EC9
+        long ec9Cap = family == Family.EC9
                 ? NeoECOPrototypeServerConfig.processorAssemblerMaxRunsPerCycle()
-                : 1;
-        if (runs > cap) return false;
+                : 0;
+        if (!isBatchWithinCap(runs, family, ec9Cap)) return false;
         return !(recipe.hasItemOutput()
                 && NeoECOPrototypeServerConfig.isProcessorRecipeDisabled(recipe.result().getItem()));
+    }
+
+    static boolean isBatchWithinCap(long runs, Family family, long ec9Cap) {
+        long cap = family == Family.EC9 ? ec9Cap : L1_MAX_RUNS_PER_CYCLE;
+        return runs > 0 && runs <= cap;
     }
 
     @Nullable
@@ -392,8 +398,8 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
     /**
      * Hand-fed cycle: the player fills the nine-slot grid, and the machine matches its contents against a
      * recipe and starts on its own - no AE2 pattern, no crafting job. The grid is a real inventory now, so
-     * the materials stay visible until they are consumed here. Only one unit per slot is taken per run,
-     * leaving a stack in place to keep the machine running, the way a vanilla assembler repeats a recipe.
+     * the materials stay visible until they are consumed here. Both families take min(non-empty slot counts)
+     * runs capped by their per-cycle ceiling (4 for L1, config for EC9) and finish in a single cycle.
      */
     private void tryStartManualJob() {
         if (level == null || level.isClientSide) return;
@@ -409,13 +415,14 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
                 level, held, family == Family.EC9);
         if (recipe == null) return;
         if (NeoECOPrototypeServerConfig.isProcessorRecipeDisabled(recipe.result().getItem())) return;
-        // Consume one unit from each ingredient slot. The grid is sparse (3-4 filled slots), and a slot may
-        // hold a stack; matches() treats each non-empty slot as one unit, so shrink each by one to match.
-        for (ItemStack stack : held) {
-            if (!stack.isEmpty()) stack.shrink(1);
-        }
+        // matches() treats each non-empty slot as one unit per run; L1 caps at 4, EC9 at its config cap.
+        long maxRuns = family == Family.EC9
+                ? NeoECOPrototypeServerConfig.processorAssemblerMaxRunsPerCycle()
+                : L1_MAX_RUNS_PER_CYCLE;
+        long runs = consumeManualBatch(held, maxRuns);
+        if (runs <= 0) return;
         for (int slot = 0; slot < held.length; slot++) previewInventory.setItemDirect(slot, held[slot]);
-        activeJob = new SimplifyAssemblerJob(null, recipe, 1);
+        activeJob = new SimplifyAssemblerJob(null, recipe, runs);
         progress = 0;
         int cards = upgrades.getInstalledUpgrades(appeng.core.definitions.AEItems.SPEED_CARD);
         animationSpeed = (byte) SPEED_RATE[Math.min(cards, SPEED_RATE.length - 1)];
@@ -423,6 +430,18 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
         markForUpdate();
         saveChanges();
         updateSleepiness();
+    }
+
+    static long consumeManualBatch(ItemStack[] held, long maxRunsPerCycle) {
+        long runs = maxRunsPerCycle;
+        for (ItemStack stack : held) {
+            if (!stack.isEmpty()) runs = Math.min(runs, stack.getCount());
+        }
+        if (runs <= 0) return 0;
+        for (ItemStack stack : held) {
+            if (!stack.isEmpty()) stack.shrink((int) runs);
+        }
+        return runs;
     }
 
     public void flushPendingFluidOutputs() {

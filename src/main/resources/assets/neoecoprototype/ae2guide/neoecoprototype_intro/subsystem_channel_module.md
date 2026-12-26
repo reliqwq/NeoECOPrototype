@@ -42,11 +42,9 @@ machine's own channel capacity.
 
 Right-click the Wireless Communication Core to open its panel:
 
-| Column | Purpose |
-|--------|---------|
-| Left - Select a node | Select an outlet and inspect the channel usage of its current network. |
-| Middle - Overview | See the core's total channel usage, remaining channels, and dimension. |
-| Right - Precise controls | Highlight both ends of the selected link, refresh channel status, or disconnect the selected device. |
+- **Left - Select a node**: Select an outlet and inspect the channel usage of its current network.
+- **Middle - Overview**: See the core's total channel usage, remaining channels, and dimension.
+- **Right - Precise controls**: Highlight both ends of the selected link, refresh channel status, or disconnect the selected device.
 
 ## Rules to know
 

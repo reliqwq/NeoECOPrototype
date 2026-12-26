@@ -1,0 +1,19 @@
+{
+  "type": "ae2:inscriber",
+  "ingredients": {
+    "top": {
+      "item": "ae2:charged_certus_quartz_crystal"
+    },
+    "middle": {
+      "item": "neoecoprototype:simplify_green_crystal_matrix"
+    },
+    "bottom": {
+      "item": "ae2:fluix_dust"
+    }
+  },
+  "mode": "inscribe",
+  "result": {
+    "count": 1,
+    "id": "neoecoprototype:charged_green_crystal_matrix"
+  }
+}

@@ -1,7 +1,7 @@
 {
   "variants": {
     "body=true": {
-      "model": "neoecoprototype:block/workstation/controller_on_flat"
+      "model": "neoecoprototype:block/workstation/controller_on"
     },
     "body=false": {
       "model": "neoecoprototype:block/workstation/preview_empty"

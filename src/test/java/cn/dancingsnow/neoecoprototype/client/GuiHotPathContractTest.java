@@ -161,19 +161,21 @@ final class GuiHotPathContractTest {
     }
 
     @Test
-    void fluxGuideUsesAnAlwaysRegisteredNavigationIcon() throws Exception {
+    void storageGuideUsesAnAlwaysRegisteredNavigationIcon() throws Exception {
         for (String language : new String[]{"", "_zh_cn/"}) {
             String root = "assets/neoecoprototype/ae2guide/" + language + "neoecoprototype_intro/";
+            assertNull(GuiHotPathContractTest.class.getClassLoader().getResource(root + "flux_storage.md"),
+                    language + " standalone FE storage page was merged into storage_system.md");
             try (InputStream input = GuiHotPathContractTest.class.getClassLoader()
-                    .getResourceAsStream(root + "flux_storage.md")) {
-                assertNotNull(input, language + " FE storage guide is missing");
+                    .getResourceAsStream(root + "storage_system.md")) {
+                assertNotNull(input, language + " storage guide is missing");
                 String frontmatter = new String(input.readAllBytes(), StandardCharsets.UTF_8).split("---", 3)[1];
-                assertTrue(frontmatter.contains("icon: neoecoprototype:simplify_item_storage_cell_1m"),
-                        language + " FE guide must not use an AppliedFlux-only item as its navigation icon");
+                assertTrue(frontmatter.contains("icon: neoecoprototype:simplify_storage_controller"),
+                        language + " storage guide must use an always-registered navigation icon");
             }
         }
         try (InputStream input = GuiHotPathContractTest.class.getClassLoader().getResourceAsStream(
-                "assets/neoecoprototype/models/item/simplify_item_storage_cell_1m.json")) {
+                "assets/neoecoprototype/models/item/simplify_storage_controller.json")) {
             assertNotNull(input, "the always-registered navigation icon has no item model");
             JsonParser.parseReader(new InputStreamReader(input, StandardCharsets.UTF_8)).getAsJsonObject();
         }

@@ -39,19 +39,19 @@ final class EnergizedMEChestResourceContractTest {
     private static final Set<String> HANDOFF_REDRAWN_TEXTURES = Set.of("side.png", "back.png");
     private static final Map<String, String> FINAL_ART_SHA256 = Map.ofEntries(
             Map.entry("textures/block/ec1_me_chest/back.png",
-                    "7d4372a596b18fce79bcd05daad663d6be1e4b0f289c369a1965b3a19757b280"),
+                    "12ae2d59950db1df226a1a1e953743a645e8a360c2045a21c0c3afc9cc6028cd"),
             Map.entry("textures/block/ec1_me_chest/bottom.png",
                     "ecb2cee5ead9c1303a6ecd65adce2110974ac488b3eedcd30f370af7ebc6ac42"),
             Map.entry("textures/block/ec1_me_chest/details.png",
-                    "d52398e66e0b7eb10476f4e2f14dc8c082ce6cfae6ded62302efe40a9f156b22"),
+                    "65aa443c8aa78bdf7ce01160ff7681c12f1b3dac0ed470e5326fa17d370fbcdc"),
             Map.entry("textures/block/ec1_me_chest/front_eco_drive.png",
-                    "ad86c14e64c96bacdb098c3fdbbb924d7367599a6e9a7dbd75c7868232476742"),
+                    "af277f38d592122205c6a1a1999b146f94c32716b34eb1840c1f09fe9139ced2"),
             Map.entry("textures/block/ec1_me_chest/front_eco_drive_on.png",
-                    "8354698ad15c4fb084bc0f24eac03cc541693a71258cfd2d0decaa06d4661ff2"),
+                    "2bc1e842d99b7cefd59fb7d12f8a81c2a22d7c18227ab1db9a0fe8774b2418bd"),
             Map.entry("textures/block/ec1_me_chest/side.png",
-                    "04883af71daa19581584769028364010f46bd2aa8cc6abba8789c63af4256c6f"),
+                    "6739059360c80a6cb5d7880ef249ac7699a020123f3fed40fd08ec7506813299"),
             Map.entry("textures/block/ec1_me_chest/top.png",
-                    "8e3ea4563f9424914262177785bb19612e38bf2b0be080f419818ce9ff30d4c1"),
+                    "056aa25dad766567746550aca4f593970362655f4e42a9492a48aafcf6e71c2e"),
             Map.entry("textures/gui/energized_me_chest.png",
                     "7c101a6d55cd0ca5e59ce4c6c922d04b6491d8065de7592643dc73e5459a36b6"));
 
@@ -187,7 +187,7 @@ final class EnergizedMEChestResourceContractTest {
         assertFalse(constants.contains("energized_me_chest_toolbar_buttons.png"));
         assertFalse(constants.contains("energized_me_chest_cell_slot.png"));
         assertFalse(constants.contains("energized_me_chest_guide_button.png"));
-        assertTrue(constants.contains("energized_me_chest.md"));
+        assertTrue(constants.contains("storage_system.md"));
         assertTrue(constants.contains("getHelpTopic"));
         assertTrue(constants.contains("GuidesCommon"));
         assertTrue(constants.contains("PageAnchor"));
@@ -330,8 +330,9 @@ final class EnergizedMEChestResourceContractTest {
     void everyFacingAndCellStateUsesEcoDriveCavityGeometry() throws Exception {
         JsonObject blockstates = json(ASSETS.resolve("blockstates/energized_me_chest.json"));
         var parts = blockstates.getAsJsonArray("multipart");
-        assertEquals(24, parts.size(), "each facing/state needs exactly one drive model");
+        assertEquals(40, parts.size(), "24 drive models plus 16 working lights_on overlays");
         Map<String, Integer> coveredStates = new java.util.HashMap<>();
+        Map<String, Integer> overlayStates = new java.util.HashMap<>();
         Map<String, Integer> rotations = Map.of("north", 0, "east", 90, "south", 180, "west", 270);
         for (var part : parts) {
             JsonObject apply = part.getAsJsonObject().getAsJsonObject("apply");
@@ -339,15 +340,28 @@ final class EnergizedMEChestResourceContractTest {
             String facing = when.get("facing").getAsString();
             String state = when.get("cell_state").getAsString();
             String model = apply.get("model").getAsString();
-            assertEquals("neoecoprototype:block/"
-                            + (Set.of("off", "absent").contains(state) ? "energized_me_chest_off" : "energized_me_chest_base"),
-                    model);
             assertEquals(rotations.get(facing).intValue(), apply.has("y") ? apply.get("y").getAsInt() : 0, model);
-            coveredStates.merge(facing + "," + state, 1, Integer::sum);
+            if (model.endsWith("_lights_on")) {
+                assertEquals("neoecoprototype:block/energized_me_chest_lights_on", model);
+                overlayStates.merge(facing + "," + state, 1, Integer::sum);
+            } else {
+                assertEquals("neoecoprototype:block/"
+                                + (Set.of("off", "absent").contains(state) ? "energized_me_chest_off" : "energized_me_chest_base"),
+                        model);
+                coveredStates.merge(facing + "," + state, 1, Integer::sum);
+            }
         }
         assertEquals(24, coveredStates.size());
         for (int count : coveredStates.values()) {
             assertEquals(1, count, "a state must select exactly one model");
+        }
+        assertEquals(Set.of("north,empty", "east,empty", "south,empty", "west,empty",
+                        "north,partial", "east,partial", "south,partial", "west,partial",
+                        "north,types_full", "east,types_full", "south,types_full", "west,types_full",
+                        "north,full", "east,full", "south,full", "west,full"),
+                overlayStates.keySet());
+        for (int count : overlayStates.values()) {
+            assertEquals(1, count, "a working state must select exactly one lights_on overlay");
         }
 
         JsonObject base = json(ASSETS.resolve("models/block/energized_me_chest_base.json"));
@@ -556,7 +570,7 @@ final class EnergizedMEChestResourceContractTest {
         assertFalse(clientSource.contains("FixedBlockEntityRenderers.register(ModRegistration.ENERGIZED_ME_CHEST_BE.get()"),
                 "the chest must not register a fixed cell renderer");
         for (String language : Set.of("", "_zh_cn")) {
-            Path page = ASSETS.resolve("ae2guide/" + language + "/neoecoprototype_intro/energized_me_chest.md");
+            Path page = ASSETS.resolve("ae2guide/" + language + "/neoecoprototype_intro/storage_system.md");
             assertTrue(Files.isRegularFile(page), page.toString());
             String text = Files.readString(page);
             assertTrue(text.contains("neoecoprototype:energized_me_chest"));
@@ -596,23 +610,32 @@ final class EnergizedMEChestResourceContractTest {
         var pattern = recipe.getAsJsonArray("pattern");
         assertEquals(3, pattern.size());
         for (int index = 0; index < 3; index++) {
-            assertEquals(List.of("ADA", "DBD", "CDC").get(index), pattern.get(index).getAsString());
+            assertEquals(List.of("NBN", "BAB", "DCD").get(index), pattern.get(index).getAsString());
         }
-        assertEquals("ae2:drive", recipe.getAsJsonObject("key").getAsJsonObject("A").get("item").getAsString());
-        assertEquals("ae2:logic_processor", recipe.getAsJsonObject("key").getAsJsonObject("B").get("item").getAsString());
-        assertEquals("ae2:chest", recipe.getAsJsonObject("key").getAsJsonObject("C").get("item").getAsString());
-        assertEquals("neoecoae:storage_casing",
+        assertEquals("neoecoprototype:simplify_drive",
+                recipe.getAsJsonObject("key").getAsJsonObject("A").get("item").getAsString());
+        assertEquals("ae2:chest",
+                recipe.getAsJsonObject("key").getAsJsonObject("B").get("item").getAsString());
+        assertEquals("ae2:cell_workbench",
+                recipe.getAsJsonObject("key").getAsJsonObject("C").get("item").getAsString());
+        assertEquals("neoecoprototype:l1_energy_cell",
                 recipe.getAsJsonObject("key").getAsJsonObject("D").get("item").getAsString());
+        assertEquals("neoecoprototype:simplify_green_crystal_matrix",
+                recipe.getAsJsonObject("key").getAsJsonObject("N").get("item").getAsString());
 
         JsonObject energizedRecipe = json(DATA.resolve("neoecoprototype/recipe/energized_me_chest.json"));
-        assertEquals(List.of("ADA", "ACA", "ADA"), energizedRecipe.getAsJsonArray("pattern").asList().stream()
+        assertEquals(List.of("MEM", "GHG", "FEF"), energizedRecipe.getAsJsonArray("pattern").asList().stream()
                 .map(value -> value.getAsString()).toList());
+        assertEquals("neoecoae:eco_drive",
+                energizedRecipe.getAsJsonObject("key").getAsJsonObject("E").get("item").getAsString());
+        assertEquals("neoecoae:energy_cell_l4",
+                energizedRecipe.getAsJsonObject("key").getAsJsonObject("F").get("item").getAsString());
+        assertEquals("neoecoprototype:superconductive_interface",
+                energizedRecipe.getAsJsonObject("key").getAsJsonObject("G").get("item").getAsString());
         assertEquals("neoecoprototype:ec1_me_chest",
-                energizedRecipe.getAsJsonObject("key").getAsJsonObject("C").get("item").getAsString());
+                energizedRecipe.getAsJsonObject("key").getAsJsonObject("H").get("item").getAsString());
         assertEquals("neoecoae:energized_superconductive_block",
-                energizedRecipe.getAsJsonObject("key").getAsJsonObject("A").get("item").getAsString());
-        assertEquals("neoecoae:superconducting_processor",
-                energizedRecipe.getAsJsonObject("key").getAsJsonObject("D").get("item").getAsString());
+                energizedRecipe.getAsJsonObject("key").getAsJsonObject("M").get("item").getAsString());
 
         JsonObject loot = json(DATA.resolve("neoecoprototype/loot_table/blocks/ec1_me_chest.json"));
         assertEquals(ec1Id, loot.getAsJsonArray("pools").get(0).getAsJsonObject()
@@ -623,12 +646,18 @@ final class EnergizedMEChestResourceContractTest {
         }
 
         JsonObject blockstates = json(ASSETS.resolve("blockstates/ec1_me_chest.json"));
-        assertEquals(24, blockstates.getAsJsonArray("multipart").size());
+        assertEquals(40, blockstates.getAsJsonArray("multipart").size());
         for (var part : blockstates.getAsJsonArray("multipart")) {
             String model = part.getAsJsonObject().getAsJsonObject("apply").get("model").getAsString();
-            assertTrue(model.equals("neoecoprototype:block/ec1_me_chest_base")
-                            || model.equals("neoecoprototype:block/ec1_me_chest_off"),
-                    "EC1 blockstate selected " + model);
+            String state = part.getAsJsonObject().getAsJsonObject("when").get("cell_state").getAsString();
+            if (model.equals("neoecoprototype:block/ec1_me_chest_lights_on")) {
+                assertTrue(!Set.of("off", "absent").contains(state),
+                        "EC1 lights_on overlay attached to non-working state " + state);
+            } else {
+                assertTrue(model.equals("neoecoprototype:block/ec1_me_chest_base")
+                                || model.equals("neoecoprototype:block/ec1_me_chest_off"),
+                        "EC1 blockstate selected " + model);
+            }
         }
         JsonObject ec1Base = json(ASSETS.resolve("models/block/ec1_me_chest_base.json"));
         assertEquals("neoecoprototype:block/energized_me_chest_base", ec1Base.get("parent").getAsString());
@@ -655,6 +684,87 @@ final class EnergizedMEChestResourceContractTest {
         assertTrue(blockEntity.contains("IECOStorageCellItem"));
         assertTrue(blockEntity.contains("ECO_INFINITE_ITEM_CELL"));
         assertTrue(blockEntity.contains("acceptsCell"));
+    }
+
+    @Test
+    void workingLightsOverlayUsesBakedColorsAndNonOverlappingLayers() throws Exception {
+        Set<String> working = Set.of("empty", "partial", "types_full", "full");
+        for (String chest : List.of("energized_me_chest", "ec1_me_chest")) {
+            Path modelPath = ASSETS.resolve("models/block/" + chest + "_lights_on.json");
+            String raw = Files.readString(modelPath);
+            assertFalse(raw.contains("tintindex"), chest + " overlay must not rely on tintindex");
+            assertFalse(raw.contains("neoecoae:"), chest + " overlay must not reference eco namespace");
+            JsonObject model = JsonParser.parseString(raw).getAsJsonObject();
+            assertEquals("cutout", model.get("render_type").getAsString());
+            JsonObject textures = model.getAsJsonObject("textures");
+            for (String layer : List.of("dark", "medium", "bright")) {
+                assertEquals("neoecoprototype:block/" + chest + "/lights_on_" + layer,
+                        textures.get(layer).getAsString());
+            }
+            var elements = model.getAsJsonArray("elements");
+            assertEquals(3, elements.size());
+            for (var el : elements) {
+                JsonObject obj = el.getAsJsonObject();
+                double toY = obj.getAsJsonArray("to").get(1).getAsDouble();
+                assertTrue(toY > 16.0, chest + " overlay up face must sit above top.png to avoid z-fighting");
+                JsonObject up = obj.getAsJsonObject("faces").getAsJsonObject("up");
+                assertFalse(up.has("tintindex"), chest + " up face must not carry tintindex");
+            }
+
+            boolean[][] masks = new boolean[3][256];
+            int totalOpaque = 0;
+            for (int i = 0; i < 3; i++) {
+                String name = List.of("bright", "medium", "dark").get(i);
+                BufferedImage img;
+                try (InputStream in = Files.newInputStream(
+                        ASSETS.resolve("textures/block/" + chest + "/lights_on_" + name + ".png"))) {
+                    img = ImageIO.read(in);
+                }
+                assertNotNull(img, chest + " lights_on_" + name + " missing");
+                assertEquals(16, img.getWidth());
+                assertEquals(16, img.getHeight());
+                for (int y = 0; y < 16; y++) {
+                    for (int x = 0; x < 16; x++) {
+                        int argb = img.getRGB(x, y);
+                        boolean opaque = (argb >>> 24) == 255;
+                        masks[i][y * 16 + x] = opaque;
+                        if (opaque) totalOpaque++;
+                    }
+                }
+            }
+            assertEquals(100, totalOpaque, chest + " three layers together should cover 100 pixels");
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 16; x++) {
+                    int at = y * 16 + x;
+                    int count = (masks[0][at] ? 1 : 0) + (masks[1][at] ? 1 : 0) + (masks[2][at] ? 1 : 0);
+                    assertTrue(count <= 1, chest + " layers overlap at " + x + "," + y);
+                }
+            }
+
+            JsonObject blockstates = json(ASSETS.resolve("blockstates/" + chest + ".json"));
+            int lastBaseIndex = -1;
+            int firstOverlayIndex = Integer.MAX_VALUE;
+            var parts = blockstates.getAsJsonArray("multipart");
+            for (int i = 0; i < parts.size(); i++) {
+                JsonObject part = parts.get(i).getAsJsonObject();
+                String m = part.getAsJsonObject("apply").get("model").getAsString();
+                if (m.endsWith("_lights_on")) {
+                    firstOverlayIndex = Math.min(firstOverlayIndex, i);
+                } else {
+                    lastBaseIndex = Math.max(lastBaseIndex, i);
+                }
+            }
+            assertTrue(firstOverlayIndex > lastBaseIndex,
+                    chest + " lights_on overlays must be listed after base models so they win coplanar draws");
+            for (String state : working) {
+                long overlays = parts.asList().stream()
+                        .map(com.google.gson.JsonElement::getAsJsonObject)
+                        .filter(p -> p.getAsJsonObject("when").get("cell_state").getAsString().equals(state))
+                        .filter(p -> p.getAsJsonObject("apply").get("model").getAsString().endsWith("_lights_on"))
+                        .count();
+                assertEquals(4, overlays, chest + " state " + state + " needs overlay on all 4 facings");
+            }
+        }
     }
 
     private static int assertGreenDerivative(String name, int width, int height) throws Exception {

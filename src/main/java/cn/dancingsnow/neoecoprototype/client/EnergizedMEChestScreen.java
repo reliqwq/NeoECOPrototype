@@ -29,7 +29,7 @@ public class EnergizedMEChestScreen extends AEBaseScreen<EnergizedMEChestMenu> {
     private static final ScreenStyle STYLE = loadStyle();
     private static final ResourceLocation GUIDE_ID = ResourceLocation.fromNamespaceAndPath("ae2", "guide");
     private static final ResourceLocation GUIDE_PAGE =
-            NeoECOPrototype.id("neoecoprototype_intro/energized_me_chest.md");
+            NeoECOPrototype.id("neoecoprototype_intro/storage_system.md");
     private static final ResourceLocation GUI_TEXTURE =
             NeoECOPrototype.id("textures/gui/energized_me_chest.png");
 

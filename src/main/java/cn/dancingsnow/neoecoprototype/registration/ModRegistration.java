@@ -1707,11 +1707,11 @@ public class ModRegistration {
     public static final Supplier<SimplifyComputationCellItem> SIMPLIFY_COMPUTATION_CELL_1M =
             ITEMS.register("simplify_computation_cell_1m",
                     () -> new SimplifyComputationCellItem(
-                            coloredItemName("simplify_computation_cell_1m", NAME_THEME_GREEN).stacksTo(8)));
+                            coloredItemName("simplify_computation_cell_1m", NAME_THEME_GREEN).stacksTo(64)));
     public static final Supplier<SimplifyComputationCellItem> ENERGIZED_COMPUTATION_CELL_4M =
             ITEMS.register("energized_computation_cell_4m",
                     () -> new SimplifyComputationCellItem(
-                            coloredItemName("energized_computation_cell_4m", NAME_THEME_GREEN).stacksTo(8),
+                            coloredItemName("energized_computation_cell_4m", NAME_THEME_GREEN).stacksTo(64),
                             SimplifyTier.L1_REINFORCED));
 
     // ============================ Block entity types ============================

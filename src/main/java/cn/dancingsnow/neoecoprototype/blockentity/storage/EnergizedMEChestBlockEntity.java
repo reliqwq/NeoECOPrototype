@@ -81,7 +81,8 @@ public class EnergizedMEChestBlockEntity extends AENetworkedPoweredBlockEntity
     }
 
     private static final double BASE_IDLE_POWER = 1.0;
-    private static final double MAX_POWER = 5000.0;
+    private static final double EC1_MAX_POWER = 200_000.0;
+    private static final double ENERGIZED_MAX_POWER = 20_000_000.0;
 
     private final AppEngInternalInventory cellInventory = new AppEngInternalInventory(this, 1);
     private final IConfigManager config = IConfigManager.builder(this::saveChanges)
@@ -102,7 +103,9 @@ public class EnergizedMEChestBlockEntity extends AENetworkedPoweredBlockEntity
 
     public EnergizedMEChestBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
-        setInternalMaxPower(MAX_POWER * PowerMultiplier.CONFIG.multiply(1.0));
+        double maxPower = state.is(ModRegistration.ENERGIZED_ME_CHEST_BLOCK.get())
+                ? ENERGIZED_MAX_POWER : EC1_MAX_POWER;
+        setInternalMaxPower(maxPower);
         setInternalPublicPowerStorage(true);
         setInternalPowerFlow(AccessRestriction.WRITE);
         setPowerSides(EnumSet.allOf(Direction.class));
@@ -124,7 +127,7 @@ public class EnergizedMEChestBlockEntity extends AENetworkedPoweredBlockEntity
 
     public boolean acceptsCell(ItemStack stack) {
         if (getBlockState().is(ModRegistration.ENERGIZED_ME_CHEST_BLOCK.get())) {
-            return isAe2Cell(stack) || isEcoCellAtOrBelow(stack, 1)
+            return isAe2Cell(stack) || isEcoCellAtOrBelow(stack, 2)
                     || stack.is(NEItems.ECO_INFINITE_ITEM_CELL.get());
         }
         return isCellValid(stack);
@@ -224,7 +227,7 @@ public class EnergizedMEChestBlockEntity extends AENetworkedPoweredBlockEntity
             if (getCell().isEmpty()) {
                 return;
             }
-        } else if (!isCellValid(stack) || stack.getCount() != 1) {
+        } else if (!acceptsCell(stack) || stack.getCount() != 1) {
             return;
         }
 
@@ -244,7 +247,7 @@ public class EnergizedMEChestBlockEntity extends AENetworkedPoweredBlockEntity
 
     @Override
     public boolean isItemValid(ItemStack stack) {
-        return isCellValid(stack);
+        return acceptsCell(stack);
     }
 
     @Override

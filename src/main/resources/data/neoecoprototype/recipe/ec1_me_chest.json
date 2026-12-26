@@ -2,15 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "A": { "item": "ae2:drive" },
-    "B": { "item": "ae2:logic_processor" },
-    "C": { "item": "ae2:chest" },
-    "D": { "item": "neoecoae:storage_casing" }
+    "A": { "item": "neoecoprototype:simplify_drive" },
+    "B": { "item": "ae2:chest" },
+    "C": { "item": "ae2:cell_workbench" },
+    "D": { "item": "neoecoprototype:l1_energy_cell" },
+    "N": { "item": "neoecoprototype:simplify_green_crystal_matrix" }
   },
   "pattern": [
-    "ADA",
-    "DBD",
-    "CDC"
+    "NBN",
+    "BAB",
+    "DCD"
   ],
   "result": {
     "count": 1,

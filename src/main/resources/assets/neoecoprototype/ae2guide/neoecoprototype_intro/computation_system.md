@@ -2,9 +2,12 @@
 navigation:
   title: L1 Computation System
   icon: neoecoprototype:simplify_computation_system
-  position: 50
+  position: 20
   parent: neoecoprototype_intro/index.md
 item_ids:
+  - neoecoprototype:simplify_crafting_storage_4m
+  - neoecoprototype:simplify_storage_component_4m
+  - neoecoprototype:simplify_crafting_unit
   - neoecoprototype:simplify_computation_system
   - neoecoprototype:simplify_computation_casing
   - neoecoprototype:simplify_computation_parallel_core
@@ -20,38 +23,16 @@ item_ids:
 
 # L1 Computation System
 
-The **L1 Computation System** is the L1 version of eco's <ItemLink id="neoecoae:computation_system_l4" />: it stores nothing, it only supplies the network's autocrafting with **crafting threads and parallelism** - more threads and more parallelism means more crafts running at once. The scene below is the smallest working shape.
+## What it is
+
+The L1 version of eco's <ItemLink id="neoecoae:computation_system_l4" />: supplies **crafting threads** and **parallelism** to the network, while flash crystal arrays in its drives supply **crafting storage**. Length is variable; the scene below is the smallest working shape.
 
 <GameScene zoom="4" interactive={true}>
   <ImportStructure src="../scenes/l1_compute_min.nbt" />
   <IsometricCamera yaw="45" pitch="30" />
 </GameScene>
 
-## What each member contributes
-
-| Member | Provides |
-|--------|----------|
-| Computation host | `cpu_threads` crafting threads (default **2**) |
-| Parallel core | **24** parallelism each |
-| Threading core | **2** crafting threads each |
-| Energized computation core | **+512** parallelism each, and **only in the one slot directly behind the controller** (a casing sits there otherwise) |
-| Energized threading core | **+16** crafting threads each, and **only in the slot nearest the controller** |
-
-## Parts
-
-Apart from the two fixed slots, the host and the computation interface, every member draws **2 AE/t** idle.
-
-## Building it
-
-1. Place the host facing out, then frame the rest with casings.
-2. Put the computation network interface **behind and to the left of the host**.
-3. Starting one block right of the casing on the host's right side, lay the superconducting crystal transmitters horizontally.
-4. Put a threading core directly behind each transmitter, with a row of computation drives above and below it.
-5. Put a row of parallel cores above and below that threading core.
-6. Cap the transmitter row with the cooling controller: stand on the structure's right side and place it facing the host.
-7. Fill the remaining positions with casings.
-
-Lengthening means adding transmitters, drives, threading cores and parallel cores together. The **auto-build panel** in the host's GUI can preview and fill it in - what it plans is the authoritative shape.
+## Parts and capacities
 
 <ItemGrid>
   <ItemIcon id="neoecoprototype:simplify_computation_system" />
@@ -64,28 +45,49 @@ Lengthening means adding transmitters, drives, threading cores and parallel core
   <ItemIcon id="neoecoprototype:simplify_computation_network_interface" />
 </ItemGrid>
 
-## The two energized members
+- **Host**: 2 crafting threads by default (`cpu_threads`).
+- **Parallel core**: **24** parallelism each (`cpu_accelerators`).
+- **Threading core**: **2** crafting threads each.
+- **Flash crystal arrays**: CE1 gives 1.5M bytes (`cpu_total_bytes`), CE1R gives 12M bytes (`energized_cell_total_bytes`); edit them in the `l1_computation` server config section and restart and re-form the structure.
+
+## ECOP Crafting CPU Blocks
+
+Standalone AE2 [Crafting CPUs](ae2:items-blocks-machines/crafting_cpu_multiblock.md) (not part of the multiblock above); **ECOP Parallel Crafting Units** also serve as an upstream crafting ingredient for the CT1 parallel cores on this page:
+
+<Row>
+  <BlockImage id="neoecoprototype:simplify_crafting_unit" scale="4" />
+  <BlockImage id="neoecoprototype:simplify_crafting_storage_4m" scale="4" />
+</Row>
+
+- **ECOP Parallel Crafting Unit**: supplies **16** co-processors (parallelism) per block with no crafting storage of its own. It is also an ingredient for parallel cores: 4 <ItemLink id="neoecoprototype:simplify_crafting_unit" /> combined with calculation/logic processors and cables yield **4** <ItemLink id="neoecoprototype:simplify_computation_parallel_core" /> in one craft.
+- **4M ECOP Crafting Storage** (<ItemLink id="neoecoprototype:simplify_crafting_storage_4m" />): **4M bytes** of crafting storage plus **16** co-processors per block; right-click an already placed unit with a <ItemLink id="neoecoprototype:simplify_storage_component_4m" /> to upgrade it in place.
+
+<RecipeFor id="neoecoprototype:simplify_crafting_unit" />
+<RecipeFor id="neoecoprototype:simplify_crafting_storage_4m" />
+
+## Building it
+
+Build it with the host GUI's **auto-build panel** (preview and fill in); the layout rules match eco's computation system. Only the two energized members have special slots:
+
+- **Energized computation core**: **+512** parallelism, only in the slot **directly behind the controller**.
+- **Energized threading core**: **+16** threads, only in the slot **nearest the controller** among the first row of threading cores.
+
+## The energized members
 
 <GameScene zoom="4" interactive={true}>
   <ImportStructure src="../scenes/l1_compute_energized.nbt" />
   <IsometricCamera yaw="45" pitch="30" />
+  <BoxAnnotation min="1 1 4" max="2 2 5" color="#FFD700" thickness="0.04">
+    Energized computation core
+  </BoxAnnotation>
+  <BoxAnnotation min="1 1 2" max="2 2 3" color="#FFD700" thickness="0.04">
+    Energized threading core
+  </BoxAnnotation>
 </GameScene>
 
-| Item | Crafted at | Ingredients |
-|------|------------|-------------|
-| Energized computation core | eco's Integrated Working Station | 3 × ECO - C4 Extensible Computation Subsystem Host, 8 × Green Crystal Matrix, 4 × Not So Mysterious Cube, for 66,600 FE |
+- **Energized computation core**: crafted in eco's Integrated Working Station for 66.6k FE with 1 × <ItemLink id="neoecoae:computation_system_l4" /> + 1 × <ItemLink id="neoecoprototype:superconductive_interface" /> + 8 Green Crystal Matrices + 4 `ae2:not_so_mysterious_cube`.
+- **Energized threading core** and **CE1R flash crystal array**: crafted in the processor assembler, listed on the [L1 Processor Assembler](processor_assembler.md) page.
 
-The other two - the **Energized Reinforced Threading Core** and the **ECO - CE1R Flash Crystal Array** - carry their ingredients on the [L1 Processor Assembler](processor_assembler.md) and are not repeated here.
+Crafting recipe for the L1 computation host itself:
 
-## Server config
-
-The `l1_computation` section of `neoecoprototype-server.toml` applies to the L1 tier only; higher tiers keep eco's own numbers.
-
-| Key | Default | Meaning | When to touch it |
-|-----|---------|---------|-----------------|
-| `cpu_threads` | 2 | crafting threads of one plain L1 subsystem | when one host cannot feed all the assemblers |
-| `cpu_accelerators` | 24 | parallelism per plain parallel core | when the same core count should open more crafts |
-| `cpu_total_bytes` | 1,572,864 | the tier's nominal crafting storage (1.5 × 1 MiB) | when a batch runs out of crafting storage |
-| `energized_cell_total_bytes` | 12,582,912 | bytes per ECO - CE1R Flash Crystal Array, 12 MiB | the same, on the energized tier |
-
-Re-enter the world after editing. Threads are allocated when the cluster is built, so a structure that is already formed has to be taken down and re-formed to pick up new values.
+<RecipeFor id="neoecoprototype:simplify_computation_system" />

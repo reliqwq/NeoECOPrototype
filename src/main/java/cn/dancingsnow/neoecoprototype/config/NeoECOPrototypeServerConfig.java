@@ -507,9 +507,9 @@ public final class NeoECOPrototypeServerConfig {
         builder.push("migration_drive");
         MIGRATION_DRIVE_REFUND_BLOCKS = builder
                 .comment("Whether a drive packs replaced blocks into one backup drive.",
-                        "A mounted cell and stored patterns are never affected by this switch.",
+                        "Mounted cells, stored patterns and the energized computation core always come back.",
                         "升格迁移驱动是否将换下的旧方块装进“备份驱动”返还。",
-                        "机器内部的存储矩阵与样板无论开关均会保留。")
+                        "机器内部的存储矩阵、样板和盈能强化计算机核心无论开关均会保留或返还。")
                 .define("refund_replaced_blocks", MIGRATION_DRIVE_REFUND_BLOCKS_DEFAULT);
         builder.pop();
         builder.push("charged_crystal_lattice");

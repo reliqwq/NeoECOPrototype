@@ -5,6 +5,7 @@ import cn.dancingsnow.neoecoprototype.registration.ModRegistration;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
@@ -48,6 +49,11 @@ public final class SimplifyTooltipHandler {
     private static final String YANG120_CPU_KEY = "item.neoecoprototype.fumo_doll_yang120_cpu.desc";
     /** The plain block also states its thread count on the item, in the same blue as the plushie. */
     private static final String CRAFTING_UNIT_KEY = "item.neoecoprototype.simplify_crafting_unit.desc";
+    /** L1's fixed 4x parallelism is a property of the machine, unlike EC9's configurable batch cap. */
+    private static final String L1_ASSEMBLER_KEY =
+            "item.neoecoprototype.simplify_stonecutting_assembler.desc";
+    private static final String EC9_ASSEMBLER_KEY =
+            "item.neoecoprototype.ec9_processor_assembler.desc";
     /** Plain subsystem interfaces open no screen; they are one of the ingredients of the communication interface. */
     private static final String STORAGE_INTERFACE_KEY = "item.neoecoprototype.simplify_storage_interface.desc";
     private static final String COMPUTATION_INTERFACE_KEY =
@@ -89,6 +95,14 @@ public final class SimplifyTooltipHandler {
         }
         if (isNotImplemented(stack)) {
             event.getToolTip().add(Component.translatable(NOT_IMPLEMENTED_KEY).withStyle(ChatFormatting.RED));
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onItemTooltipFont(ItemTooltipEvent event) {
+        var tooltip = event.getToolTip();
+        for (int i = 0; i < tooltip.size(); i++) {
+            tooltip.set(i, TooltipFontStyle.normalize(tooltip.get(i)));
         }
     }
 
@@ -153,6 +167,12 @@ public final class SimplifyTooltipHandler {
         }
         if (stack.is(ModRegistration.CRAFTING_UNIT_ITEM.get())) {
             return CRAFTING_UNIT_KEY;
+        }
+        if (stack.is(ModRegistration.SIMPLIFY_STONECUTTING_ASSEMBLER_ITEM.get())) {
+            return L1_ASSEMBLER_KEY;
+        }
+        if (stack.is(ModRegistration.EC9_ASSEMBLER_ITEM.get())) {
+            return EC9_ASSEMBLER_KEY;
         }
         if (stack.is(ModRegistration.SIMPLIFY_STORAGE_INTERFACE_ITEM.get())) {
             return STORAGE_INTERFACE_KEY;

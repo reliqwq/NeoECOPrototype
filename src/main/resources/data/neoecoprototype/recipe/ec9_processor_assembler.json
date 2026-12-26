@@ -2,20 +2,23 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "G": {
-      "item": "neoecoprototype:simplify_green_crystal_matrix"
-    },
     "A": {
+      "item": "neoecoae:crafting_worker"
+    },
+    "B": {
       "item": "neoecoprototype:simplify_stonecutting_assembler"
     },
     "C": {
-      "item": "neoecoprototype:energized_computation_cell_4m"
+      "item": "neoecoae:crystal_matrix"
+    },
+    "D": {
+      "item": "neoecoae:crafting_parallel_core_l9"
     }
   },
   "pattern": [
-    "GAG",
-    "GCG",
-    "GCG"
+    "BCB",
+    "CAC",
+    "DCD"
   ],
   "result": {
     "count": 1,

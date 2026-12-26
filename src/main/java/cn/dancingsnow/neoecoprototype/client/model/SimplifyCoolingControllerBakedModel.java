@@ -5,11 +5,16 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.client.model.data.ModelProperty;
 import net.neoforged.neoforge.common.util.TriState;
 
 import java.util.List;
@@ -24,32 +29,45 @@ import java.util.List;
  * renderer with a buffer source that recomputes each vertex's light from the world. The unformed variant is
  * left alone, so it keeps drawing the way any ordinary block does.
  *
- * <p>Splitting the two halves on {@code isShade} - 60 body faces to the terrain layer, 4 emissive faces to the
- * lit pass - was tried on 2026-11-17 to make the block appear in a GuideME scene at all, and the player's
- * read of the result was that the faces came out painted the wrong way round. It went back the same hour, so
- * the terrain layer is not a substitute for this model: only {@link #renderFixed} draws it correctly.
- *
- * <p>That is also why the member is an empty cell in a GuideME scene, and no scene data can fix it:
- * {@code AddSectionGeometryEvent}, the only door into {@code FixedBlockEntityRenderers}, is fired from
- * {@code SectionRenderDispatcher}, while GuideME's scene renderer calls
- * {@code BlockRenderDispatcher.renderBatched} directly. Both computation scenes already carry the controller's
- * block entity (measured 2026-11-17: 30 blocks with block-entity data in each, the controller among them), so
- * re-saving the structure changes nothing - the pass simply is not asked.
+ * <p>GuideME's scene renderer calls {@code BlockRenderDispatcher.renderBatched} directly and never fires
+ * {@code AddSectionGeometryEvent}, so the fixed-renderer pass is absent there. Like eco's own
+ * {@code CoolingControllerBakedModel}, this wrapper marks models in the {@code guideme:guidebook} dimension
+ * with {@link #GUIDEBOOK_PREVIEW} and lets the terrain layer draw the original quads (with AO off, so faces
+ * are not shaded twice) only for that preview; the overworld path is unchanged.
  */
 public final class SimplifyCoolingControllerBakedModel extends BakedModelWrapper<BakedModel> {
     private static final Direction[] DIRECTIONS = Direction.values();
     /** The quad order must not drift between the six sides, and a fixed seed is what keeps it still. */
     private static final long SEED = 42L;
+    private static final ResourceLocation GUIDEBOOK_LEVEL = ResourceLocation.fromNamespaceAndPath(
+            "guideme", "guidebook");
+    static final ModelProperty<Boolean> GUIDEBOOK_PREVIEW = new ModelProperty<>();
 
     public SimplifyCoolingControllerBakedModel(BakedModel originalModel) {
         super(originalModel);
     }
 
     @Override
+    public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
+        ModelData base = this.originalModel.getModelData(level, pos, state, data);
+        if (level instanceof Level mcLevel && GUIDEBOOK_LEVEL.equals(mcLevel.dimension().location())) {
+            return base.derive().with(GUIDEBOOK_PREVIEW, Boolean.TRUE).build();
+        }
+        return base;
+    }
+
+    @Override
+    public TriState useAmbientOcclusion(BlockState state, ModelData data, RenderType renderType) {
+        return data.has(GUIDEBOOK_PREVIEW)
+                ? TriState.FALSE
+                : super.useAmbientOcclusion(state, data, renderType);
+    }
+
+    @Override
     public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource random, ModelData data,
                                     RenderType renderType) {
-        return renderType == null
-                ? this.originalModel.getQuads(state, side, random, data, null)
+        return renderType == null || data.has(GUIDEBOOK_PREVIEW)
+                ? this.originalModel.getQuads(state, side, random, data, renderType)
                 : List.of();
     }
 

@@ -6,28 +6,15 @@ navigation:
 
 # Neo ECO Prototype
 
-Neo ECO Prototype 把 Neo ECO AE Extension 的后期内容带到 **L1 前期**。三大系统（存储 / 计算 / 合成）的耗电是 eco L4 同级的 **1/8**。
+Neo ECO Prototype 为应用能源 2 和 ECO 添加了 L1 前期多方块系统，为了顺利发展，可以按需求如下顺序搭建与扩展：
 
-没玩过 eco 也可以读：这三套东西就是**能建得更长、自带能量与冷却的 AE2 版本**——存储对应<ItemLink id="ae2:drive" />，合成对应合成 CPU 与样板供应器，计算负责给自动合成提供线程与并行。
-
-| 想做什么 | 看哪一页 |
-|----------|----------|
-| 建一套前期就能用的存储网络 | [L1 存储系统](storage_system.md)（矩阵挂进网络，自带能量缓冲） |
-| 一台机器放 AE2 磁盘或 eco 矩阵 | [盈能 ME箱子](energized_me_chest.md)（带缓存、元件槽和网络终端） |
-| 用样板自动化处理器 | [L1 处理器装配室](processor_assembler.md)（前期没有压印器也能做出处理器） |
-| 用 eco 的大型集成工作站跑我们的处理器配方 | [L1装配室集成工作站升级卡](processor_assembly_card.md)（同一族配方搬到工作站上，样板按 64 倍编码） |
-| 把 AE2 供应器与接口升级到 L1 | [AE2 → L1 升级卡](ae2_upgrade_cards.md)（方块和线缆部件均可转换，并保留数据） |
-| 将满配机器升到下一档 | [闪速升格驱动](flash_ascension_drives.md)（存储、计算、合成系统就地升格） |
-| 大宗囤少数几种资源 | [小宗存储矩阵](small_bulk_matrices.md)（3 种起步，装卡到 10 种） |
-| 把 FE 留在网格里 | [FE存储矩阵](flux_storage.md)（1K / 1M / 4M，需要 AppliedFlux） |
-| 把一整块电量存进网格 | [盈能能源元件](energized_energy_cells.md) |
-| 不搭物质聚合器也拿到奇点 | [L1 奇点矩阵](singularity_cell.md) |
-| 提升合成吞吐 | [L1 计算系统](computation_system.md) 与 [L1 合成系统](crafting_system.md) |
-| 用我们的方块拼普通 AE2 合成 CPU | [ECOP 合成存储器](ae2_cpu_blocks.md) —— ECOP并行合成单元与 4M ECOP合成存储器 |
-| 子网供电、大批量标记 | [L1 供能接口](powered_interface.md) 与 [盈能超导接口](superconductive_interface.md) |
-| 六个 32 频道面，不用拉线 | [ECOP 网络子系统频道通讯核心](subsystem_channel_module.md) —— 无线链路连到机器或线缆总线 |
-| 用脚本注册矩阵与配方 | [KubeJS 支持](kubejs.md) |
-
-两台接口都自带被动发电，但 AE2 每个网格只保留输出功率最高的那台——细节见[供能接口](powered_interface.md)那一页。
-
-三合一联合体仍在早期开发，未收进本指南。
+1. 搭建 L1 多方块子系统（主机 GUI 自带自动搭建面板）：
+  - <ItemImage id="neoecoprototype:simplify_storage_controller" scale="0.6" />[L1 存储系统](storage_system.md)，挂载存储矩阵，附 ME 箱子与能源电池
+  - <ItemImage id="neoecoprototype:simplify_computation_system" scale="0.6" />[L1 计算系统](computation_system.md)，提供计算线程、并行与 ECOP 合成 CPU
+  - <ItemImage id="neoecoprototype:simplify_crafting_system" scale="0.6" />[L1 合成系统](crafting_system.md)，存放和高速处理合成样板
+2. 按需制作加工与升级配件：
+  - <ItemImage id="neoecoprototype:simplify_stonecutting_assembler" scale="0.6" />[L1 / L1-EC9 处理器装配室](processor_assembler.md)，用前期高速的处理器制造方案
+  - <ItemImage id="neoecoprototype:ae2_pattern_provider_to_l1_card" scale="0.6" />[AE2 升级卡](ae2_upgrade_cards.md)，升级原版供应器与接口
+  - <ItemImage id="neoecoprototype:migration_drive_1_4" scale="0.6" />[闪速升格驱动](flash_ascension_drives.md)，升级你的成型子系统
+  - <ItemImage id="neoecoprototype:simplify_powered_me_interface" scale="0.6" />[供能与盈能接口](powered_interface.md)，可以简单对机器供电，盈能接口拥有更大的槽位
+  - <ItemImage id="neoecoprototype:subsystem_channel_module" scale="0.6" />[ECOP 子系统频道通讯核心](subsystem_channel_module.md)，独特易用无线连接方案

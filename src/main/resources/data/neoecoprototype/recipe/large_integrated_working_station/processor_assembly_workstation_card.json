@@ -6,12 +6,16 @@
       "item": "neoecoae:integrated_working_station_module_empty"
     },
     {
-      "count": 8,
+      "count": 2,
       "item": "neoecoprototype:ec9_processor_assembler"
     },
     {
       "count": 1,
       "item": "neoecoprototype:energized_computation_core"
+    },
+    {
+      "count": 1,
+      "item": "neoecoprototype:energized_computation_threading_core"
     },
     {
       "count": 32,

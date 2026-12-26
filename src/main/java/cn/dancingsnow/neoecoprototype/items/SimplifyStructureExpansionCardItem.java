@@ -10,6 +10,7 @@ import cn.dancingsnow.neoecoae.blocks.entity.computation.ECOComputationCoolingCo
 import cn.dancingsnow.neoecoae.blocks.entity.computation.ECOComputationSystemBlockEntity;
 import cn.dancingsnow.neoecoae.blocks.entity.crafting.ECOCraftingSystemBlockEntity;
 import cn.dancingsnow.neoecoae.blocks.entity.crafting.ECOCraftingPatternBusBlockEntity;
+import cn.dancingsnow.neoecoae.blocks.entity.crafting.ECOFluidInputHatchBlockEntity;
 import cn.dancingsnow.neoecoae.util.ICellHost;
 import cn.dancingsnow.neoecoprototype.NeoECOPrototype;
 import cn.dancingsnow.neoecoae.multiblock.definition.MultiBlockDefinition;
@@ -281,11 +282,36 @@ public class SimplifyStructureExpansionCardItem extends Item {
     }
 
     /**
+     * What a free swap hands back for the non-host cells it moves. Shell and kit blocks obey
+     * {@code refund_replaced_blocks}, but the energized parallel core is an expensive block the player
+     * placed on a casing cell rather than a kit part, so it always comes back (and only once).
+     */
+    static List<ItemStack> movedBlockRefunds(Level level, List<WorldPlannedBlock> moved,
+                                             boolean refundReplacedBlocks) {
+        return movedBlockRefunds(level, moved, refundReplacedBlocks,
+                ModRegistration.ENERGIZED_COMPUTATION_CORE_BLOCK.get());
+    }
+
+    static List<ItemStack> movedBlockRefunds(Level level, List<WorldPlannedBlock> moved,
+                                             boolean refundReplacedBlocks, Block energizedCore) {
+        List<ItemStack> refunds = new ArrayList<>();
+        for (WorldPlannedBlock entry : moved) {
+            Block standing = level.getBlockState(entry.worldPos()).getBlock();
+            if (standing == energizedCore
+                    || (refundReplacedBlocks && standing.asItem() != Items.AIR)) {
+                refunds.add(new ItemStack(standing.asItem()));
+            }
+        }
+        return refunds;
+    }
+
+    /**
      * Whether the blocks a free tier swap takes out come back to the player as items. The rung cards let
      * them go: their price is the card, and the parts they convert are what that card stands for. The
      * migration drive prices its voucher at the whole kit instead, so it asks nothing of the inventory and
      * leaves this one to the server config ({@code migration_drive.refund_replaced_blocks}, off by default)
-     * - answering it is also what decides whether a click leaves a backup drive at all.
+     * - answering it is also what decides whether a click leaves a backup drive at all. The energized
+     * computation core is the one block outside this answer: {@link #movedBlockRefunds} always returns it.
      *
      * <p>What the machine holds is deliberately outside this answer: {@link #swapInPlace} rescues and returns
      * the mounted cells and stored patterns whichever way this says, because a switched-off refund must not
@@ -635,14 +661,8 @@ public class SimplifyStructureExpansionCardItem extends Item {
         BlockEntity previous = level.getBlockEntity(pos);
         Map<BlockPos, List<ItemStack>> contents = rescueContents(swap.moved(), level, pos, false);
         owed.bagAll(swapRewards(previous, player));
-        List<ItemStack> refunds = new ArrayList<>();
+        List<ItemStack> refunds = movedBlockRefunds(level, swap.moved(), refundsReplacedBlocks());
         if (refundsReplacedBlocks()) {
-            for (WorldPlannedBlock moved : swap.moved()) {
-                Item item = level.getBlockState(moved.worldPos()).getBlock().asItem();
-                if (item != Items.AIR) {
-                    refunds.add(new ItemStack(item));
-                }
-            }
             Item hostItem = level.getBlockState(pos).getBlock().asItem();
             if (hostItem != Items.AIR) {
                 refunds.add(new ItemStack(hostItem));
@@ -1205,9 +1225,11 @@ public class SimplifyStructureExpansionCardItem extends Item {
 
     /**
      * The items that belong to a position rather than to its block: one cell mounted in a drive of either
-     * kind (our drives and eco's both implement the same host interface, so one check covers the pair), and
-     * every pattern in a bus - whose handler is public and is the same class on both sides of the ladder, so
-     * the patterns keep their pages instead of dying with the block.
+     * kind (our drives and eco's both implement the same host interface, so one check covers the pair), every
+     * pattern in a bus - whose handler is public and is the same class on both sides of the ladder, so
+     * the patterns keep their pages instead of dying with the block - and the network pull card in a fluid
+     * input hatch's upgrade slot (F1 and the higher hatches share {@code ECOFluidInputHatchBlockEntity}, but
+     * the swap still destroys the old block entity without dropping its upgrades).
      *
      * <p>The machine interface is deliberately not carried, and this is a decision rather than an oversight:
      * eco opens its slots for reading only ({@code getPatternInterfaceStack(int)}; the setters are private and
@@ -1222,7 +1244,7 @@ public class SimplifyStructureExpansionCardItem extends Item {
         return carriedContent(level, where, true);
     }
 
-    private static List<ItemStack> carriedContent(Level level, BlockPos where, boolean remove) {
+    static List<ItemStack> carriedContent(Level level, BlockPos where, boolean remove) {
         List<ItemStack> taken = new ArrayList<>();
         if (!(level.getBlockEntity(where) instanceof BlockEntity blockEntity)) {
             return taken;
@@ -1267,6 +1289,20 @@ public class SimplifyStructureExpansionCardItem extends Item {
             }
             return taken;
         }
+        if (blockEntity instanceof ECOFluidInputHatchBlockEntity hatch) {
+            var upgrades = hatch.getUpgrades();
+            for (int slot = 0; slot < upgrades.size(); slot++) {
+                ItemStack stored = upgrades.getStackInSlot(slot);
+                if (stored.isEmpty()) {
+                    continue;
+                }
+                taken.add(stored.copy());
+                if (remove) {
+                    upgrades.setItemDirect(slot, ItemStack.EMPTY);
+                }
+            }
+            return taken;
+        }
         return taken;
     }
 
@@ -1303,6 +1339,15 @@ public class SimplifyStructureExpansionCardItem extends Item {
             for (int slot = 0; slot < slots.size(); slot++) {
                 if (slots.getStackInSlot(slot).isEmpty()) {
                     bus.setPatternDirect(slot, stack);
+                    return true;
+                }
+            }
+        }
+        if (level.getBlockEntity(where) instanceof ECOFluidInputHatchBlockEntity hatch) {
+            var upgrades = hatch.getUpgrades();
+            for (int slot = 0; slot < upgrades.size(); slot++) {
+                if (upgrades.getStackInSlot(slot).isEmpty()
+                        && upgrades.insertItem(slot, stack.copy(), false).isEmpty()) {
                     return true;
                 }
             }

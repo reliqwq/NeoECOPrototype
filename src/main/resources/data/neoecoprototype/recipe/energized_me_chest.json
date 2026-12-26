@@ -2,14 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "A": { "item": "neoecoae:energized_superconductive_block" },
-    "C": { "item": "neoecoprototype:ec1_me_chest" },
-    "D": { "item": "neoecoae:superconducting_processor" }
+    "E": { "item": "neoecoae:eco_drive" },
+    "F": { "item": "neoecoae:energy_cell_l4" },
+    "G": { "item": "neoecoprototype:superconductive_interface" },
+    "H": { "item": "neoecoprototype:ec1_me_chest" },
+    "M": { "item": "neoecoae:energized_superconductive_block" }
   },
   "pattern": [
-    "ADA",
-    "ACA",
-    "ADA"
+    "MEM",
+    "GHG",
+    "FEF"
   ],
   "result": {
     "count": 1,

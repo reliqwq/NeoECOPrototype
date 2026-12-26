@@ -126,7 +126,7 @@ public final class ComputationCellBuilder extends ItemBuilder {
         };
         Art art = art();
         var item = new SimplifyComputationCellItem(
-                this.createItemProperties().stacksTo(8).rarity(Rarity.EPIC), resolved);
+                this.createItemProperties().stacksTo(tier == 1 ? 64 : 8).rarity(Rarity.EPIC), resolved);
         ResourceLocation normal = normalModel == null ? art.normal() : normalModel;
         ResourceLocation formed = formedModel == null ? art.formed() : formedModel;
         ECOComputationModels.registerCellModel(

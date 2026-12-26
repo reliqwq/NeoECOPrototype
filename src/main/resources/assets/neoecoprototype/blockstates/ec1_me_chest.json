@@ -23,6 +23,22 @@
     { "apply": { "model": "neoecoprototype:block/ec1_me_chest_base" }, "when": { "facing": "north", "cell_state": "full" } },
     { "apply": { "model": "neoecoprototype:block/ec1_me_chest_base", "y": 90 }, "when": { "facing": "east", "cell_state": "full" } },
     { "apply": { "model": "neoecoprototype:block/ec1_me_chest_base", "y": 180 }, "when": { "facing": "south", "cell_state": "full" } },
-    { "apply": { "model": "neoecoprototype:block/ec1_me_chest_base", "y": 270 }, "when": { "facing": "west", "cell_state": "full" } }
+    { "apply": { "model": "neoecoprototype:block/ec1_me_chest_base", "y": 270 }, "when": { "facing": "west", "cell_state": "full" } },
+    { "apply": { "model": "neoecoprototype:block/ec1_me_chest_lights_on" }, "when": { "facing": "north", "cell_state": "empty" } },
+    { "apply": { "model": "neoecoprototype:block/ec1_me_chest_lights_on", "y": 90 }, "when": { "facing": "east", "cell_state": "empty" } },
+    { "apply": { "model": "neoecoprototype:block/ec1_me_chest_lights_on", "y": 180 }, "when": { "facing": "south", "cell_state": "empty" } },
+    { "apply": { "model": "neoecoprototype:block/ec1_me_chest_lights_on", "y": 270 }, "when": { "facing": "west", "cell_state": "empty" } },
+    { "apply": { "model": "neoecoprototype:block/ec1_me_chest_lights_on" }, "when": { "facing": "north", "cell_state": "partial" } },
+    { "apply": { "model": "neoecoprototype:block/ec1_me_chest_lights_on", "y": 90 }, "when": { "facing": "east", "cell_state": "partial" } },
+    { "apply": { "model": "neoecoprototype:block/ec1_me_chest_lights_on", "y": 180 }, "when": { "facing": "south", "cell_state": "partial" } },
+    { "apply": { "model": "neoecoprototype:block/ec1_me_chest_lights_on", "y": 270 }, "when": { "facing": "west", "cell_state": "partial" } },
+    { "apply": { "model": "neoecoprototype:block/ec1_me_chest_lights_on" }, "when": { "facing": "north", "cell_state": "types_full" } },
+    { "apply": { "model": "neoecoprototype:block/ec1_me_chest_lights_on", "y": 90 }, "when": { "facing": "east", "cell_state": "types_full" } },
+    { "apply": { "model": "neoecoprototype:block/ec1_me_chest_lights_on", "y": 180 }, "when": { "facing": "south", "cell_state": "types_full" } },
+    { "apply": { "model": "neoecoprototype:block/ec1_me_chest_lights_on", "y": 270 }, "when": { "facing": "west", "cell_state": "types_full" } },
+    { "apply": { "model": "neoecoprototype:block/ec1_me_chest_lights_on" }, "when": { "facing": "north", "cell_state": "full" } },
+    { "apply": { "model": "neoecoprototype:block/ec1_me_chest_lights_on", "y": 90 }, "when": { "facing": "east", "cell_state": "full" } },
+    { "apply": { "model": "neoecoprototype:block/ec1_me_chest_lights_on", "y": 180 }, "when": { "facing": "south", "cell_state": "full" } },
+    { "apply": { "model": "neoecoprototype:block/ec1_me_chest_lights_on", "y": 270 }, "when": { "facing": "west", "cell_state": "full" } }
   ]
 }

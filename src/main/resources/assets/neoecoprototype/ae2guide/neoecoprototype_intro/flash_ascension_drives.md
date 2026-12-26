@@ -2,7 +2,7 @@
 navigation:
   title: Flash Ascension Drives
   icon: neoecoprototype:migration_drive_1_4
-  position: 33
+  position: 60
   parent: neoecoprototype_intro/index.md
 item_ids:
   - neoecoprototype:migration_drive_empty
@@ -16,16 +16,14 @@ item_ids:
 
 A Flash Ascension Drive upgrades a formed, fully expanded storage, computation, or crafting system in place. Hold the matching drive and sneak-right-click the machine's controller.
 
-| Drive | Upgrade |
-|---|---|
-| <ItemImage id="neoecoprototype:migration_drive_1_4" scale="3" /> | L1 → L4 |
-| <ItemImage id="neoecoprototype:migration_drive_4_6" scale="3" /> | L4 → L6 |
-| <ItemImage id="neoecoprototype:migration_drive_6_9" scale="3" /> | L6 → L9 |
-| <ItemImage id="neoecoprototype:migration_drive_creative" scale="3" /> | Creative drive: L1, L4, or L6 → L9 |
+- <ItemLink id="neoecoprototype:migration_drive_1_4" />: L1 → L4
+- <ItemLink id="neoecoprototype:migration_drive_4_6" />: L4 → L6
+- <ItemLink id="neoecoprototype:migration_drive_6_9" />: L6 → L9
+- <ItemLink id="neoecoprototype:migration_drive_creative" />: Creative drive: L1, L4, or L6 → L9
 
 The machine must already be formed and at its maximum length. A drive for another rung, an incomplete machine, or a machine already at L9 is refused without consuming the drive. A successful upgrade consumes the drive.
 
-Mounted storage cells and patterns stored in pattern buses are carried into the new machine. Interface settings are not preserved. Replaced blocks are not returned by default; enable `migration_drive.refund_replaced_blocks` in the server config to collect them in a backup drive. This setting never affects mounted cells or stored patterns.
+Mounted storage cells and patterns stored in pattern buses are carried into the new machine. Interface settings are not preserved. Replaced blocks are not returned by default; enable `migration_drive.refund_replaced_blocks` in the server config to collect them in a backup drive. This setting never affects mounted cells or stored patterns. An Energized Computation Core swapped out during the upgrade is always returned in the backup drive, regardless of this setting.
 
 The blank drive is crafted with the L1 Structure Expansion Card and a 1k ME Storage Component. Each rung drive is crafted at eco's Large Integrated Working Station and requires eight computation parallel cores, eight crafting parallel cores, eleven ECO storage components of its tier, and flash crystal arrays. From the 4–6 rung onward, the previous rung drive is also required:
 

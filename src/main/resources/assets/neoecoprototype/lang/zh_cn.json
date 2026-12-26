@@ -1,435 +1,872 @@
 {
+
   "pack.neoecoprototype.legacy": "Neo ECO Prototype 旧美术（上一个正式版）",
+
   "block.neoecoprototype.simplify_trinity_controller": "ECO - Trinity 三合一主控",
+
   "block.neoecoprototype.simplify_trinity_storage_module": "Trinity 存储模块",
+
   "block.neoecoprototype.simplify_trinity_computation_module": "Trinity 计算模块",
+
   "block.neoecoprototype.simplify_trinity_crafting_module": "Trinity 合成模块",
+
   "block.neoecoprototype.simplify_storage_controller": "ECO - L1 可拓展存储子系统主机",
+
   "block.neoecoprototype.simplify_drive": "ECO - L1 存储矩阵驱动器",
+
   "block.neoecoprototype.ec1_me_chest": "ECO-L1 ME箱子",
+
   "block.neoecoprototype.energized_me_chest": "盈能 ME箱子",
+
   "message.neoecoprototype.energized_me_chest.no_cell": "盈能 ME箱子无法读取存储元件。",
+
   "gui.neoecoprototype.out_of_power": "电量不足",
+
   "gui.neoecoprototype.energized_me_chest.configure": "配置已安装的存储元件",
+
   "gui.neoecoprototype.energized_me_chest.guide": "打开盈能 ME箱子指南",
 
+
+
   "block.neoecoprototype.simplify_energy_cell": "ECO - LT1 密度能量元件",
+
   "block.neoecoprototype.l1_energy_cell": "ECO - L1 能源元件",
+
   "block.neoecoprototype.simplify_storage_casing": "ECO - L1 存储子系统结构外壳",
+
   "block.neoecoprototype.simplify_green_aluminum_casing": "特质机壳",
+
   "block.neoecoprototype.nether_cryotheum_ore": "下界天外寒冰矿",
+
   "block.neoecoprototype.end_cryotheum_ore": "末地天外寒冰矿",
+
   "block.neoecoprototype.cryotheum_ore": "天外寒冰矿",
+
   "block.neoecoprototype.simplify_storage_interface": "L1 存储子系统接口",
-  "item.neoecoprototype.simplify_storage_interface.desc": "自身不能打开界面；与 L1 供能接口、终端 合成 L1 存储子系统通讯接口",
+
+  "item.neoecoprototype.simplify_storage_interface.desc": "子系统通讯接口",
+
   "block.neoecoprototype.simplify_storage_network_interface": "L1 存储子系统通讯接口",
+
   "block.neoecoprototype.simplify_storage_vent": "L1 存储子系统结构散热器",
+
   "block.neoecoprototype.simplify_computation_system": "ECO - C1 可扩展计算子系统主机",
+
   "block.neoecoprototype.simplify_computation_drive": "ECO - C1晶阵驱动器",
+
   "block.neoecoprototype.simplify_computation_threading_core": "ECO - CM1A 线程核心",
+
   "block.neoecoprototype.simplify_computation_parallel_core": "ECO - CT1 并行核心",
+
   "item.neoecoprototype.energized_computation_cell_4m": "ECO - CE1R 闪存晶阵",
+
   "block.neoecoprototype.simplify_computation_cooling_controller": "冷却系统控制器 - C1",
+
   "block.neoecoprototype.simplify_computation_transmitter": "ECO - C1 超导晶振传输总线",
+
   "block.neoecoprototype.simplify_computation_interface": "C1 计算子系统接口",
-  "item.neoecoprototype.simplify_computation_interface.desc": "自身不能打开界面；与 L1 供能接口、终端 合成 C1 计算子系统通讯接口",
+
+  "item.neoecoprototype.simplify_computation_interface.desc": "子系统通讯接口",
+
   "block.neoecoprototype.simplify_computation_network_interface": "C1 计算子系统通讯接口",
+
   "block.neoecoprototype.simplify_computation_casing": "ECO - C1 计算子结构外壳",
+
   "block.neoecoprototype.simplify_crafting_system": "ECO - F1可扩展合成子系统主机",
+
   "block.neoecoprototype.simplify_stonecutting_assembler": "L1 处理器装配室",
+
   "block.neoecoprototype.ec9_processor_assembler": "L1-EC9 处理器装配室",
+
   "block.neoecoprototype.simplify_pattern_provider": "L1 样板供应器",
+
   "block.neoecoprototype.simplify_powered_me_interface": "L1 供能接口",
+
   "item.neoecoprototype.cable_powered_me_interface": "L1 供能接口",
+
   "block.neoecoprototype.superconductive_interface": "盈能超导接口",
+
   "block.neoecoprototype.energized_computation_core": "盈能强化计算机核心",
+
   "item.neoecoprototype.superconductive_interface": "盈能超导接口",
+
   "item.neoecoprototype.cable_superconductive_interface": "盈能超导接口",
+
   "item.neoecoprototype.cable_pattern_provider": "L1 样板供应器",
+
   "block.neoecoprototype.simplify_crafting_pattern_bus": "F1 智能样板总线",
+
   "block.neoecoprototype.simplify_crafting_worker": "F1 工作核心",
+
   "block.neoecoprototype.simplify_crafting_parallel_core": "F1 并行核心",
+
   "block.neoecoprototype.simplify_crafting_vent": "F1 合成子系统散热器",
+
   "block.neoecoprototype.simplify_crafting_interface": "F1 合成子系统接口",
-  "item.neoecoprototype.simplify_crafting_interface.desc": "自身不能打开界面；与 L1 供能接口、终端 合成 F1 合成子系统通讯接口",
+
+  "item.neoecoprototype.simplify_crafting_interface.desc": "子系统通讯接口",
+
   "block.neoecoprototype.simplify_crafting_network_interface": "F1 合成子系统通讯接口",
+
   "block.neoecoprototype.simplify_crafting_casing": "F1 合成子系统外壳",
+
   "block.neoecoprototype.simplify_fluid_input_hatch": "F1 合成流体输入仓",
+
   "block.neoecoprototype.simplify_fluid_output_hatch": "F1 合成流体输出仓",
+
   "item.neoecoprototype.simplify_item_storage_cell_1k": "ECO - L1 1K 物品存储矩阵",
+
   "item.neoecoprototype.simplify_item_storage_cell_16k": "ECO - L1 16K 物品存储矩阵",
+
   "item.neoecoprototype.simplify_item_storage_cell_64k": "ECO - L1 64K 物品存储矩阵",
+
   "item.neoecoprototype.simplify_item_storage_matrix_housing": "ECO - L1 物品存储矩阵外壳",
+
   "item.neoecoprototype.simplify_fluid_storage_matrix_housing": "ECO - L1 流体存储矩阵外壳",
+
   "item.neoecoprototype.simplify_storage_component_1m": "ECO - L1 存储组件",
+
   "item.neoecoprototype.simplify_storage_component_4m": "ECO - L4 存储组件",
+
   "item.neoecoprototype.simplify_item_storage_cell_1m": "ECO - L1 1M 物品存储矩阵",
+
   "item.neoecoprototype.simplify_item_storage_cell_4m": "ECO - L1 4M 物品存储矩阵",
+
   "item.neoecoprototype.simplify_fluid_storage_cell_1k": "ECO - L1 1K 流体存储矩阵",
+
   "item.neoecoprototype.simplify_fluid_storage_cell_16k": "ECO - L1 16K 流体存储矩阵",
+
   "item.neoecoprototype.simplify_fluid_storage_cell_64k": "ECO - L1 64K 流体存储矩阵",
+
   "item.neoecoprototype.simplify_fluid_storage_cell_1m": "ECO - L1 1M 流体存储矩阵",
+
   "item.neoecoprototype.simplify_fluid_storage_cell_4m": "ECO - L1 4M 流体存储矩阵",
+
   "item.neoecoprototype.simplify_chemical_storage_matrix_housing": "ECO - L1 化学品存储矩阵外壳",
+
   "item.neoecoprototype.simplify_chemical_storage_cell_1k": "ECO - L1 1K 化学品存储矩阵",
+
   "item.neoecoprototype.simplify_chemical_storage_cell_16k": "ECO - L1 16K 化学品存储矩阵",
+
   "item.neoecoprototype.simplify_chemical_storage_cell_64k": "ECO - L1 64K 化学品存储矩阵",
+
   "item.neoecoprototype.simplify_chemical_storage_cell_1m": "ECO - L1 1M 化学品存储矩阵",
+
   "item.neoecoprototype.simplify_fe_cell_housing": "ECO - L1 FE存储矩阵外壳",
+
   "item.neoecoprototype.simplify_fe_storage_cell_1k": "ECO - L1 1K FE存储矩阵",
+
   "item.neoecoprototype.simplify_fe_storage_cell_1m": "ECO - L1 1M FE存储矩阵",
+
   "item.neoecoprototype.simplify_fe_storage_cell_4m": "ECO - L1 4M FE存储矩阵",
+
   "item.neoecoprototype.simplify_source_storage_matrix_housing": "ECO - L1 魔源存储矩阵外壳",
+
   "item.neoecoprototype.simplify_source_storage_cell_1k": "ECO - L1 1K 魔源存储矩阵",
+
   "item.neoecoprototype.simplify_source_storage_cell_16k": "ECO - L1 16K 魔源存储矩阵",
+
   "item.neoecoprototype.simplify_source_storage_cell_64k": "ECO - L1 64K 魔源存储矩阵",
+
   "item.neoecoprototype.simplify_source_storage_cell_1m": "ECO - L1 1M 魔源存储矩阵",
+
   "item.neoecoprototype.simplify_source_storage_cell_4m": "ECO - L1 4M 魔源存储矩阵",
+
   "item.neoecoprototype.simplify_chemical_storage_cell_4m": "ECO - L1 4M 化学品存储矩阵",
+
   "item.neoecoprototype.simplify_green_crystal_matrix": "绿晶晶格",
-  "tooltip.neoecoprototype.charged_green_crystal_matrix": "在 AE2 充能台上充能。潜行右键引雷将其击碎。",
+
+  "tooltip.neoecoprototype.charged_green_crystal_matrix": "将绿晶晶格放入压印器加工制成（上方放充能赛特斯水晶，下方放福禄伊克斯水晶粉）。潜行右键引雷将其击碎。",
   "tooltip.neoecoprototype.charged_green_crystal_matrix.chance": "引雷概率较低",
+
   "item.neoecoprototype.charged_green_crystal_matrix": "充能绿晶晶格",
+
   "item.neoecoprototype.beyond_storage_cell": "ECO - 超越维度存储矩阵",
+
   "item.neoecoprototype.simplify_concrete_storage_matrix_housing": "无限矩阵外壳",
+
   "item.neoecoprototype.simplify_concrete_storage_cell": "ECO - L1 无限混凝土存储矩阵",
+
   "item.neoecoprototype.simplify_concrete_storage_cell.desc": "压缩艺术，不可拆卸",
+
   "item.neoecoprototype.all_items_creative_cell": "创造全物品存储矩阵",
+
   "item.neoecoprototype.all_items_creative_cell.desc": "仅创造模式。挂在驱动器上时，本模组与 eco 的每一件物品都能无限取出；它不收取任何存入，所以不会把别的矩阵里的东西吸走。",
+
   "eco_cell_type.neoecoprototype.all_items": "全物品",
+
   "item.neoecoprototype.pattern_generator": "样板生成器",
+
   "item.neoecoprototype.pattern_generator.desc": "仅创造模式。右键获得最多 9 张编码样板，覆盖本模组与 eco 的配方；每次都会跳过背包里已有的，重复点击即可集齐整套。",
+
   "message.neoecoprototype.pattern_generator.given": "已放入 %s 张样板，再右键继续（共 %s 张可生成）。",
+
   "message.neoecoprototype.pattern_generator.complete": "背包里已经有全部 %s 张样板了。",
+
   "message.neoecoprototype.pattern_generator.full": "背包已满，只放下了 %s 张样板。",
+
   "message.neoecoprototype.pattern_generator.empty": "没有找到本模组或 eco 的可生成样板。",
+
   "message.neoecoprototype.pattern_generator.failed": "样板清单生成失败，详见日志。",
+
   "eco_cell_type.neoecoprototype.concrete": "混凝土",
+
   "item.neoecoprototype.simplify_singularity_cell": "ECO - L1 奇点矩阵",
+
   "item.neoecoprototype.simplify_sky_stone_dust_cell": "ECO - L1 陨石粉矩阵",
+
   "item.neoecoprototype.simplify_source_growing_cell": "ECO - L1 魔源单元",
+
   "item.neoecoprototype.simplify_structure_expansion_card": "ECOP - 结构扩容卡",
+
   "item.neoecoprototype.simplify_structure_expansion_card.desc": "用于升级或扩建已成型的多方块主机。\n\n[Shift + 右键]\n- 结构未满：一键扩建至最大长度。\n- 结构已满：自动升档至 L9（需背包材料）。\n\n[升档规则]\n- 旧方块会打包进「备份驱动」（右键可取回）。\n- 新方块材料直接从背包扣除。\n\n[消耗]\n- 成功扩建/升档：消耗此卡，留下一个「空迁移驱动」。\n- 空迁移驱动可合成回本卡（1换1）。\n- 失败（材料不足）：不消耗此卡。",
+
   "item.neoecoprototype.processor_assembly_workstation_card": "L1装配室集成工作站升级卡",
+
   "item.neoecoprototype.ae2_pattern_provider_to_l1_card": "L1 样板供应器升级卡",
+
   "item.neoecoprototype.ae2_interface_to_l1_powered_card": "L1 供能接口升级卡",
+
   "item.neoecoprototype.ae2_interface_to_l1_superconductive_card": "盈能超导接口升级卡",
+
   "gui.neoecoprototype.workstation.module.processor_assembly": "L1装配室集成工作站升级卡",
+
   "gui.neoecoprototype.workstation.module_short.processor_assembly": "L1 装配室",
+
   "card.neoecoprototype.upgrade.not_full": "还没满配：这台升格迁移驱动要 %s 格长的机器，驱动未生效",
+
   "card.neoecoprototype.migration.upgraded": "[eco研究系统] 升格协议执行完毕。您的设备已完成重构，数据保护生效中。",
+
   "card.neoecoprototype.migration.wrong_machine": "这只盘管的不是这台机器现在这一档，盘没有消耗",
+
   "card.neoecoprototype.migration.at_top": "主机等级已满，没有更高等级了",
+
   "card.neoecoprototype.expansion.busy": "这台机器正在建造中，或者你操作不了它",
+
   "card.neoecoprototype.expansion.crafting_busy": "当前主机存在任务，无法升级",
+
   "card.neoecoprototype.expansion.no_definition": "未找到符合要求的已经成型的主机",
+
   "card.neoecoprototype.expansion.at_top": "%1$s 已经是最高档，上面没有更高等级了（边长 %2$s 也已到顶）",
+
   "card.neoecoprototype.expansion.fixed_shape": "%1$s 只有一种固定形状，扩容卡既扩不动它，也没有档可升",
+
   "card.neoecoprototype.expansion.no_rung": "%1$s 边长已满（%2$s 格），但它这一档不在这张卡的阶梯上：一个方块都没动",
+
   "card.neoecoprototype.expansion.bagged": "换下的部分已备份在这只驱动（%s 项），右键取出",
+
   "card.neoecoprototype.expansion.bagged_dropped": "连驱动都放不下：它掉在主机那一格上，不会消失",
+
   "card.neoecoprototype.backup_drive.empty": "里面是空的",
+
   "card.neoecoprototype.backup_drive.empty_contents": "（空的）",
+
   "card.neoecoprototype.backup_drive.line": "%1$s ×%2$s",
+
   "card.neoecoprototype.backup_drive.more": "还有 %s 项",
+
   "card.neoecoprototype.backup_drive.unresolvable": "另有 %s 项现在认不出来，仍留在这里",
+
   "card.neoecoprototype.backup_drive.no_registries": "存有 %s 种物品；此处没有注册表访问，无法列出",
+
   "item.neoecoprototype.backup_drive": "备份驱动",
+
   "item.neoecoprototype.backup_drive.desc": "换下的部分备份在这里，右键可取出",
+
   "card.neoecoprototype.backup_drive.unresolvable_refusal": "里面有 %s 项现在的游戏认不出来，所以它不会自己清空",
+
   "card.neoecoprototype.expansion.not_formed": "这台主机还没成型：先用它面板上的一键建造，或把缺的那几格补上",
+
   "card.neoecoprototype.expansion.blocked": "诶，(%1$s, %2$s, %3$s) 这里有个奇怪的东西混进来了？",
+
   "card.neoecoprototype.expansion.short_of": "背包不够。这一档需要：%s",
+
   "card.neoecoprototype.expansion.partly_built": "放到一半放不下，结构已经改了一部分 —— 请检查还缺哪几格",
+
   "card.neoecoprototype.expansion.grown": "边长扩到 %1$s，新放了 %2$s 格",
+
   "card.neoecoprototype.expansion.upgraded": "已就地升到 %1$s：%2$s 格换了档，换下的部分备份在这只驱动里（右键取出），插着的存储矩阵与总线里的样板留在原位，通讯接口信息清空",
+
   "card.neoecoprototype.expansion.upgrade.shape": "两档的最高边长对不上（配置项改过），这次不换",
+
   "card.neoecoprototype.expansion.upgrade.host_missing": "背包里没有新主机，机器已按 L9 摆好但缺那一格 —— 补一块就能成型",
+
   "item.neoecoprototype.simplify_work_order_grow_l1_storage": "扩容 ECO - L1 可拓展存储子系统主机",
+
   "item.neoecoprototype.simplify_work_order_grow_storage_l4": "扩容 ECO - L4 可拓展存储子系统主机",
+
   "item.neoecoprototype.simplify_work_order_grow_storage_l6": "扩容 ECO - L6 可拓展存储子系统主机",
+
   "item.neoecoprototype.simplify_work_order_grow_storage_l9": "扩容 ECO - L9 可拓展存储子系统主机",
+
   "item.neoecoprototype.simplify_work_order_grow_computation_l4": "扩容 ECO - C4 可拓展计算子系统主机",
+
   "item.neoecoprototype.simplify_work_order_grow_computation_l6": "扩容 ECO - C6 可拓展计算子系统主机",
+
   "item.neoecoprototype.simplify_work_order_grow_computation_l9": "扩容 ECO - C9 可拓展计算子系统主机",
+
   "item.neoecoprototype.simplify_work_order_grow_crafting_l4": "扩容 ECO - F4 可拓展合成子系统主机",
+
   "item.neoecoprototype.simplify_work_order_grow_crafting_l6": "扩容 ECO - F6 可拓展合成子系统主机",
+
   "item.neoecoprototype.simplify_work_order_grow_crafting_l9": "扩容 ECO - F9 可拓展合成子系统主机",
+
   "item.neoecoprototype.simplify_work_order_grow_f1_crafting": "扩容 ECO - F1可扩展合成子系统主机",
+
   "item.neoecoprototype.simplify_work_order_grow_trinity": "扩容 ECO - Trinity 三合一主控",
+
   "item.neoecoprototype.simplify_work_order_upgrade_computation_l9": "升级 ECO - C9 可拓展计算子系统主机",
+
   "item.neoecoprototype.simplify_work_order_upgrade_crafting_l9": "升级 ECO - F9 可拓展合成子系统主机",
+
   "item.neoecoprototype.simplify_work_order_upgrade_storage_l9": "升级 ECO - L9 可拓展存储子系统主机",
+
   "card.neoecoprototype.expansion.pattern": "已写好工单样板：备齐 %s 件，出那张工单",
+
   "card.neoecoprototype.expansion.no_paper": "背包里没有纸，这张工单写不出来。这一档需要：%s",
+
   "card.neoecoprototype.expansion.no_blank": "背包里没有空白样板，这张工单样板写不出来。这一档需要：%s",
+
   "eco_cell_type.neoecoprototype.singularity": "奇点矩阵",
+
   "eco_cell_type.neoecoprototype.sky_stone_dust": "陨石粉矩阵",
+
   "eco_cell_type.neoecoprototype.source": "魔源单元",
+
   "emi.category.neoecoprototype.processor_assembler": "L1 装配室",
+
   "tooltip.neoecoprototype.singularity_stock": "自产库存：%2$s × %1$s",
+
   "tooltip.neoecoprototype.singularity_total": "累计产出：%2$s × %1$s",
+
   "tooltip.neoecoprototype.singularity_rate": "效率：每 %2$s %1$s",
+
   "tooltip.neoecoprototype.singularity_elapsed": "累计时长：%1$s",
+
   "tooltip.neoecoprototype.singularity_elapsed_ticks": "  合计 %1$s 刻",
+
   "tooltip.neoecoprototype.singularity_not_started": "尚未开始计数——装进驱动器才会开始",
+
   "tooltip.neoecoprototype.eco_supply_cell.contents": "无限供应：%s",
+
   "tooltip.neoecoprototype.eco_supply_cell.sink": "只接收上述资源；输入资源会被直接销毁",
+
   "tooltip.neoecoprototype.eco_supply_cell.broken": "绑定的 id 不存在：具体是哪一个见日志",
+
   "eco_cell_type.neoecoprototype.infinite": "无限存储矩阵",
+
   "item.neoecoprototype.not_implemented": "暂未实现",
+
   "item.neoecoprototype.pigmee_storage_matrix_housing": "ECO - 猪咪存储矩阵外壳",
+
   "item.neoecoprototype.pigmee_storage_cell": "ECO - 猪咪存储矩阵",
+
   "item.neoecoprototype.pigmee_storage_cell.desc": "猪咪的肚子空空的\n好像能装很多东西\n“你好，我吃一点”",
+
   "item.neoecoprototype.pigmee_storage_matrix_housing.desc": "胆子肥嘟嘟的猪咪",
+
   "item.neoecoprototype.simplify_storage_component_4m.desc": "是的，我是L4",
+
   "item.neoecoprototype.simplify_computation_cell_1m": "ECO - CE1 闪存晶阵",
+
   "itemGroup.neoecoprototype": "Neo ECO Prototype",
+
   "jade.neoecoprototype.online": "设备在线",
+
   "jade.neoecoprototype.offline": "设备离线",
+
   "jade.neoecoprototype.mounted": "驱动器已挂载",
+
   "jade.neoecoprototype.unmounted": "驱动器未挂载",
+
   "jade.neoecoprototype.transfer_unmounted": "驱动器未挂载（存储接口传输中，元件已临时卸载）",
+
   "jade.neoecoprototype.mounted_cell": "%1$s× %2$s",
+
   "jade.neoecoprototype.types_infinite": "%s / ∞ 类型",
+
   "jade.neoecoprototype.machine_mind": "机魂：%1$s · 空闲消耗：%2$s AE/t",
+
   "machine_mood.neoecoprototype.calm": "平静",
+
   "machine_mood.neoecoprototype.slacking": "摸鱼",
+
   "machine_mood.neoecoprototype.happy": "开心",
+
   "jade.neoecoprototype.formed": "结构已成形",
+
   "jade.neoecoprototype.unformed": "结构未成形",
+
   "jade.neoecoprototype.drives": "%s / %s 台驱动器已装入存储矩阵",
+
   "jade.neoecoprototype.computation_cpus": "活跃计算 CPU：%s",
+
   "config.jade.plugin_neoecoprototype.simplify_drive": "ECO - L1 存储矩阵驱动器",
+
   "config.jade.plugin_neoecoprototype.simplify_computation_drive": "ECO - C1 晶阵驱动器",
+
   "config.jade.plugin_neoecoprototype.simplify_storage_controller": "ECO - L1 存储子系统主机",
+
   "config.jade.plugin_neoecoprototype.simplify_crafting_system": "ECO - F1 合成子系统主机",
+
   "config.jade.plugin_neoecoprototype.wireless_links": "ECO - 无线设备链路",
+
   "config.jade.plugin_neoecoprototype.interface_controller_network": "ECO - 接口控制器网络状态",
+
   "config.jade.plugin_neoecoprototype.eco_drive_self_grow": "ECO - 自产矩阵库存",
+
   "config.jade.plugin_neoecoae.eco_storage_system": "Neo ECO 存储子系统",
+
   "gui.neoecoprototype.multiblock.too_far": "请靠近控制器。",
+
   "gui.neoecoprototype.multiblock.server_only": "该操作只能在服务端执行。",
+
   "gui.neoecoprototype.multiblock.already_formed": "存储子系统已经成形。",
+
   "gui.neoecoprototype.multiblock.build_in_progress": "自动搭建正在进行中。",
+
   "gui.neoecoprototype.multiblock.no_plan": "没有可用的结构方案。",
+
   "gui.neoecoprototype.multiblock.conflicts": "无法搭建：有 %s 个目标位置被占用。",
+
   "gui.neoecoprototype.multiblock.missing_items": "无法搭建：背包中缺少所需方块。",
+
   "gui.neoecoprototype.l1_storage_cells": "L1 存储元件",
+
   "item.neoecoprototype.simplify_small_bulk_fluid_storage_cell": "ECO - L1 小宗流体存储矩阵（3种类型）",
+
   "item.neoecoprototype.simplify_small_bulk_fluid_storage_cell_expanded": "ECO - L1 小宗流体扩展存储矩阵（10种类型）",
+
   "item.neoecoprototype.simplify_small_bulk_chemical_storage_cell": "ECO - L1 小宗化学品存储矩阵（3种类型）",
+
   "item.neoecoprototype.simplify_small_bulk_chemical_storage_cell_expanded": "ECO - L1 小宗化学品扩展存储矩阵（10种类型）",
+
   "item.neoecoprototype.simplify_small_bulk_expansion_card": "L1 小宗扩展卡",
+
   "item.neoecoprototype.simplify_small_bulk_storage_cell_expanded": "ECO - L1 小宗扩展存储矩阵（10种类型）",
+
   "item.neoecoprototype.simplify_universal_storage_cell_1m": "ECO - L1 全能 1M 存储矩阵",
+
   "item.neoecoprototype.simplify_quantum_storage_cell_1k": "ECO - L1 量子 1K 存储矩阵",
+
   "item.neoecoprototype.simplify_universal_storage_matrix_housing": "ECO - L1 全能存储矩阵外壳",
+
   "item.neoecoprototype.simplify_spent_nuclear_waste_storage_matrix_housing": "ECO - L1 乏核废料存储矩阵外壳",
+
   "item.neoecoprototype.simplify_spent_nuclear_waste_storage_cell_1k": "ECO - L1 乏核废料 1K 存储矩阵",
+
   "item.neoecoprototype.simplify_spent_nuclear_waste_storage_cell_1m": "ECO - L1 乏核废料 1M 存储矩阵",
+
   "item.neoecoprototype.simplify_complex_universal_storage_matrix_housing": "ECO - L1 复合全能存储矩阵外壳",
+
   "item.neoecoprototype.simplify_complex_universal_storage_cell_1k": "ECO - L1 复合全能 1K 存储矩阵",
+
   "item.neoecoprototype.simplify_complex_universal_storage_cell_1m": "ECO - L1 复合全能 1M 存储矩阵",
+
   "item.neoecoprototype.simplify_small_bulk_storage_cell": "ECO - L1 小宗存储矩阵（3种类型）",
+
   "item.neoecoprototype.simplify_small_bulk_storage_cell.desc": "在工作台与扩展卡合成可升级为 10 类型",
+
   "item.neoecoprototype.simplify_quantum_storage_matrix_housing": "ECO - L1 量子存储矩阵外壳",
+
   "item.neoecoprototype.simplify_small_bulk_storage_matrix_housing": "ECO - L1 小宗存储矩阵外壳",
+
   "item.neoecoprototype.simplify_small_bulk_fluid_storage_matrix_housing": "ECO - L1 小宗流体存储矩阵外壳",
+
   "item.neoecoprototype.simplify_small_bulk_chemical_storage_matrix_housing": "ECO - L1 小宗化学品存储矩阵外壳",
+
   "block.neoecoprototype.fumo_doll_reliqwq": "reliqwq 的 Fumo 玩偶",
+
   "block.neoecoprototype.fumo_doll_yang120": "Yang120 的 Fumo 玩偶",
+
   "block.neoecoprototype.fumo_doll_yang120_cpu": "yang咪口算单元",
+
   "item.neoecoprototype.fumo_doll_yang120_cpu.desc": "120 MiB 合成存储 · 120 并行",
+
   "block.neoecoprototype.fumo_doll_yang120_giant": "巨大的 Yang120 Fumo 玩偶",
+
   "block.neoecoprototype.fumo_doll_kouooki": "kouooki 的 Fumo 玩偶",
+
   "block.neoecoprototype.fumo_doll_tedxenon": "TedXenon 的 Fumo 玩偶",
+
   "item.neoecoprototype.simplify_universal_storage_cell_1k": "ECO - L1 全能 1K 存储矩阵",
+
   "item.neoecoprototype.simplify_quantum_storage_cell_1m": "ECO - L1 量子 1M 存储矩阵",
+
   "jei.neoecoprototype.processor_assembler.encode_hint": "直接制作处理器，与分子装配室逻辑类似。",
+
   "jei.neoecoprototype.cell_upgrade": "存储单元升格",
+
   "jei.neoecoprototype.processor_assembler.no_match": "这张配方有一种原料当前匹配不到任何物品，无法编码样板。",
+
   "block.neoecoprototype.energized_computation_threading_core": "盈能强化线程核心",
+
   "item.neoecoprototype.energized_computation_threading_core": "盈能强化线程核心",
+
   "config.jade.plugin_neoecoae.large_workstation_patterns": "大型工作站样板",
+
   "block.neoecoprototype.flawless_budding_grette": "无瑕格里特母岩",
+
   "block.neoecoprototype.flawed_budding_grette": "有瑕格里特母岩",
+
   "block.neoecoprototype.chipped_budding_grette": "开裂格里特母岩",
+
   "block.neoecoprototype.damaged_budding_grette": "损坏格里特母岩",
+
   "block.neoecoprototype.small_grette_bud": "小型格里特芽",
+
   "block.neoecoprototype.medium_grette_bud": "中型格里特芽",
+
   "block.neoecoprototype.large_grette_bud": "大型格里特芽",
+
   "block.neoecoprototype.grette_cluster": "格里特簇",
+
   "block.neoecoprototype.grette_crystal_block": "格里特水晶块",
+
   "item.neoecoprototype.grette_crystal": "格里特水晶",
+
   "item.neoecoprototype.grette_crystal_dust": "格里特水晶粉",
+
   "item.neoecoprototype.cryotheum_ice_cream": "极寒凛冰冰淇淋",
+
   "block.neoecoprototype.cryotheum_ice_cream": "极寒凛冰冰淇淋",
+
   "fluid_type.neoecoprototype.cryotheum_ice_cream": "极寒凛冰冰淇淋",
+
   "fluid_type.neoecoprototype.powder_snow": "液态细雪",
+
   "tag.fluid.c.powder_snow": "液态细雪",
+
   "block.neoecoprototype.cryotheum_ice_cream_block": "极寒凛冰冰淇淋块",
+
   "item.neoecoprototype.cryotheum_ice_cream_bucket": "极寒凛冰冰淇淋桶",
+
   "block.neoecoprototype.meteorite_core": "陨石核心",
+
   "block.neoecoprototype.dissolution_solution": "解离液",
+
   "fluid_type.neoecoprototype.dissolution_solution": "解离液",
+
   "item.neoecoprototype.dissolution_bucket": "解离液桶",
+
   "block.neoecoprototype.meteorite_dissociator": "陨石核心解离器",
+
   "block.neoecoprototype.workstation_preview": "L1 装配工作站预览",
+
   "gui.neoecoprototype.dissociator_catalyst": "催化剂：常驻加成件，不会被消耗",
+
   "gui.neoecoprototype.dissociator_faces": "配置自动化面",
+
   "gui.neoecoprototype.dissociator_faces_close": "关闭自动化面配置",
+
   "gui.neoecoprototype.dissociator_faces_reset": "把所有面设为无",
+
   "gui.neoecoprototype.dissociator_face.down": "底面",
+
   "gui.neoecoprototype.dissociator_face.north": "北面",
+
   "gui.neoecoprototype.dissociator_face.west": "西面",
+
   "gui.neoecoprototype.dissociator_face.east": "东面",
+
   "gui.neoecoprototype.dissociator_face.south": "南面",
+
   "gui.neoecoprototype.dissociator_face.up": "顶面",
+
   "gui.neoecoprototype.dissociator_face_mode.none": "自动化：无",
+
   "gui.neoecoprototype.dissociator_face_mode.input": "自动化：输入",
+
   "gui.neoecoprototype.dissociator_face_mode.output": "自动化：输出",
+
   "gui.neoecoprototype.dissociator_face_mode.both": "自动化：输入与输出",
+
   "block.neoecoprototype.energized_energy_cell_16g": "盈能能源元件",
+
   "block.neoecoprototype.energized_energy_cell_512g": "空盈能源元件",
+
   "item.neoecoprototype.wireless_link_card": "链路复用连接卡",
+
   "item.neoecoprototype.wireless_link_card.tooltip": "Shift+右键设备绑定到卡上，再 Shift+右键另一台即合并 AE2 网络；绑定在合并后保留。",
+
   "item.neoecoprototype.wireless_link_card.mode": "当前模式：%s（Shift+滚轮切换）",
+
   "item.neoecoprototype.wireless_link_card.mode_connect_label": "连接",
+
   "item.neoecoprototype.wireless_link_card.mode_disconnect_label": "断开",
+
   "item.neoecoprototype.wireless_link_card.mode_connect_desc": "连接模式：放置设备自动连线，Shift+右键设备可标记或连线",
+
   "item.neoecoprototype.wireless_link_card.mode_disconnect_desc": "断开模式：放置设备不会自动连线，Shift+右键设备拆掉它身上的无线链路",
+
   "item.neoecoprototype.wireless_link_card.check": "右键空气查看通讯核心还剩多少频道。",
+
   "item.neoecoprototype.wireless_link_card.holds": "已记录：%s",
+
   "item.neoecoprototype.wireless_link_card.disabled": "服务端配置文件无线 ME 链接（wireless_links）功能未开启，无线链路卡失效。",
+
   "item.neoecoprototype.wireless_link_card.balance_none": "链路卡未连接网络节点，请连接网络节点",
+
   "gui.neoecoprototype.wireless_link.mode_connect": "连接模式",
+
   "gui.neoecoprototype.wireless_link.mode_disconnect": "断开模式",
+
   "gui.neoecoprototype.wireless_link.link_failed": "无线链路连接失败，请检查网络节点",
+
   "gui.neoecoprototype.wireless_link.channels": "通讯核心还剩 %s 频道",
+
   "gui.neoecoprototype.wireless_link.channels_none": "%s 网络节点为空，请绑定正确后再试",
+
   "gui.neoecoprototype.wireless_link.dropped": "已拆掉无线链路，通讯核心还剩 %s 频道",
+
   "gui.neoecoprototype.wireless_link.carries_none": "这里没有无线链路，通讯核心还剩 %s 频道",
+
   "gui.neoecoprototype.wireless_manager.title": "无线链路管理",
+
   "gui.neoecoprototype.wireless_manager.apply_group": "应用分组",
+
   "gui.neoecoprototype.wireless_manager.group_applied": "之后新建的链路将使用分组 %s。",
+
   "gui.neoecoprototype.wireless_manager.ungrouped": "（未分组）",
+
   "gui.neoecoprototype.wireless_manager.group": "链路分组",
+
   "gui.neoecoprototype.wireless_manager.refresh": "刷新状态",
+
   "gui.neoecoprototype.wireless_manager.unlink_group": "按分组解绑",
+
   "gui.neoecoprototype.wireless_manager.help": "应用会命名列表中的链路；卡片有标记时只命名该端的链路。留空表示未分组。",
+
   "gui.neoecoprototype.wireless_manager.empty": "当前没有记录的无线链路。",
+
   "gui.neoecoprototype.wireless_manager.marked": "卡片标记端：%s | %s",
+
   "item.neoecoprototype.migration_drive_1_4": "ECOP 1-4 闪速升格迁移驱动",
+
   "item.neoecoprototype.migration_drive_4_6": "ECOP 4-6 闪速升格迁移驱动",
+
   "item.neoecoprototype.migration_drive_6_9": "ECOP 6-9 闪速升格迁移驱动",
+
   "item.neoecoprototype.migration_drive_empty": "ECOP-EMP 空迁移驱动",
+
   "item.neoecoprototype.migration_drive_creative": "ECOP-CRE 闪速升格迁移驱动",
+
   "item.neoecoprototype.migration_drive_creative.desc": "蕴含研究系统的奥秘。",
+
   "tag.neoecoprototype.storage_matrices": "L1 存储矩阵",
+
   "advancement.neoecoprototype.root.title": "Neo ECO Prototype",
+
   "advancement.neoecoprototype.root.description": "闪亮开局——获得一个绿晶晶格。品质优秀，造价低廉",
+
   "advancement.neoecoprototype.storage_controller.title": "原型机启动",
+
   "advancement.neoecoprototype.storage_controller.description": "获得一个 L1 存储子系统控制器。目前它除了发光什么也不会干，但看上去很原型。",
+
   "advancement.neoecoprototype.drive_mounted.title": "谁还有多余存储矩阵",
+
   "advancement.neoecoprototype.drive_mounted.description": "获得一台 L1 存储矩阵驱动器。万事俱备，现在就差……",
+
   "advancement.neoecoprototype.first_l1_cell.title": "1K也是K",
+
   "advancement.neoecoprototype.first_l1_cell.description": "获得一个 L1 存储元件。老旧的元件似乎也能拥有疯狂的能力。",
+
   "advancement.neoecoprototype.assembler_built.title": "再见了压印器",
+
   "advancement.neoecoprototype.assembler_built.description": "获得一个 L1 处理器装配室，以取代效率低下的压印器。",
+
   "advancement.neoecoprototype.computation_host.title": "算力支持",
+
   "advancement.neoecoprototype.computation_host.description": "获得一台 C1 计算子系统控制器，它需要使用细雪来散热。",
+
   "advancement.neoecoprototype.crafting_host.title": "解放双手",
+
   "advancement.neoecoprototype.crafting_host.description": "获得一台 F1 合成子系统控制器，以取代繁琐的合成处理器。",
+
   "advancement.neoecoprototype.pattern_provider.title": "三倍快乐",
+
   "advancement.neoecoprototype.pattern_provider.description": "获得一台 L1 样板供应器，它有27个样板槽位。",
+
   "advancement.neoecoprototype.small_bulk.title": "小宗虽小……",
+
   "advancement.neoecoprototype.small_bulk.description": "获得一个小宗存储矩阵。它不需要压缩链。",
+
   "advancement.neoecoprototype.fe_matrix.title": "一块电池",
+
   "advancement.neoecoprototype.fe_matrix.description": "获得一个 FE 存储矩阵，用于存储大量能量。",
+
   "advancement.neoecoprototype.chemical_matrix.title": "气体矩阵",
+
   "advancement.neoecoprototype.chemical_matrix.description": "获得一个 L1 化学品存储矩阵，用于存储化学品。",
+
   "advancement.neoecoprototype.mind.title": "机魂大悦",
+
   "advancement.neoecoprototype.mind.description": "合成子系统似乎有了自己的意识……",
+
   "advancement.neoecoprototype.tix_doll.title": "我在主机里",
+
   "advancement.neoecoprototype.tix_doll.description": "获得一个神秘机器人的玩偶。",
+
   "advancement.neoecoprototype.energized_cell.title": "盈用能源",
+
   "advancement.neoecoprototype.energized_cell.description": "获得一个盈能能源元件，并用它存储AE能量。",
+
   "advancement.neoecoprototype.powered_interface.title": "它在发电！",
+
   "advancement.neoecoprototype.powered_interface.description": "获得一个供能接口或盈能超导接口，以取代原始的水晶谐振发电机。",
+
   "advancement.neoecoprototype.migration_drive.title": "一步登顶",
+
   "advancement.neoecoprototype.migration_drive.description": "拿到一个升格驱动。安全又高效。",
+
   "chemical.neoecoprototype.milk": "牛奶",
+
   "key_type.neoecoprototype.music": "音乐",
+
   "key.neoecoprototype.music_data": "音乐数据",
+
   "block.neoecoprototype.music_jukebox": "ME 唱片机",
+
   "item.neoecoprototype.music_data_disc": "音乐数据唱片",
+
   "tooltip.neoecoprototype.music_data_disc_empty": "空白——尚未录入唱片",
+
   "tooltip.neoecoprototype.music_data_disc_songs": "已录入：%s 首",
+
   "tooltip.neoecoprototype.music_data_disc_remaining": "剩余时长：%s",
+
   "block.neoecoprototype.music_recorder": "音乐录制机",
+
   "gui.neoecoprototype.music_recorder_data_slot": "数据唱片",
+
   "gui.neoecoprototype.music_recorder_idle": "空闲",
+
   "gui.neoecoprototype.music_recorder_now_playing": "正在播放：%s",
+
   "gui.neoecoprototype.music_recorder_paused": "已暂停",
+
   "gui.neoecoprototype.music_recorder_pause": "暂停 / 继续",
+
   "gui.neoecoprototype.music_recorder_skip": "跳过此曲",
+
   "jei.neoecoprototype.music_data.info": "音乐数据由音乐录制机录入：放入最多 12 张唱片，每首完整播放的歌曲都会写进数据唱片。把数据唱片放进 ME 唱片机即可为 ME 网络提供音乐，也可以在数据重组器里把 20 音乐转化为 1 数据流。",
+
   "gui.neoecoprototype.wireless_manager.row_head": "%1$s | %2$s",
+
   "gui.neoecoprototype.wireless_manager.row_tail": "-> %1$s | %2$s",
+
   "gui.neoecoprototype.wireless_manager.live": "在线",
+
   "gui.neoecoprototype.wireless_manager.not_live": "休眠",
+
   "gui.neoecoprototype.wireless_manager.more": "另有 %s 条",
+
   "gui.neoecoprototype.wireless_manager.group_assigned": "%s 条链路已归入分组 %s。",
+
   "block.neoecoprototype.subsystem_channel_module": "ECOP 网络子系统频道通讯核心",
+
   "item.neoecoprototype.subsystem_channel_module": "ECOP 网络子系统频道通讯核心",
+
   "item.neoecoprototype.l1_signal_booster_card": "L1信号增幅卡",
+
   "gui.neoecoprototype.wireless_module.title": "ECOP 网络子系统频道通讯核心",
+
   "gui.neoecoprototype.wireless_module.available_upgrade": "可用升级：L1信号增幅卡",
+
   "gui.neoecoprototype.wireless_module.page": "%1$s/%2$s",
+
   "gui.neoecoprototype.wireless_module.port_line_free": "空闲%1$s",
+
   "gui.neoecoprototype.wireless_module.info_available": "可用：%1$s",
+
   "gui.neoecoprototype.wireless_module.info_adhoc": "无控制器",
+
   "gui.neoecoprototype.wireless_module.info_state": "状态 %1$s",
+
   "gui.neoecoprototype.wireless_module.info_dimension": "%1$s",
+
   "gui.neoecoprototype.wireless_module.dim_overworld": "主世界",
+
   "gui.neoecoprototype.wireless_module.dim_nether": "下界",
+
   "gui.neoecoprototype.wireless_module.dim_end": "末地",
+
   "gui.neoecoprototype.wireless_module.btn_highlight": "亮",
+
   "gui.neoecoprototype.wireless_module.btn_refresh": "刷",
+
   "gui.neoecoprototype.wireless_module.btn_unlink": "断",
+
   "gui.neoecoprototype.wireless_module.tip_highlight": "高亮选中链路的两端",
+
   "gui.neoecoprototype.wireless_module.tip_refresh": "重新读取端口与链路",
+
   "gui.neoecoprototype.wireless_module.tip_unlink": "断开选中的链路",
+
   "gui.neoecoprototype.wireless_module.tip_guide": "打开这台机器的指南页",
+
   "gui.neoecoprototype.wireless_module.tip_prev": "上一页",
+
   "gui.neoecoprototype.wireless_module.tip_next": "下一页",
+
   "gui.neoecoprototype.wireless_module.port_current": "节点%1$s",
+
   "gui.neoecoprototype.wireless_module.tip_prev_port": "上一个节点",
+
   "gui.neoecoprototype.wireless_module.tip_next_port": "下一个节点",
+
   "gui.neoecoprototype.wireless_module.tip_port": "列出节点%1$s上的链路",
+
   "gui.neoecoprototype.wireless_module.info_tip_idle": "空闲：%1$s/%2$s 个节点在载网络，剩余 %3$s 个频道",
+
   "gui.neoecoprototype.wireless_module.info_tip_healthy": "良好：%1$s 个节点都在载网络，剩余 %2$s 个频道",
+
   "gui.neoecoprototype.wireless_module.node_details": "节点详情",
+
   "commands.neoecoprototype.wireless.clear_recent_nodes": "已清除当前维度最近建立的 %s 条节点连接。",
+
   "gui.neoecoprototype.wireless_module.info_tip_congested": "拥塞：%1$s 个频道已全部占用",
+
   "jade.neoecoprototype.wireless_link.live": "频分复用链路：虚拟化节点已接入",
+
   "jade.neoecoprototype.wireless_link.waiting": "频分复用链路：等待虚拟化节点接入",
+
   "jade.neoecoprototype.wireless_link.more": "另有 %s 条",
+
   "jade.neoecoprototype.interface_controller.online": "已连接到控制器网络",
+
   "jade.neoecoprototype.interface_controller.offline": "未连接到控制器网络",
+
   "curios.identifier.universal_link_card": "全能复用连接卡栏位",
+
   "block.neoecoprototype.communication_base": "通讯核心基座",
+
   "block.neoecoprototype.communication_core": "通讯核心塔身",
+
   "block.neoecoprototype.communication_range_module": "范围增幅模块",
+
   "block.neoecoprototype.communication_efficient_module": "高效通讯模块",
+
   "gui.neoecoprototype.comm_core.already_formed": "通讯塔已成型。",
+
   "tooltip.neoecoprototype.singularity_shift_hint": "  按住 Shift 查看精确刻数",
+
   "block.neoecoprototype.simplify_crafting_storage_4m": "4M ECOP合成存储器",
+
   "block.neoecoprototype.simplify_crafting_unit": "ECOP并行合成单元",
+
   "item.neoecoprototype.simplify_crafting_unit.desc": "每方块提供16条并行线程",
+
+  "item.neoecoprototype.simplify_stonecutting_assembler.desc": "基础拥有4倍并行（每周期最多执行4份）",
+
+  "item.neoecoprototype.ec9_processor_assembler.desc": "拥有64并行（默认每周期最多执行64份）",
+
   "item.neoecoprototype.lightning_self_supply_matrix": "闪电自产矩阵",
+
   "tooltip.neoecoprototype.lightning_matrix.contents": "供应：%s",
+
   "tooltip.neoecoprototype.lightning_matrix.rate": "补充高压 %s / 超高压 %s，每 %s 秒",
+
   "tooltip.neoecoprototype.lightning_matrix.sink": "拒收存入，未用额度保留。"
+
 }

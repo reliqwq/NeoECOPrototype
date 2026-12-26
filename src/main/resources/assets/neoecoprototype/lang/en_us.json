@@ -1,435 +1,872 @@
 {
+
   "pack.neoecoprototype.legacy": "Neo ECO Prototype Legacy Art",
+
   "block.neoecoprototype.simplify_trinity_controller": "ECO - Trinity Unified Controller",
+
   "block.neoecoprototype.simplify_trinity_storage_module": "Trinity Storage Module",
+
   "block.neoecoprototype.simplify_trinity_computation_module": "Trinity Computation Module",
+
   "block.neoecoprototype.simplify_trinity_crafting_module": "Trinity Crafting Module",
+
   "item.neoecoprototype.simplify_small_bulk_storage_cell": "ECO - L1 Small Bulk Storage Cell (3 Types)",
+
   "item.neoecoprototype.simplify_small_bulk_storage_cell.desc": "Craft with the expansion card in a crafting table to upgrade to 10 types",
+
   "item.neoecoprototype.simplify_small_bulk_storage_cell_expanded": "ECO - L1 Small Bulk Storage Cell (10 Types)",
+
   "item.neoecoprototype.simplify_small_bulk_expansion_card": "L1 Small Bulk Expansion Card",
+
   "block.neoecoprototype.simplify_storage_controller": "ECO - L1 Extensible Storage Subsystem Controller",
+
   "block.neoecoprototype.simplify_drive": "ECO - L1 Storage Matrix Drive",
+
   "block.neoecoprototype.ec1_me_chest": "ECO-L1 ME Chest",
+
   "block.neoecoprototype.energized_me_chest": "Energized ME Chest",
+
   "message.neoecoprototype.energized_me_chest.no_cell": "The Energized ME Chest cannot read a storage cell.",
+
   "gui.neoecoprototype.out_of_power": "Out of power",
+
   "gui.neoecoprototype.energized_me_chest.configure": "Configure installed storage cell",
+
   "gui.neoecoprototype.energized_me_chest.guide": "Open the Energized ME Chest guide",
 
+
+
   "block.neoecoprototype.simplify_energy_cell": "ECO - LT1 Density Energy Cell",
+
   "block.neoecoprototype.l1_energy_cell": "ECO - L1 Energy Cell",
+
   "block.neoecoprototype.simplify_storage_casing": "ECO - L1 Storage Subsystem Structural Casing",
+
   "block.neoecoprototype.simplify_green_aluminum_casing": "Trait Casing",
+
   "block.neoecoprototype.nether_cryotheum_ore": "Nether Cryotheum Ore",
+
   "block.neoecoprototype.end_cryotheum_ore": "End Cryotheum Ore",
+
   "block.neoecoprototype.cryotheum_ore": "Cryotheum Ore",
+
   "block.neoecoprototype.simplify_storage_interface": "L1 Storage Subsystem Interface",
-  "item.neoecoprototype.simplify_storage_interface.desc": "Cannot open a screen on its own; combine with L1 Powered ME Interface and Terminal to craft L1 Storage Subsystem Communication Interface",
+
+  "item.neoecoprototype.simplify_storage_interface.desc": "Subsystem Communication Interface",
+
   "block.neoecoprototype.simplify_storage_network_interface": "L1 Storage Subsystem Communication Interface",
+
   "block.neoecoprototype.simplify_storage_vent": "L1 Storage Subsystem Structural Radiator",
+
   "block.neoecoprototype.simplify_computation_system": "ECO - C1 Extensible Computation Subsystem Host",
+
   "block.neoecoprototype.simplify_computation_drive": "ECO - C1 Crystal Array Drive",
+
   "block.neoecoprototype.simplify_computation_threading_core": "ECO - CM1A Thread Core",
+
   "block.neoecoprototype.simplify_computation_parallel_core": "ECO - CT1 Parallel Core",
+
   "item.neoecoprototype.energized_computation_cell_4m": "ECO - CE1R Flash Crystal Array",
+
   "block.neoecoprototype.simplify_computation_cooling_controller": "Cooling System Controller - C1",
+
   "block.neoecoprototype.simplify_computation_transmitter": "ECO - C1 Superconducting Crystal Oscillator Transmission Bus",
+
   "block.neoecoprototype.simplify_computation_interface": "C1 Computation Subsystem Interface",
-  "item.neoecoprototype.simplify_computation_interface.desc": "Cannot open a screen on its own; combine with L1 Powered ME Interface and Terminal to craft C1 Computation Subsystem Communication Interface",
+
+  "item.neoecoprototype.simplify_computation_interface.desc": "Subsystem Communication Interface",
+
   "block.neoecoprototype.simplify_computation_network_interface": "C1 Computation Subsystem Communication Interface",
+
   "block.neoecoprototype.simplify_computation_casing": "ECO - C1 Computation Substructure Casing",
+
   "block.neoecoprototype.simplify_crafting_system": "ECO - F1 Extensible Crafting Subsystem Host",
+
   "block.neoecoprototype.simplify_stonecutting_assembler": "L1 Processor Assembler",
+
   "block.neoecoprototype.ec9_processor_assembler": "L1-EC9 Processor Assembler",
+
   "block.neoecoprototype.simplify_pattern_provider": "L1 Pattern Provider",
+
   "block.neoecoprototype.simplify_powered_me_interface": "L1 Powered ME Interface",
+
   "item.neoecoprototype.cable_powered_me_interface": "L1 Cable Powered ME Interface",
+
   "block.neoecoprototype.superconductive_interface": "Energized Superconductive Interface",
+
   "block.neoecoprototype.energized_computation_core": "Energized Reinforced Computation Core",
+
   "item.neoecoprototype.superconductive_interface": "Energized Superconductive Interface",
+
   "item.neoecoprototype.cable_superconductive_interface": "Energized Superconductive Interface",
+
   "item.neoecoprototype.cable_pattern_provider": "L1 Cable Pattern Provider",
+
   "block.neoecoprototype.simplify_crafting_pattern_bus": "F1 Intelligent Pattern Bus",
+
   "block.neoecoprototype.simplify_crafting_worker": "F1 Worker Core",
+
   "block.neoecoprototype.simplify_crafting_parallel_core": "F1 Parallel Core",
+
   "block.neoecoprototype.simplify_crafting_vent": "F1 Crafting Subsystem Radiator",
+
   "block.neoecoprototype.simplify_crafting_interface": "F1 Crafting Subsystem Interface",
-  "item.neoecoprototype.simplify_crafting_interface.desc": "Cannot open a screen on its own; combine with L1 Powered ME Interface and Terminal to craft F1 Crafting Subsystem Communication Interface",
+
+  "item.neoecoprototype.simplify_crafting_interface.desc": "Subsystem Communication Interface",
+
   "block.neoecoprototype.simplify_crafting_network_interface": "F1 Crafting Subsystem Communication Interface",
+
   "block.neoecoprototype.simplify_crafting_casing": "F1 Crafting Subsystem Casing",
+
   "block.neoecoprototype.simplify_fluid_input_hatch": "F1 Crafting Fluid Input Hatch",
+
   "block.neoecoprototype.simplify_fluid_output_hatch": "F1 Crafting Fluid Output Hatch",
+
   "item.neoecoprototype.simplify_item_storage_cell_1k": "ECO - L1 Item Storage Matrix 1K",
+
   "item.neoecoprototype.simplify_item_storage_cell_16k": "ECO - L1 Item Storage Matrix 16K",
+
   "item.neoecoprototype.simplify_item_storage_cell_64k": "ECO - L1 Item Storage Matrix 64K",
+
   "item.neoecoprototype.simplify_item_storage_matrix_housing": "ECO - L1 Item Storage Matrix Housing",
+
   "item.neoecoprototype.simplify_fluid_storage_matrix_housing": "ECO - L1 Fluid Storage Matrix Housing",
+
   "item.neoecoprototype.simplify_storage_component_1m": "ECO - L1 Storage Component",
+
   "item.neoecoprototype.simplify_storage_component_4m": "ECO - L4 Storage Component",
+
   "item.neoecoprototype.simplify_item_storage_cell_1m": "ECO - L1 Item Storage Matrix 1M",
+
   "item.neoecoprototype.simplify_item_storage_cell_4m": "ECO - L1 Item Storage Matrix 4M",
+
   "item.neoecoprototype.simplify_fluid_storage_cell_1k": "ECO - L1 Fluid Storage Matrix 1K",
+
   "item.neoecoprototype.simplify_fluid_storage_cell_16k": "ECO - L1 Fluid Storage Matrix 16K",
+
   "item.neoecoprototype.simplify_fluid_storage_cell_64k": "ECO - L1 Fluid Storage Matrix 64K",
+
   "item.neoecoprototype.simplify_fluid_storage_cell_1m": "ECO - L1 Fluid Storage Matrix 1M",
+
   "item.neoecoprototype.simplify_fluid_storage_cell_4m": "ECO - L1 Fluid Storage Matrix 4M",
+
   "item.neoecoprototype.simplify_chemical_storage_matrix_housing": "ECO - L1 Chemical Storage Matrix Housing",
+
   "item.neoecoprototype.simplify_universal_storage_matrix_housing": "ECO - L1 Universal Storage Matrix Housing",
+
   "item.neoecoprototype.simplify_spent_nuclear_waste_storage_matrix_housing": "ECO - L1 Spent Nuclear Waste Storage Matrix Housing",
+
   "item.neoecoprototype.simplify_spent_nuclear_waste_storage_cell_1k": "ECO - L1 Spent Nuclear Waste 1K Storage Matrix",
+
   "item.neoecoprototype.simplify_spent_nuclear_waste_storage_cell_1m": "ECO - L1 Spent Nuclear Waste 1M Storage Matrix",
+
   "item.neoecoprototype.simplify_complex_universal_storage_matrix_housing": "ECO - L1 Complex Universal Storage Matrix Housing",
+
   "item.neoecoprototype.simplify_complex_universal_storage_cell_1k": "ECO - L1 Complex Universal Storage Matrix (1K)",
+
   "item.neoecoprototype.simplify_complex_universal_storage_cell_1m": "ECO - L1 Complex Universal Storage Matrix 1M",
+
   "item.neoecoprototype.simplify_universal_storage_cell_1k": "ECO - L1 Universal Storage Matrix 1K",
+
   "item.neoecoprototype.simplify_universal_storage_cell_1m": "ECO - L1 Universal Storage Matrix 1M",
+
   "item.neoecoprototype.simplify_quantum_storage_matrix_housing": "ECO - L1 Quantum Storage Matrix Housing",
+
   "item.neoecoprototype.simplify_quantum_storage_cell_1k": "ECO - L1 Quantum Storage Matrix 1K",
+
   "item.neoecoprototype.simplify_quantum_storage_cell_1m": "ECO - L1 Quantum Storage Matrix 1M",
+
   "item.neoecoprototype.simplify_chemical_storage_cell_1k": "ECO - L1 Chemical Storage Matrix 1K",
+
   "item.neoecoprototype.simplify_chemical_storage_cell_16k": "ECO - L1 Chemical Storage Matrix 16K",
+
   "item.neoecoprototype.simplify_chemical_storage_cell_64k": "ECO - L1 64K Chemical Storage Matrix",
+
   "item.neoecoprototype.simplify_chemical_storage_cell_1m": "ECO - L1 Chemical Storage Matrix 1M",
+
   "item.neoecoprototype.simplify_fe_cell_housing": "ECO - L1 Storage Matrix Housing (FE)",
+
   "item.neoecoprototype.simplify_fe_storage_cell_1k": "ECO - L1 1K Storage Matrix (FE)",
+
   "item.neoecoprototype.simplify_fe_storage_cell_1m": "ECO - L1 1M Storage Matrix (FE)",
+
   "item.neoecoprototype.simplify_fe_storage_cell_4m": "ECO - L1 4M Storage Matrix (FE)",
+
   "item.neoecoprototype.simplify_source_storage_matrix_housing": "ECO - L1 Source Storage Matrix Housing",
+
   "item.neoecoprototype.simplify_source_storage_cell_1k": "ECO - L1 Source Storage Matrix 1K",
+
   "item.neoecoprototype.simplify_source_storage_cell_16k": "ECO - L1 Source Storage Matrix 16K",
+
   "item.neoecoprototype.simplify_source_storage_cell_64k": "ECO - L1 Source Storage Matrix 64K",
+
   "item.neoecoprototype.simplify_source_storage_cell_1m": "ECO - L1 Source Storage Matrix 1M",
+
   "item.neoecoprototype.simplify_source_storage_cell_4m": "ECO - L1 Source Storage Matrix 4M",
+
   "item.neoecoprototype.simplify_chemical_storage_cell_4m": "ECO - L1 Chemical Storage Matrix 4M",
+
   "item.neoecoprototype.simplify_green_crystal_matrix": "Green Crystal Matrix",
-  "tooltip.neoecoprototype.charged_green_crystal_matrix": "Charge on an AE2 Charger. Sneak-right-click to shatter it with lightning.",
+
+  "tooltip.neoecoprototype.charged_green_crystal_matrix": "Process a Green Crystal Matrix in an Inscriber (Charged Certus Quartz Crystal on top, Fluix Dust on the bottom). Sneak-right-click to shatter it with lightning.",
   "tooltip.neoecoprototype.charged_green_crystal_matrix.chance": "Low chance of summoning lightning",
+
   "item.neoecoprototype.charged_green_crystal_matrix": "Charged Green Crystal Lattice",
+
   "item.neoecoprototype.beyond_storage_cell": "ECO - Beyond Dimensions Storage Matrix",
+
   "item.neoecoprototype.simplify_concrete_storage_matrix_housing": "ECO - L1 Concrete Storage Matrix Housing",
+
   "item.neoecoprototype.simplify_concrete_storage_cell": "ECO - L1 Infinite Concrete Storage Matrix",
+
   "item.neoecoprototype.simplify_concrete_storage_cell.desc": "Compression art. Cannot be disassembled.",
+
   "item.neoecoprototype.all_items_creative_cell": "Creative All-Items Storage Matrix",
+
   "item.neoecoprototype.all_items_creative_cell.desc": "Creative only. Mounted in a drive, it hands out every item from this mod and eco, without limit. It never stores anything, so nothing is drawn away from your other cells.",
+
   "eco_cell_type.neoecoprototype.all_items": "All items",
+
   "item.neoecoprototype.pattern_generator": "Pattern Generator",
+
   "item.neoecoprototype.pattern_generator.desc": "Creative only. Right-click to receive up to 9 encoded patterns for recipes from this mod and eco. Each click skips the patterns you already carry, so repeated clicks collect the full set.",
+
   "message.neoecoprototype.pattern_generator.given": "Added %s pattern(s). Click again for more (%s in the pool).",
+
   "message.neoecoprototype.pattern_generator.complete": "You already carry all %s patterns.",
+
   "message.neoecoprototype.pattern_generator.full": "Inventory full: only %s pattern(s) fitted.",
+
   "message.neoecoprototype.pattern_generator.empty": "Found no patterns to generate for this mod or eco.",
+
   "message.neoecoprototype.pattern_generator.failed": "Could not build the pattern list; see the log.",
+
   "eco_cell_type.neoecoprototype.concrete": "Concrete",
+
   "item.neoecoprototype.simplify_singularity_cell": "ECO - L1 Singularity Matrix",
+
   "item.neoecoprototype.simplify_sky_stone_dust_cell": "ECO - L1 Sky Stone Dust Matrix",
+
   "item.neoecoprototype.simplify_source_growing_cell": "ECO - L1 Source Cell",
+
   "item.neoecoprototype.simplify_structure_expansion_card": "ECOP - Structure Expansion Card",
+
   "item.neoecoprototype.simplify_structure_expansion_card.desc": "Upgrade or grow a formed multiblock host.\n\n[Shift + right-click]\n- Not built out: grow it to maximum length in one go.\n- Built out: upgrade to L9 on the spot (bring the parts).\n\n[Upgrade rules]\n- Old blocks go into a backup drive (right-click to take them out).\n- New blocks come straight out of your inventory.\n\n[Cost]\n- A successful grow or upgrade consumes this card and leaves an empty migration drive.\n- The empty drive crafts back into a card (one for one).\n- A refused click does not consume the card.",
+
   "item.neoecoprototype.processor_assembly_workstation_card": "L1 Assembler Integrated Workstation Upgrade Card",
+
   "item.neoecoprototype.ae2_pattern_provider_to_l1_card": "L1 Pattern Provider Upgrade Card",
+
   "item.neoecoprototype.ae2_interface_to_l1_powered_card": "L1 Powered Interface Upgrade Card",
+
   "item.neoecoprototype.ae2_interface_to_l1_superconductive_card": "Energized Superconductive Interface Upgrade Card",
+
   "gui.neoecoprototype.workstation.module.processor_assembly": "L1 Assembler Integrated Workstation Upgrade Card",
+
   "gui.neoecoprototype.workstation.module_short.processor_assembly": "L1 Assembly Room",
+
   "card.neoecoprototype.upgrade.not_full": "Not at full length yet: this drive wants a %s-long machine, so it did nothing",
+
   "card.neoecoprototype.migration.upgraded": "[eco Research System] Ascension protocol complete. Your device has been reconstructed. Data protection is active.",
+
   "card.neoecoprototype.migration.wrong_machine": "This drive does not cover the tier this machine is on, and it was not consumed",
+
   "card.neoecoprototype.migration.at_top": "This host is already on the highest tier - there is nothing above it",
+
   "card.neoecoprototype.expansion.busy": "That machine is still being built, or you cannot operate it",
+
   "card.neoecoprototype.expansion.crafting_busy": "This host has a task in progress; upgrade unavailable",
+
   "card.neoecoprototype.expansion.no_definition": "Found no formed host here that this works on",
+
   "card.neoecoprototype.expansion.at_top": "%1$s is already on the top tier - there is nothing above it (its length %2$s is full too)",
+
   "card.neoecoprototype.expansion.fixed_shape": "%1$s has one fixed shape, so the expansion card has nothing to stretch and nothing to upgrade",
+
   "card.neoecoprototype.expansion.no_rung": "%1$s is at its maximum length (%2$s), but this tier is not on the card's ladder: not one block was moved",
+
   "card.neoecoprototype.expansion.bagged": "Swapped-out parts backed up in this drive (%s stack(s)) - right-click to take them out",
+
   "card.neoecoprototype.expansion.bagged_dropped": "Not even the drive fitted, so it was dropped on the host cell - it will not despawn",
+
   "card.neoecoprototype.backup_drive.empty": "It is empty",
+
   "card.neoecoprototype.backup_drive.empty_contents": "(empty)",
+
   "card.neoecoprototype.backup_drive.line": "%1$s ×%2$s",
+
   "card.neoecoprototype.backup_drive.more": "%s more inside",
+
   "card.neoecoprototype.backup_drive.unresolvable": "%s entries name an item this game no longer knows; they stay here",
+
   "card.neoecoprototype.backup_drive.no_registries": "%s kind(s) stored; no registry access here to list them",
+
   "item.neoecoprototype.backup_drive": "Backup Drive",
+
   "item.neoecoprototype.backup_drive.desc": "The parts that were swapped out are backed up here - right-click to take them out.",
+
   "card.neoecoprototype.backup_drive.unresolvable_refusal": "%s entries in here name an item this game no longer knows, so it will not empty itself",
+
   "card.neoecoprototype.expansion.not_formed": "Found no formed host here that this works on",
+
   "card.neoecoprototype.expansion.blocked": "Huh, something odd got mixed in at (%1$s, %2$s, %3$s)?",
+
   "card.neoecoprototype.expansion.short_of": "Not enough in your inventory. This step needs: %s",
+
   "card.neoecoprototype.expansion.partly_built": "Ran out halfway through, so part of the structure was placed - check which positions are missing",
+
   "card.neoecoprototype.expansion.grown": "Length grown to %1$s, %2$s block(s) placed",
+
   "card.neoecoprototype.expansion.upgraded": "Swapped up to %1$s in place: %2$s cell(s) changed tier, the parts that came out are backed up in this drive (right-click to take them out), mounted cells and stored patterns stayed where they were, and the machine interface lost its settings",
+
   "card.neoecoprototype.expansion.upgrade.shape": "The two tiers disagree about the maximum length (the config moved), so nothing was swapped",
+
   "card.neoecoprototype.expansion.upgrade.host_missing": "No new host block in your inventory - the machine is laid out as L9 but that cell is empty, place one and it forms",
+
   "item.neoecoprototype.simplify_work_order_grow_l1_storage": "Grow: ECO - L1 Extensible Storage Subsystem Controller",
+
   "item.neoecoprototype.simplify_work_order_grow_storage_l4": "Grow: ECO - L4 Extensible Storage Subsystem Controller",
+
   "item.neoecoprototype.simplify_work_order_grow_storage_l6": "Grow: ECO - L6 Extensible Storage Subsystem Controller",
+
   "item.neoecoprototype.simplify_work_order_grow_storage_l9": "Grow: ECO - L9 Extensible Storage Subsystem Controller",
+
   "item.neoecoprototype.simplify_work_order_grow_computation_l4": "Grow: ECO - C4 Extensible Computation Subsystem Controller",
+
   "item.neoecoprototype.simplify_work_order_grow_computation_l6": "Grow: ECO - C6 Extensible Computation Subsystem Controller",
+
   "item.neoecoprototype.simplify_work_order_grow_computation_l9": "Grow: ECO - C9 Extensible Computation Subsystem Controller",
+
   "item.neoecoprototype.simplify_work_order_grow_crafting_l4": "Grow: ECO - F4 Extensible Crafting Controller",
+
   "item.neoecoprototype.simplify_work_order_grow_crafting_l6": "Grow: ECO - F6 Extensible Crafting Controller",
+
   "item.neoecoprototype.simplify_work_order_grow_crafting_l9": "Grow: ECO - F9 Extensible Crafting Controller",
+
   "item.neoecoprototype.simplify_work_order_grow_f1_crafting": "Grow: ECO - F1 Extensible Crafting Subsystem Host",
+
   "item.neoecoprototype.simplify_work_order_grow_trinity": "Grow: ECO - Trinity Unified Controller",
+
   "item.neoecoprototype.simplify_work_order_upgrade_computation_l9": "Upgrade: ECO - C9 Extensible Computation Subsystem Controller",
+
   "item.neoecoprototype.simplify_work_order_upgrade_crafting_l9": "Upgrade: ECO - F9 Extensible Crafting Controller",
+
   "item.neoecoprototype.simplify_work_order_upgrade_storage_l9": "Upgrade: ECO - L9 Extensible Storage Subsystem Controller",
+
   "card.neoecoprototype.expansion.pattern": "Printed the work-order pattern: %s part(s) in, the ticket out",
+
   "card.neoecoprototype.expansion.no_paper": "No paper in your bag, so this work order could not be written. This step needs: %s",
+
   "card.neoecoprototype.expansion.no_blank": "No blank pattern in your bag, so this work-order pattern could not be written. This step needs: %s",
+
   "eco_cell_type.neoecoprototype.singularity": "Singularity Matrix",
+
   "eco_cell_type.neoecoprototype.sky_stone_dust": "Sky Stone Dust Matrix",
+
   "eco_cell_type.neoecoprototype.source": "Source Cell",
+
   "emi.category.neoecoprototype.processor_assembler": "L1 Processor Assembler",
+
   "tooltip.neoecoprototype.singularity_stock": "Grown stock: %2$s × %1$s",
+
   "tooltip.neoecoprototype.singularity_total": "Total grown: %2$s × %1$s",
+
   "tooltip.neoecoprototype.singularity_rate": "Rate: %1$s per %2$s",
+
   "tooltip.neoecoprototype.singularity_elapsed": "Counting for: %1$s",
+
   "tooltip.neoecoprototype.singularity_elapsed_ticks": "  %1$s ticks total",
+
   "tooltip.neoecoprototype.singularity_not_started": "Not counting yet - mount it in a drive to start",
+
   "tooltip.neoecoprototype.eco_supply_cell.contents": "Infinite supply: %s",
+
   "tooltip.neoecoprototype.eco_supply_cell.sink": "Accepts only the listed resources; inserted resources are destroyed",
+
   "tooltip.neoecoprototype.eco_supply_cell.broken": "Binds an id that does not exist - see the log for which one",
+
   "eco_cell_type.neoecoprototype.infinite": "Infinite storage matrix",
+
   "item.neoecoprototype.not_implemented": "Not implemented yet",
+
   "item.neoecoprototype.pigmee_storage_matrix_housing": "ECO - Pigmee Storage Matrix Housing",
+
   "item.neoecoprototype.pigmee_storage_cell": "ECO - Pigmee Storage Matrix",
+
   "item.neoecoprototype.pigmee_storage_cell.desc": "The pigmee's belly is empty -\nit looks like it could hold anything.\n\"Hi, may I have a bite?\"",
+
   "item.neoecoprototype.pigmee_storage_matrix_housing.desc": "A pigmee with a chubby belly",
+
   "item.neoecoprototype.simplify_storage_component_4m.desc": "Yes, I am L4",
+
   "item.neoecoprototype.simplify_computation_cell_1m": "ECO - CE1 Flash Crystal Array",
+
   "itemGroup.neoecoprototype": "Neo ECO Prototype",
+
   "jade.neoecoprototype.online": "Device online",
+
   "jade.neoecoprototype.offline": "Device offline",
+
   "jade.neoecoprototype.mounted": "Drive mounted",
+
   "jade.neoecoprototype.unmounted": "Drive unmounted",
+
   "jade.neoecoprototype.transfer_unmounted": "Drive unmounted - storage interface in transfer mode",
+
   "jade.neoecoprototype.mounted_cell": "%1$s× %2$s",
+
   "jade.neoecoprototype.types_infinite": "%s / ∞ types",
+
   "jade.neoecoprototype.machine_mind": "Mind: %1$s · idle draw: %2$s AE/t",
+
   "machine_mood.neoecoprototype.calm": "calm",
+
   "machine_mood.neoecoprototype.slacking": "slacking",
+
   "machine_mood.neoecoprototype.happy": "happy",
+
   "jade.neoecoprototype.formed": "Structure formed",
+
   "jade.neoecoprototype.unformed": "Structure not formed",
+
   "jade.neoecoprototype.drives": "%s / %s drives with storage matrices",
+
   "jade.neoecoprototype.computation_cpus": "Active computation CPUs: %s",
+
   "config.jade.plugin_neoecoprototype.simplify_drive": "ECO - L1 Storage Matrix Drive",
+
   "config.jade.plugin_neoecoprototype.simplify_computation_drive": "ECO - C1 Crystal Array Drive",
+
   "config.jade.plugin_neoecoprototype.simplify_storage_controller": "ECO - L1 Storage Host",
+
   "config.jade.plugin_neoecoprototype.simplify_crafting_system": "ECO - F1 Crafting Host",
+
   "config.jade.plugin_neoecoprototype.wireless_links": "ECO - Wireless Device Links",
+
   "config.jade.plugin_neoecoprototype.interface_controller_network": "ECO - Interface Controller Network",
+
   "config.jade.plugin_neoecoprototype.eco_drive_self_grow": "ECO - Self-Growing Matrix Stock",
+
   "config.jade.plugin_neoecoae.eco_storage_system": "Neo ECO Storage System",
+
   "gui.neoecoprototype.multiblock.too_far": "Move closer to the controller.",
+
   "gui.neoecoprototype.multiblock.server_only": "This action is server-side only.",
+
   "gui.neoecoprototype.multiblock.already_formed": "The storage subsystem is already formed.",
+
   "gui.neoecoprototype.multiblock.build_in_progress": "A build is already in progress.",
+
   "gui.neoecoprototype.multiblock.no_plan": "No valid structure plan is available.",
+
   "gui.neoecoprototype.multiblock.conflicts": "Cannot build: %s target positions are obstructed.",
+
   "gui.neoecoprototype.multiblock.missing_items": "Cannot build: required blocks are missing from your inventory.",
+
   "gui.neoecoprototype.l1_storage_cells": "L1 Storage Cells",
+
   "item.neoecoprototype.simplify_small_bulk_fluid_storage_cell": "ECO - L1 Small Bulk Fluid Storage Matrix (3 Types)",
+
   "item.neoecoprototype.simplify_small_bulk_fluid_storage_cell_expanded": "ECO - L1 Small Bulk Fluid Storage Matrix (10 Types)",
+
   "item.neoecoprototype.simplify_small_bulk_chemical_storage_cell": "ECO - L1 Small Bulk Chemical Storage Matrix (3 Types)",
+
   "item.neoecoprototype.simplify_small_bulk_chemical_storage_cell_expanded": "ECO - L1 Small Bulk Chemical Storage Matrix (10 Types)",
+
   "item.neoecoprototype.simplify_small_bulk_fluid_storage_matrix_housing": "ECO - L1 Small Bulk Fluid Storage Matrix Housing",
+
   "item.neoecoprototype.simplify_small_bulk_chemical_storage_matrix_housing": "ECO - L1 Small Bulk Chemical Storage Matrix Housing",
+
   "block.neoecoprototype.fumo_doll_reliqwq": "reliqwq's Fumo Doll",
+
   "block.neoecoprototype.fumo_doll_yang120": "Yang120's Fumo Doll",
+
   "block.neoecoprototype.fumo_doll_yang120_cpu": "Yang120's Arithmetic Unit",
+
   "item.neoecoprototype.fumo_doll_yang120_cpu.desc": "120 MiB crafting storage · 120 co-processors",
+
   "block.neoecoprototype.fumo_doll_yang120_giant": "Giant Yang120's Fumo Doll",
+
   "block.neoecoprototype.fumo_doll_kouooki": "kouooki's Fumo Doll",
+
   "block.neoecoprototype.fumo_doll_tedxenon": "TedXenon's Fumo Doll",
+
   "item.neoecoprototype.simplify_small_bulk_storage_matrix_housing": "ECO - Small Bulk Storage Matrix Housing",
+
   "jei.neoecoprototype.processor_assembler.encode_hint": "Crafts processors directly, working much like the Molecular Assembler.",
+
   "jei.neoecoprototype.cell_upgrade": "Storage Cell Upgrade",
+
   "jei.neoecoprototype.processor_assembler.no_match": "One ingredient of this recipe currently matches no item, so no pattern can be encoded.",
+
   "block.neoecoprototype.energized_computation_threading_core": "Energized Reinforced Threading Core",
+
   "item.neoecoprototype.energized_computation_threading_core": "Energized Reinforced Threading Core",
+
   "config.jade.plugin_neoecoae.large_workstation_patterns": "Large Workstation Patterns",
+
   "block.neoecoprototype.flawless_budding_grette": "Flawless Budding Grette",
+
   "block.neoecoprototype.flawed_budding_grette": "Flawed Budding Grette",
+
   "block.neoecoprototype.chipped_budding_grette": "Chipped Budding Grette",
+
   "block.neoecoprototype.damaged_budding_grette": "Damaged Budding Grette",
+
   "block.neoecoprototype.small_grette_bud": "Small Grette Bud",
+
   "block.neoecoprototype.medium_grette_bud": "Medium Grette Bud",
+
   "block.neoecoprototype.large_grette_bud": "Large Grette Bud",
+
   "block.neoecoprototype.grette_cluster": "Grette Cluster",
+
   "block.neoecoprototype.grette_crystal_block": "Grette Crystal Block",
+
   "item.neoecoprototype.grette_crystal": "Grette Crystal",
+
   "item.neoecoprototype.grette_crystal_dust": "Grette Crystal Dust",
+
   "item.neoecoprototype.cryotheum_ice_cream": "Cryotheum Ice Cream",
+
   "block.neoecoprototype.cryotheum_ice_cream": "Cryotheum Ice Cream",
+
   "fluid_type.neoecoprototype.cryotheum_ice_cream": "Cryotheum Ice Cream",
+
   "fluid_type.neoecoprototype.powder_snow": "Liquid Powder Snow",
+
   "tag.fluid.c.powder_snow": "Liquid Powder Snow",
+
   "block.neoecoprototype.cryotheum_ice_cream_block": "Cryotheum Ice Cream Block",
+
   "item.neoecoprototype.cryotheum_ice_cream_bucket": "Cryotheum Ice Cream Bucket",
+
   "block.neoecoprototype.meteorite_core": "Meteorite Core",
+
   "block.neoecoprototype.dissolution_solution": "Dissolution Solution",
+
   "fluid_type.neoecoprototype.dissolution_solution": "Dissolution Solution",
+
   "item.neoecoprototype.dissolution_bucket": "Bucket of Dissolution Solution",
+
   "block.neoecoprototype.meteorite_dissociator": "Meteorite Core Dissociator",
+
   "block.neoecoprototype.workstation_preview": "L1 Assembly Workstation Preview",
+
   "gui.neoecoprototype.dissociator_catalyst": "Catalyst: a permanent bonus part, never consumed",
+
   "gui.neoecoprototype.dissociator_faces": "Configure automation faces",
+
   "gui.neoecoprototype.dissociator_faces_close": "Close face configuration",
+
   "gui.neoecoprototype.dissociator_faces_reset": "Set every face to disabled",
+
   "gui.neoecoprototype.dissociator_face.down": "Bottom face",
+
   "gui.neoecoprototype.dissociator_face.north": "North face",
+
   "gui.neoecoprototype.dissociator_face.west": "West face",
+
   "gui.neoecoprototype.dissociator_face.east": "East face",
+
   "gui.neoecoprototype.dissociator_face.south": "South face",
+
   "gui.neoecoprototype.dissociator_face.up": "Top face",
+
   "gui.neoecoprototype.dissociator_face_mode.none": "Automation: none",
+
   "gui.neoecoprototype.dissociator_face_mode.input": "Automation: input",
+
   "gui.neoecoprototype.dissociator_face_mode.output": "Automation: output",
+
   "gui.neoecoprototype.dissociator_face_mode.both": "Automation: input and output",
+
   "block.neoecoprototype.energized_energy_cell_16g": "Energized Energy Cell (16G)",
+
   "block.neoecoprototype.energized_energy_cell_512g": "Hollow Energized Energy Cell (256G)",
+
   "item.neoecoprototype.wireless_link_card": "Link Multiplexing Card",
+
   "item.neoecoprototype.wireless_link_card.tooltip": "Shift+right-click a device to bind it to this card, then another to join their AE2 networks. The binding survives a join.",
+
   "item.neoecoprototype.wireless_link_card.mode": "Mode: %s (Shift+scroll to switch)",
+
   "item.neoecoprototype.wireless_link_card.mode_connect_label": "Connect",
+
   "item.neoecoprototype.wireless_link_card.mode_disconnect_label": "Disconnect",
+
   "item.neoecoprototype.wireless_link_card.mode_connect_desc": "Connect mode: placed devices auto-connect, Shift+right-click marks or links devices",
+
   "item.neoecoprototype.wireless_link_card.mode_disconnect_desc": "Disconnect mode: placed devices stay unlinked, Shift+right-click removes wireless links from a device",
+
   "item.neoecoprototype.wireless_link_card.check": "Right-click air to read how many channels the communication core has left.",
+
   "item.neoecoprototype.wireless_link_card.holds": "Marked: %s",
+
   "item.neoecoprototype.wireless_link_card.disabled": "Wireless ME links (wireless_links) are disabled in the server config file, so the Link Multiplexing Card does not work.",
+
   "item.neoecoprototype.wireless_link_card.balance_none": "The link card is not connected to a network node - connect to a network node first.",
+
   "gui.neoecoprototype.wireless_link.mode_connect": "Connect mode",
+
   "gui.neoecoprototype.wireless_link.mode_disconnect": "Disconnect mode",
+
   "gui.neoecoprototype.wireless_link.link_failed": "wireless link failed - check the network nodes",
+
   "gui.neoecoprototype.wireless_link.channels": "%s channels left on the communication core",
+
   "gui.neoecoprototype.wireless_link.channels_none": "%s has no network node - bind to the correct device and try again",
+
   "gui.neoecoprototype.wireless_link.dropped": "wireless link removed, %s channels left on the communication core",
+
   "gui.neoecoprototype.wireless_link.carries_none": "no wireless link here, %s channels left on the communication core",
+
   "gui.neoecoprototype.wireless_manager.title": "Wireless Link Manager",
+
   "gui.neoecoprototype.wireless_manager.apply_group": "Apply group",
+
   "gui.neoecoprototype.wireless_manager.group_applied": "Group %s is now the card's default for new links.",
+
   "gui.neoecoprototype.wireless_manager.ungrouped": "(ungrouped)",
+
   "gui.neoecoprototype.wireless_manager.group": "Group name",
+
   "gui.neoecoprototype.wireless_manager.refresh": "Refresh status",
+
   "gui.neoecoprototype.wireless_manager.unlink_group": "Unlink named group",
+
   "gui.neoecoprototype.wireless_manager.help": "Apply names the listed links; with a device marked, only its links. Empty ungroups.",
+
   "gui.neoecoprototype.wireless_manager.empty": "No wireless links are recorded.",
+
   "gui.neoecoprototype.wireless_manager.marked": "Marked endpoint: %s | %s",
+
   "item.neoecoprototype.migration_drive_1_4": "ECOP 1-4 Flash Ascension Drive",
+
   "item.neoecoprototype.migration_drive_4_6": "ECOP 4-6 Flash Ascension Drive",
+
   "item.neoecoprototype.migration_drive_6_9": "ECOP 6-9 Flash Ascension Drive",
+
   "item.neoecoprototype.migration_drive_empty": "ECOP-EMP Blank Migration Drive",
+
   "item.neoecoprototype.migration_drive_creative": "ECOP-CRE Flash Ascension Drive",
+
   "item.neoecoprototype.migration_drive_creative.desc": "It holds a secret of the research system.",
+
   "tag.neoecoprototype.storage_matrices": "L1 Storage Matrix",
+
   "advancement.neoecoprototype.root.title": "Neo ECO Prototype",
+
   "advancement.neoecoprototype.root.description": "A shiny start - obtain a Green Crystal Matrix. Good quality, cheap.",
+
   "advancement.neoecoprototype.storage_controller.title": "Prototype online",
+
   "advancement.neoecoprototype.storage_controller.description": "Obtain an L1 storage subsystem controller. For now all it does is glow, but it looks every bit the prototype.",
+
   "advancement.neoecoprototype.drive_mounted.title": "Anyone got a spare storage matrix",
+
   "advancement.neoecoprototype.drive_mounted.description": "Obtain an L1 storage matrix drive. Everything is ready - all that is missing is...",
+
   "advancement.neoecoprototype.first_l1_cell.title": "1K is still K",
+
   "advancement.neoecoprototype.first_l1_cell.description": "Obtain an L1 storage cell. Even an old part can hold something mad.",
+
   "advancement.neoecoprototype.assembler_built.title": "Goodbye, inscriber",
+
   "advancement.neoecoprototype.assembler_built.description": "Obtain an L1 processor assembler, in place of the slow inscriber.",
+
   "advancement.neoecoprototype.computation_host.title": "Compute support",
+
   "advancement.neoecoprototype.computation_host.description": "Obtain a C1 computation subsystem controller. It sheds heat with powder snow.",
+
   "advancement.neoecoprototype.crafting_host.title": "Hands freed",
+
   "advancement.neoecoprototype.crafting_host.description": "Obtain an F1 crafting subsystem controller, in place of fiddly crafting processors.",
+
   "advancement.neoecoprototype.pattern_provider.title": "Three times the fun",
+
   "advancement.neoecoprototype.pattern_provider.description": "Obtain an L1 pattern provider. It has 27 pattern slots.",
+
   "advancement.neoecoprototype.small_bulk.title": "Small bulk, still…",
+
   "advancement.neoecoprototype.small_bulk.description": "Obtain a small bulk storage matrix. It needs no compression chain.",
+
   "advancement.neoecoprototype.fe_matrix.title": "A battery",
+
   "advancement.neoecoprototype.fe_matrix.description": "Obtain an FE storage matrix, for storing a lot of power.",
+
   "advancement.neoecoprototype.chemical_matrix.title": "Gas matrix",
+
   "advancement.neoecoprototype.chemical_matrix.description": "Obtain an L1 chemical storage matrix, for storing chemicals.",
+
   "advancement.neoecoprototype.mind.title": "The machine spirit is pleased",
+
   "advancement.neoecoprototype.mind.description": "The crafting subsystem seems to have a mind of its own…",
+
   "advancement.neoecoprototype.tix_doll.title": "I am inside the host",
+
   "advancement.neoecoprototype.tix_doll.description": "Obtain a plushie of a mysterious robot.",
+
   "advancement.neoecoprototype.energized_cell.title": "Energy, stored",
+
   "advancement.neoecoprototype.energized_cell.description": "Obtain an energized energy cell and keep AE power in it.",
+
   "advancement.neoecoprototype.powered_interface.title": "It generates!",
+
   "advancement.neoecoprototype.powered_interface.description": "Obtain a powered or superconductive interface, in place of the crude quartz resonance generator.",
+
   "advancement.neoecoprototype.migration_drive.title": "Straight to the top",
+
   "advancement.neoecoprototype.migration_drive.description": "Obtain a migration drive. Safe and efficient.",
+
   "chemical.neoecoprototype.milk": "Milk",
+
   "key_type.neoecoprototype.music": "Music",
+
   "key.neoecoprototype.music_data": "Music Data",
+
   "block.neoecoprototype.music_jukebox": "ME Jukebox",
+
   "item.neoecoprototype.music_data_disc": "Music Data Disc",
+
   "tooltip.neoecoprototype.music_data_disc_empty": "Blank - no songs recorded",
+
   "tooltip.neoecoprototype.music_data_disc_songs": "Songs: %s",
+
   "tooltip.neoecoprototype.music_data_disc_remaining": "Remaining: %s",
+
   "block.neoecoprototype.music_recorder": "Music Recorder",
+
   "gui.neoecoprototype.music_recorder_data_slot": "Data disc",
+
   "gui.neoecoprototype.music_recorder_idle": "Idle",
+
   "gui.neoecoprototype.music_recorder_now_playing": "Now playing: %s",
+
   "gui.neoecoprototype.music_recorder_paused": "Paused",
+
   "gui.neoecoprototype.music_recorder_pause": "Pause / Resume",
+
   "gui.neoecoprototype.music_recorder_skip": "Skip this song",
+
   "jei.neoecoprototype.music_data.info": "Music data is recorded by the Music Recorder: load up to 12 discs, and each song that plays through is written into a data disc. Play that disc in an ME Jukebox to feed music into the ME network, or turn 20 music into 1 data flow in a Data Reassembler.",
+
   "gui.neoecoprototype.wireless_manager.row_head": "%1$s | %2$s",
+
   "gui.neoecoprototype.wireless_manager.row_tail": "-> %1$s | %2$s",
+
   "gui.neoecoprototype.wireless_manager.live": "live",
+
   "gui.neoecoprototype.wireless_manager.not_live": "asleep",
+
   "gui.neoecoprototype.wireless_manager.more": "+%s more",
+
   "gui.neoecoprototype.wireless_manager.group_assigned": "%s link(s) moved to group %s.",
+
   "block.neoecoprototype.subsystem_channel_module": "ECOP Network Subsystem Channel Core",
+
   "item.neoecoprototype.subsystem_channel_module": "ECOP Network Subsystem Channel Core",
+
   "item.neoecoprototype.l1_signal_booster_card": "L1 Signal Booster Card",
+
   "gui.neoecoprototype.wireless_module.title": "ECOP Network Subsystem Channel Core",
+
   "gui.neoecoprototype.wireless_module.available_upgrade": "Available upgrade: L1 Signal Booster Card",
+
   "gui.neoecoprototype.wireless_module.page": "%1$s/%2$s",
+
   "gui.neoecoprototype.wireless_module.port_line_free": "free %1$s",
+
   "gui.neoecoprototype.wireless_module.info_available": "Available: %1$s",
+
   "gui.neoecoprototype.wireless_module.info_adhoc": "Ad-hoc net",
+
   "gui.neoecoprototype.wireless_module.info_state": "State %1$s",
+
   "gui.neoecoprototype.wireless_module.info_dimension": "%1$s",
+
   "gui.neoecoprototype.wireless_module.dim_overworld": "Overworld",
+
   "gui.neoecoprototype.wireless_module.dim_nether": "Nether",
+
   "gui.neoecoprototype.wireless_module.dim_end": "End",
+
   "gui.neoecoprototype.wireless_module.btn_highlight": "H",
+
   "gui.neoecoprototype.wireless_module.btn_refresh": "R",
+
   "gui.neoecoprototype.wireless_module.btn_unlink": "X",
+
   "gui.neoecoprototype.wireless_module.tip_highlight": "Highlight both ends of the selected link",
+
   "gui.neoecoprototype.wireless_module.tip_refresh": "Re-read outlets and links",
+
   "gui.neoecoprototype.wireless_module.tip_unlink": "Unlink the selected link",
+
   "gui.neoecoprototype.wireless_module.tip_guide": "Open this module's guide page",
+
   "gui.neoecoprototype.wireless_module.tip_prev": "Previous page",
+
   "gui.neoecoprototype.wireless_module.tip_next": "Next page",
+
   "gui.neoecoprototype.wireless_module.port_current": "N%1$s",
+
   "gui.neoecoprototype.wireless_module.tip_prev_port": "Previous node",
+
   "gui.neoecoprototype.wireless_module.tip_next_port": "Next node",
+
   "gui.neoecoprototype.wireless_module.tip_port": "List the links on node %1$s",
+
   "gui.neoecoprototype.wireless_module.info_tip_idle": "Idle: %1$s of the %2$s nodes carry a network, %3$s channels left",
+
   "gui.neoecoprototype.wireless_module.info_tip_healthy": "Healthy: all %1$s nodes carry a network, %2$s channels left",
+
   "gui.neoecoprototype.wireless_module.node_details": "Node Details",
+
   "commands.neoecoprototype.wireless.clear_recent_nodes": "Removed %s of the newest wireless node links in this dimension.",
+
   "gui.neoecoprototype.wireless_module.info_tip_congested": "Congested: all %1$s channels are in use",
+
   "jade.neoecoprototype.wireless_link.live": "Frequency-division multiplexed link: virtual node attached",
+
   "jade.neoecoprototype.wireless_link.waiting": "Frequency-division multiplexed link: waiting for the virtual node",
+
   "jade.neoecoprototype.wireless_link.more": "and %s more",
+
   "jade.neoecoprototype.interface_controller.online": "Connected to a controller network",
+
   "jade.neoecoprototype.interface_controller.offline": "Not connected to a controller network",
+
   "curios.identifier.universal_link_card": "Universal Link Card Slot",
+
   "block.neoecoprototype.communication_base": "Communication Core Base",
+
   "block.neoecoprototype.communication_core": "Communication Core Section",
+
   "block.neoecoprototype.communication_range_module": "Communication Range Module",
+
   "block.neoecoprototype.communication_efficient_module": "Communication Efficient Module",
+
   "gui.neoecoprototype.comm_core.already_formed": "The tower is already formed.",
+
   "tooltip.neoecoprototype.singularity_shift_hint": "  Hold Shift for the exact tick count",
+
   "block.neoecoprototype.simplify_crafting_storage_4m": "4M ECOP Crafting Storage",
+
   "block.neoecoprototype.simplify_crafting_unit": "ECOP Parallel Crafting Unit",
+
   "item.neoecoprototype.simplify_crafting_unit.desc": "16 parallel threads per block",
+
+  "item.neoecoprototype.simplify_stonecutting_assembler.desc": "4x base parallelism (up to 4 runs per cycle)",
+
+  "item.neoecoprototype.ec9_processor_assembler.desc": "64 parallelism (up to 64 runs per cycle by default)",
+
   "item.neoecoprototype.lightning_self_supply_matrix": "Lightning Self-Supply Matrix",
+
   "tooltip.neoecoprototype.lightning_matrix.contents": "Supplies: %s",
+
   "tooltip.neoecoprototype.lightning_matrix.rate": "Refills %s high-voltage / %s extreme-high-voltage every %s seconds",
+
   "tooltip.neoecoprototype.lightning_matrix.sink": "Rejects deposits; unused budget carries over."
+
 }

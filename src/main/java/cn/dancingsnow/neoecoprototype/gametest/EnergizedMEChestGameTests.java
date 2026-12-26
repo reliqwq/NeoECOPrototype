@@ -52,7 +52,7 @@ public final class EnergizedMEChestGameTests {
 
     private static void verifyCachePowerAndBothCellFactories(GameTestHelper helper,
             EnergizedMEChestBlockEntity chest, BlockPos pos) {
-        double capacity = 5000.0 * PowerMultiplier.CONFIG.multiply(1.0);
+        double capacity = 20_000_000.0;
         helper.assertTrue(Math.abs(chest.getAEMaxPower() - capacity) < 0.001,
                 "cache capacity is " + chest.getAEMaxPower() + ", expected " + capacity);
         helper.assertTrue(chest.isAEPublicPowerStorage(), "cache is not public to FE cables");
@@ -482,7 +482,12 @@ public final class EnergizedMEChestGameTests {
         ItemStack tier0 = new ItemStack(ModRegistration.SIMPLIFY_ITEM_CELL_1K.get());
         ItemStack tier1 = new ItemStack(NEItems.ECO_ITEM_CELL_16M.get());
         ItemStack tier2 = new ItemStack(NEItems.ECO_ITEM_CELL_64M.get());
+        ItemStack tier3 = new ItemStack(NEItems.ECO_ITEM_CELL_256M.get());
         ItemStack infinite = new ItemStack(NEItems.ECO_INFINITE_ITEM_CELL.get());
+        helper.assertTrue(Math.abs(ec1.getAEMaxPower() - 200_000.0) < 0.001,
+                "EC1 cache capacity is " + ec1.getAEMaxPower() + ", expected 200000");
+        helper.assertTrue(Math.abs(energized.getAEMaxPower() - 20_000_000.0) < 0.001,
+                "energized cache capacity is " + energized.getAEMaxPower() + ", expected 20000000");
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
         var ec1Menu = new EnergizedMEChestMenu(1, player.getInventory(), ec1);
         var energizedMenu = new EnergizedMEChestMenu(2, player.getInventory(), energized);
@@ -495,14 +500,17 @@ public final class EnergizedMEChestGameTests {
             helper.assertTrue(energized.acceptsCell(cell), "energized chest rejected its retained cell: " + cell);
             helper.assertTrue(energizedSlot.mayPlace(cell), "energized menu rejected its retained cell: " + cell);
         }
-        for (ItemStack cell : List.of(tier1, infinite)) {
+        for (ItemStack cell : List.of(tier1, tier2, infinite)) {
             helper.assertTrue(!ec1.acceptsCell(cell), "EC1 accepted a higher-tier cell: " + cell);
             helper.assertTrue(!ec1Slot.mayPlace(cell), "EC1 menu accepted a higher-tier cell: " + cell);
             helper.assertTrue(energized.acceptsCell(cell), "energized chest rejected its added cell: " + cell);
             helper.assertTrue(energizedSlot.mayPlace(cell), "energized menu rejected its added cell: " + cell);
+            helper.assertTrue(energized.isItemValid(cell), "energized workbench rejected cell: " + cell);
         }
-        helper.assertTrue(!ec1.acceptsCell(tier2), "EC1 accepted tier 2");
-        helper.assertTrue(!energized.acceptsCell(tier2), "energized chest accepted tier 2");
+        helper.assertTrue(!ec1.acceptsCell(tier3), "EC1 accepted tier 3");
+        helper.assertTrue(!energized.acceptsCell(tier3), "energized chest accepted tier 3");
+        helper.assertTrue(!energized.isItemValid(tier3), "energized workbench accepted tier 3");
+        helper.assertTrue(!energizedSlot.mayPlace(tier3), "energized menu accepted tier 3");
         helper.assertTrue(!ec1.acceptsCell(new ItemStack(Items.STONE)), "EC1 accepted stone");
         helper.assertTrue(!energized.acceptsCell(new ItemStack(Items.STONE)), "energized chest accepted stone");
         helper.succeed();

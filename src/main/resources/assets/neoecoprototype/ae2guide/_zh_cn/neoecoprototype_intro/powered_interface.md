@@ -1,31 +1,36 @@
 ---
 navigation:
-  title: L1 供能接口
+  title: 供能与盈能接口
   icon: neoecoprototype:simplify_powered_me_interface
-  position: 80
+  position: 70
   parent: neoecoprototype_intro/index.md
 item_ids:
   - neoecoprototype:simplify_powered_me_interface
   - neoecoprototype:cable_powered_me_interface
+  - neoecoprototype:superconductive_interface
+  - neoecoprototype:cable_superconductive_interface
 ---
 
-# L1 供能接口
+# 供能与盈能接口
 
+拥有更多槽位数量的 <ItemLink id="ae2:interface" />；通电且有频道时向网络被动发电。
+> 依旧是被动发电机，类似于水晶谐振发电机。<br/>
+同时方块版也可以对相邻面提供fe电量，作为发电机。<br/>
+> 存在多个面用电时会平分提供的电量。
 <Row>
   <BlockImage id="neoecoprototype:simplify_powered_me_interface" scale="3"></BlockImage>
+  <BlockImage id="neoecoprototype:superconductive_interface" scale="3"></BlockImage>
 </Row>
 
 <ItemGrid>
   <ItemIcon id="neoecoprototype:cable_powered_me_interface" />
+  <ItemIcon id="neoecoprototype:cable_superconductive_interface" />
 </ItemGrid>
+## 两者差异
 
-**L1 供能接口**相当于槽位翻倍的<ItemLink id="ae2:interface" />，还会给网络供电：分区槽与库存槽都是 18 个（原版各 9 个），其余行为与原版接口完全一致，凡是接受 ME接口的地方都能用它。
+**L1 供能接口**<ItemLink id="neoecoprototype:simplify_powered_me_interface" />与**盈能超导接口**<ItemLink id="neoecoprototype:superconductive_interface" />只有数值上的差距，盈能超导接口的槽位拥有更大的容量，相当于原版me接口的128倍；盈能超导接口提供更多的fe发电量。
 
-通电且有频道时它输出 **200 AE/t**（可在服务端配置 `powered_interface_generation_rate`，无上限；负数按 0 处理）。AE2 每个网格只保留输出功率最高的那台被动发电源，所以最多生效一个。
+## 线缆形式转化
 
-方块版还会在每个 tick 把 **180 FE** 推给相邻的可接收机器（如解离器、Mekanism 机器）。这是 AE 发电之外的免费输出，不需要频道或通电，服务端配置 `powered_interface_fe_generation_rate` 可调、无上限，负数按 0 关闭。预算在相邻各面之间均分，满电的机器会被跳过；接口自身不暴露 FE 接收面，所以两台相邻不会互相刷 FE。线缆版（part）没有这个 FE 输出，只有方块版有。更高档的[盈能超导接口](superconductive_interface.md)给 4.8k FE/t。
-
-方块版在 [L1 处理器装配室](processor_assembler.md) 组装。四台它合成一台[盈能超导接口](superconductive_interface.md)。
-
-<RecipeFor id="neoecoprototype:simplify_powered_me_interface" />
 <RecipeFor id="neoecoprototype:cable_powered_me_interface" />
+<RecipeFor id="neoecoprototype:cable_superconductive_interface" />

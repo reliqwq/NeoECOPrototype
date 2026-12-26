@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
  */
 class CraftingCpuGuideContractTest {
     private static final Path GUIDE = Path.of("src/main/resources/assets/neoecoprototype/ae2guide");
-    private static final String PAGE = "neoecoprototype_intro/ae2_cpu_blocks.md";
+    private static final String PAGE = "neoecoprototype_intro/computation_system.md";
     private static final List<String> CPU_ITEMS = List.of(
             "neoecoprototype:simplify_crafting_unit",
             "neoecoprototype:simplify_crafting_storage_4m",
@@ -46,8 +46,8 @@ class CraftingCpuGuideContractTest {
                     page + " renders the zero-width-space entity as literal text; use ItemLink instead");
             String index = Files.readString(GUIDE.resolve(language)
                     .resolve("neoecoprototype_intro/index.md"));
-            assertTrue(index.contains("](ae2_cpu_blocks.md)"),
-                    language + " index does not link to the CPU page");
+            assertTrue(index.contains("](computation_system.md)"),
+                    language + " index does not link to the page hosting the CPU section");
         }
     }
 

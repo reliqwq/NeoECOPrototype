@@ -16,7 +16,8 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 
 /**
- * The charged half of the green crystal matrix. Charging happens only on AE2's charger - this item's own
+ * The charged half of the green crystal matrix. Crafted by an AE2 inscriber recipe from a plain green
+ * crystal matrix (inscriber-derived by the assembler too) - this item's own
  * gesture is the discharge: sneak-right-click consumes the lattice with a glass-break sound and costs five
  * points of health either way. What the server config decides is how that happens: the "injured" branch
  * hurts directly with no bolt at all, while the other branch calls down a bolt and hurts through it. Half
