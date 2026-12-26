@@ -41,7 +41,7 @@ Which matrix families fit in this drive, and what each one's capacity and type l
 |------|-------|--------------|-----------|------------------------|
 | Storage host | - | Fixes the tier at L1; **its front face is the control face**, and the auto-build panel lives there | 32.25 AE/t | The structure never forms |
 | Storage matrix drive | one storage matrix | Mounts the matrix into the network; insert a cell by right-clicking, take it out sneak-right-clicking empty-handed | 32 AE/t each | One slot of capacity, plus that drive's draw |
-| Energy cell | - | Buffers **100,000 AE** for the structure and shares it with the network | 0 | Buffer space |
+| Energy cell | - | Buffers **200,000 AE** for the structure and shares it with the network | 0 | Buffer space |
 | Storage interface | - | Turns invisible once formed and hands the cluster's grid node to outside ME cables | 2 AE/t | The structure never forms |
 | Storage network interface | - | The one the player opens: same cluster behaviour plus eco's interface UI | 2 AE/t | No GUI; nothing else changes |
 | Storage vent | - | Appearance and an idle draw, that is all - **there is no heat or shutdown mechanic** | 4 AE/t | 4 AE/t less, no function lost |

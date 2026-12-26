@@ -2,23 +2,26 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "A": {
+    "D": {
       "item": "ae2:charged_certus_quartz_crystal"
     },
-    "B": {
-      "item": "neoecoprototype:simplify_storage_casing"
+    "E": {
+      "item": "neoecoprototype:l1_energy_cell"
     },
-    "C": {
+    "B": {
+      "item": "ae2:quartz_glass"
+    },
+    "R": {
       "item": "minecraft:redstone_block"
     }
   },
   "pattern": [
-    "ABA",
-    "BCB",
-    "ABA"
+    "DED",
+    "BRB",
+    "DED"
   ],
   "result": {
-    "count": 2,
+    "count": 1,
     "id": "neoecoprototype:simplify_energy_cell"
   }
 }

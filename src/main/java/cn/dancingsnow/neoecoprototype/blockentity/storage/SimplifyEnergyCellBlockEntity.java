@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * L1 high-density energy cell: 100 000 AE buffer, participates in the cluster's
+ * L1 high-density energy cell: 200 000 AE buffer, participates in the cluster's
  * ME grid as {@link IAEPowerStorage} + {@link IGridTickable}. Behaviour mirrors
  * eco's {@code ECOEnergyCellBlockEntity} with the L1 tier numbers.
  */

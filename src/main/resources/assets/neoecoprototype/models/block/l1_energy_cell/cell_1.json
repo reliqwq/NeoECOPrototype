@@ -1,0 +1,8 @@
+{
+  "parent": "neoecoprototype:block/l1_energy_cell/cell_base",
+  "textures": {
+    "north": "neoecoprototype:block/storage_recolor/energy_cell/cell_north_1",
+    "light": "neoecoprototype:block/storage_recolor/energy_cell/cell_north_light_1",
+    "particle": "neoecoprototype:block/storage_recolor/energy_cell/cell_north_1"
+  }
+}

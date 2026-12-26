@@ -4,7 +4,7 @@
     { "item": "ae2:crystal_resonance_generator" },
     { "item": "ae2:crystal_resonance_generator" },
     { "item": "ae2:interface" },
-    { "item": "neoecoae:superconducting_processor" }
+    { "item": "neoecoprototype:charged_green_crystal_matrix" }
   ],
   "result": { "id": "neoecoprototype:simplify_powered_me_interface", "count": 1 }
 }

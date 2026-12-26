@@ -48,6 +48,12 @@ public final class SimplifyTooltipHandler {
     private static final String YANG120_CPU_KEY = "item.neoecoprototype.fumo_doll_yang120_cpu.desc";
     /** The plain block also states its thread count on the item, in the same blue as the plushie. */
     private static final String CRAFTING_UNIT_KEY = "item.neoecoprototype.simplify_crafting_unit.desc";
+    /** Plain subsystem interfaces open no screen; they are one of the ingredients of the communication interface. */
+    private static final String STORAGE_INTERFACE_KEY = "item.neoecoprototype.simplify_storage_interface.desc";
+    private static final String COMPUTATION_INTERFACE_KEY =
+            "item.neoecoprototype.simplify_computation_interface.desc";
+    private static final String CRAFTING_INTERFACE_KEY =
+            "item.neoecoprototype.simplify_crafting_interface.desc";
     /** Trinity is implemented but withheld from players; every one of its parts says so in red. */
     private static final String NOT_IMPLEMENTED_KEY = "item.neoecoprototype.not_implemented";
 
@@ -147,6 +153,15 @@ public final class SimplifyTooltipHandler {
         }
         if (stack.is(ModRegistration.CRAFTING_UNIT_ITEM.get())) {
             return CRAFTING_UNIT_KEY;
+        }
+        if (stack.is(ModRegistration.SIMPLIFY_STORAGE_INTERFACE_ITEM.get())) {
+            return STORAGE_INTERFACE_KEY;
+        }
+        if (stack.is(ModRegistration.SIMPLIFY_COMPUTATION_INTERFACE_ITEM.get())) {
+            return COMPUTATION_INTERFACE_KEY;
+        }
+        if (stack.is(ModRegistration.SIMPLIFY_CRAFTING_INTERFACE_ITEM.get())) {
+            return CRAFTING_INTERFACE_KEY;
         }
         return null;
     }

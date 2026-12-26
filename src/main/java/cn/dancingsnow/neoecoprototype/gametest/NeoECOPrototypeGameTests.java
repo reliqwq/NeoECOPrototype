@@ -23391,6 +23391,63 @@ public final class NeoECOPrototypeGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "empty", batch = "l1_energy_cell", timeoutTicks = 200,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void l1EnergyCellStoresAndUpgradesIntoStorageSubsystemCell(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(0, 1, 0));
+        level.setBlockAndUpdate(pos, ModRegistration.L1_ENERGY_CELL_BLOCK.get().defaultBlockState());
+        if (!(level.getBlockEntity(pos) instanceof cn.dancingsnow.neoecoprototype
+                .blockentity.energy.EnergizedEnergyCellBlockEntity cell)) {
+            helper.fail("l1_energy_cell block entity is " + level.getBlockEntity(pos) + ", expected a battery");
+            return;
+        }
+        if (cell.getAEMaxPower() != 100_000.0 || !cell.isAEPublicPowerStorage()) {
+            helper.fail("l1_energy_cell max=" + cell.getAEMaxPower() + " public="
+                    + cell.isAEPublicPowerStorage() + ", expected 100000 and public");
+            return;
+        }
+        double remainder = cell.injectAEPower(120_000.0, appeng.api.config.Actionable.MODULATE);
+        if (remainder != 20_000.0 || cell.getAECurrentPower() != 100_000.0) {
+            helper.fail("inject 120000 into 100000 cell returned " + remainder + " stored=" + cell.getAECurrentPower());
+            return;
+        }
+        double extracted = cell.extractAEPower(30_000.0, appeng.api.config.Actionable.MODULATE,
+                appeng.api.config.PowerMultiplier.ONE);
+        if (extracted != 30_000.0 || cell.getAECurrentPower() != 70_000.0) {
+            helper.fail("extract 30000 gave " + extracted + " stored=" + cell.getAECurrentPower());
+            return;
+        }
+        var subsystemPos = helper.absolutePos(new BlockPos(2, 1, 0));
+        level.setBlockAndUpdate(subsystemPos, ModRegistration.SIMPLIFY_ENERGY_CELL_BLOCK.get().defaultBlockState());
+        if (!(level.getBlockEntity(subsystemPos) instanceof SimplifyEnergyCellBlockEntity subsystemCell)
+                || subsystemCell.getAEMaxPower() != 200_000.0) {
+            helper.fail("simplify_energy_cell max is not 200000 AE");
+            return;
+        }
+        var upgrade = level.getRecipeManager().byKey(NeoECOPrototype.id("simplify_energy_cell"));
+        if (upgrade.isEmpty()) {
+            helper.fail("recipe simplify_energy_cell is not loaded");
+            return;
+        }
+        var upgradeOut = upgrade.get().value().getResultItem(level.registryAccess());
+        if (!upgradeOut.is(ModRegistration.SIMPLIFY_ENERGY_CELL_ITEM.get()) || upgradeOut.getCount() != 1) {
+            helper.fail("upgrade recipe outputs " + upgradeOut + ", expected 1 simplify_energy_cell");
+            return;
+        }
+        if (level.getRecipeManager().byKey(NeoECOPrototype.id("simplify_energy_cell_from_l1")).isPresent()) {
+            helper.fail("old 4-to-1 upgrade recipe simplify_energy_cell_from_l1 is still loaded");
+            return;
+        }
+        var own = level.getRecipeManager().byKey(NeoECOPrototype.id("l1_energy_cell"));
+        if (own.isEmpty() || !own.get().value().getResultItem(level.registryAccess())
+                .is(ModRegistration.L1_ENERGY_CELL_ITEM.get())) {
+            helper.fail("l1_energy_cell crafting recipe missing or wrong output");
+            return;
+        }
+        helper.succeed();
+    }
+
     /**
      * TedXenon's five faces per tier are chosen by the {@code level} block state, and the only thing that
      * writes it is the battery's own server tick - AE2's {@code StoredEnergyAmount} takes its event emitter at

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "level=0": {
+      "model": "neoecoprototype:block/l1_energy_cell/cell_0"
+    },
+    "level=1": {
+      "model": "neoecoprototype:block/l1_energy_cell/cell_1"
+    },
+    "level=2": {
+      "model": "neoecoprototype:block/l1_energy_cell/cell_2"
+    },
+    "level=3": {
+      "model": "neoecoprototype:block/l1_energy_cell/cell_3"
+    },
+    "level=4": {
+      "model": "neoecoprototype:block/l1_energy_cell/cell_4"
+    }
+  }
+}

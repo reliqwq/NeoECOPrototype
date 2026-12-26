@@ -317,6 +317,7 @@ public class ModRegistration {
     /** AE, not FE. eco's own top cell is 1e9, so these are 16x and 512x above it. */
     private static final double ENERGIZED_CELL_CAPACITY_16G = 16_000_000_000.0;
     private static final double ENERGIZED_CELL_CAPACITY_256G = 256_000_000_000.0;
+    private static final double L1_ENERGY_CELL_CAPACITY = 100_000.0;
 
     private static final BlockBehaviour.Properties MACHINE_PROPS =
             BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0F)
@@ -367,6 +368,10 @@ public class ModRegistration {
     public static final Supplier<EnergizedEnergyCellBlock> ENERGIZED_ENERGY_CELL_512G_BLOCK =
             BLOCKS.register("energized_energy_cell_512g",
                     () -> new EnergizedEnergyCellBlock(ENERGIZED_CELL_CAPACITY_256G));
+
+    public static final Supplier<EnergizedEnergyCellBlock> L1_ENERGY_CELL_BLOCK =
+            BLOCKS.register("l1_energy_cell",
+                    () -> new EnergizedEnergyCellBlock(L1_ENERGY_CELL_CAPACITY));
 
     public static final Supplier<SimplifyStorageCasingBlock> SIMPLIFY_STORAGE_CASING_BLOCK =
             BLOCKS.register("simplify_storage_casing",
@@ -978,6 +983,11 @@ public class ModRegistration {
             ITEMS.register("energized_energy_cell_512g",
                     () -> new cn.dancingsnow.neoecoprototype.items.EnergizedEnergyCellBlockItem(
                             ENERGIZED_ENERGY_CELL_512G_BLOCK.get(), new Item.Properties()));
+
+    public static final Supplier<cn.dancingsnow.neoecoprototype.items.EnergizedEnergyCellBlockItem> L1_ENERGY_CELL_ITEM =
+            ITEMS.register("l1_energy_cell",
+                    () -> new cn.dancingsnow.neoecoprototype.items.EnergizedEnergyCellBlockItem(
+                            L1_ENERGY_CELL_BLOCK.get(), new Item.Properties()));
 
     /** In the creative tab since 2026-11-14; still no recipe, because what a link costs is not settled. */
     public static final Supplier<BlockItem> SUBSYSTEM_CHANNEL_MODULE_ITEM = ITEMS.register(
@@ -1818,7 +1828,8 @@ public class ModRegistration {
                         (pos, state) -> new EnergizedEnergyCellBlockEntity(
                                 ENERGIZED_ENERGY_CELL_BE.get(), pos, state),
                         ENERGIZED_ENERGY_CELL_16G_BLOCK.get(),
-                        ENERGIZED_ENERGY_CELL_512G_BLOCK.get()).build(null));
+                        ENERGIZED_ENERGY_CELL_512G_BLOCK.get(),
+                        L1_ENERGY_CELL_BLOCK.get()).build(null));
     }
 
     private static Supplier<BlockEntityType<SimplifyStorageCasingBlockEntity>> registerStorageCasingBe() {
@@ -2152,6 +2163,7 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
                         output.accept(ENERGIZED_ME_CHEST_ITEM.get());
                         // --- Storage: energy cells --------------------------------------------------
 
+                        output.accept(L1_ENERGY_CELL_ITEM.get());
                         output.accept(SIMPLIFY_ENERGY_CELL_ITEM.get());
                         output.accept(ENERGIZED_ENERGY_CELL_16G_ITEM.get());
                         output.accept(ENERGIZED_ENERGY_CELL_512G_ITEM.get());
@@ -2448,10 +2460,14 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
                 EnergizedEnergyCellBlockEntity.class, ENERGIZED_ENERGY_CELL_BE.get(), null, null);
         asEntityBlock(ENERGIZED_ENERGY_CELL_512G_BLOCK).setBlockEntity(
                 EnergizedEnergyCellBlockEntity.class, ENERGIZED_ENERGY_CELL_BE.get(), null, null);
+        asEntityBlock(L1_ENERGY_CELL_BLOCK).setBlockEntity(
+                EnergizedEnergyCellBlockEntity.class, ENERGIZED_ENERGY_CELL_BE.get(), null, null);
         AEBaseBlockEntity.registerBlockEntityItem(ENERGIZED_ENERGY_CELL_BE.get(),
                 ENERGIZED_ENERGY_CELL_16G_ITEM.get().asItem());
         AEBaseBlockEntity.registerBlockEntityItem(ENERGIZED_ENERGY_CELL_BE.get(),
                 ENERGIZED_ENERGY_CELL_512G_ITEM.get().asItem());
+        AEBaseBlockEntity.registerBlockEntityItem(ENERGIZED_ENERGY_CELL_BE.get(),
+                L1_ENERGY_CELL_ITEM.get().asItem());
         asEntityBlock(SIMPLIFY_STORAGE_CASING_BLOCK).setBlockEntity(
                 SimplifyStorageCasingBlockEntity.class, SIMPLIFY_STORAGE_CASING_BE.get(), null, null);
         asEntityBlock(SIMPLIFY_STORAGE_INTERFACE_BLOCK).setBlockEntity(

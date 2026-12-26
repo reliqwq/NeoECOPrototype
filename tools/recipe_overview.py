@@ -266,16 +266,20 @@ def render(d):
     if "max_overclock" in d:
         extra.append("超频档 %s" % d["max_overclock"])
 
+    layout = ""
     if t == "minecraft:crafting_shaped":
         seen = Counter()
         alt = d.get("key", {})
-        for ch in "".join(d.get("pattern", [])):
+        pattern = d.get("pattern", [])
+        for ch in "".join(pattern):
             if ch != " ":
                 seen[ch] += 1
         mats = " + ".join(
-            ing(alt[ch]) if seen[ch] == 1 else "%s x%s" % (ing(alt[ch]), seen[ch])
-            for ch in sorted(seen, key=lambda c: -seen[c])
+            "%s=%s" % (ch, ing(alt[ch])) if seen[ch] == 1 else "%s=%s x%s" % (ch, ing(alt[ch]), seen[ch])
+            for ch in sorted(seen, key=lambda c: (-seen[c], c))
         )
+        width = max((len(r) for r in pattern), default=0)
+        layout = "<br>".join(r.ljust(width).replace(" ", "·") for r in pattern)
         out = qty(d.get("result"))
     elif t == "minecraft:crafting_shapeless":
         counted = Counter(ing(i) for i in d.get("ingredients", []))
@@ -344,7 +348,7 @@ def render(d):
     else:
         mats = json.dumps(d, ensure_ascii=False)
         out = "?"
-    return out, mats, "，".join(extra), condition(d.get("neoforge:conditions", []))
+    return out, mats, "，".join(extra), condition(d.get("neoforge:conditions", [])), layout
 
 
 def main():
@@ -354,13 +358,13 @@ def main():
     for path in sorted(RECIPE_DIR.rglob("*.json")):
         files += 1
         data = json.loads(path.read_text(encoding="utf-8"))
-        out, mats, extra, cond = render(data)
+        out, mats, extra, cond, layout = render(data)
         rel = path.relative_to(RECIPE_DIR).as_posix()
         if rel in MATS_SUFFIX:
             mats += MATS_SUFFIX[rel]
         if rel in ROW_EXTRA:
             extra = (extra + "，" if extra else "") + ROW_EXTRA[rel]
-        rows[data.get("type", "?")].append((out, mats, extra, cond, rel))
+        rows[data.get("type", "?")].append((out, mats, extra, cond, layout, rel))
     assert sum(len(v) for v in rows.values()) == files
 
     order = list(TYPE_LABEL) + [t for t in rows if t not in TYPE_LABEL]
@@ -397,9 +401,16 @@ def main():
         if t in NOTES:
             L.append(NOTES[t])
             L.append("")
-        L += ["| 产物 | 材料 | 附加 | 条件 | 文件 |", "|---|---|---|---|---|"]
-        for out, mats, extra, cond, rel in sorted(rows[t], key=lambda r: r[4]):
-            cells = [out, mats, extra, cond, "`%s`" % rel]
+        if t == "minecraft:crafting_shaped":
+            L.append("「摆法」列按上→下逐行画出九宫格，`·` 是空格；字母对应哪种材料看「材料」列的 `A=` 前缀。")
+            L.append("")
+            L += ["| 产物 | 摆法 | 材料 | 附加 | 条件 | 文件 |", "|---|---|---|---|---|---|"]
+        else:
+            L += ["| 产物 | 材料 | 附加 | 条件 | 文件 |", "|---|---|---|---|---|"]
+        for out, mats, extra, cond, layout, rel in sorted(rows[t], key=lambda r: r[5]):
+            cells = ([out, layout, mats, extra, cond, "`%s`" % rel]
+                     if t == "minecraft:crafting_shaped" else
+                     [out, mats, extra, cond, "`%s`" % rel])
             L.append("| " + " | ".join(c.replace("|", "\\|").replace("\n", " ") for c in cells) + " |")
         L.append("")
 
