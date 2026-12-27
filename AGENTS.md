@@ -23,7 +23,7 @@
 
 ## 1. 项目定位
 
-Neo ECO AE Extension（下称 eco）的 **L1 超前期扩展**：给 eco 的 L4 体系往前加一级——存储、计算、合成三个子系统，造价低于量子。另含无限存储矩阵、KubeJS 自定义、世界生成和装饰内容。
+Applied Energistics 2 的非官方附属模组，以 Neo ECO AE Extension（下称 eco）为前置与接入基础：提供 **L1 档**的存储、计算、合成三个子系统，造价低于量子。另含无限存储矩阵、KubeJS 自定义、世界生成和装饰内容。
 
 **不是 eco 的 fork，不改 eco 源码。** 所有接入只走 Mixin + 公开 API；能在 eco / AE2 一侧解决的问题，不在本仓做漂移式 workaround。
 

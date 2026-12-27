@@ -7,7 +7,7 @@ modId = "neoecoprototype"
 version = "@mod_version@"
 displayName = "Neo ECO Prototype"
 authors = "reliqwq"
-description = "A unified Trinity addon for Neo ECO AE Extension and AE2: multiblock storage, network crafting entry, task diagnostics, and UI below eco's L4 tier."
+description = "An unofficial Applied Energistics 2 addon built on Neo ECO AE Extension: L1 multiblock storage, crafting and computation, task diagnostics, and integrated GUIs."
 logoFile = "logo.png"
 # The two lines a player's mod list draws: the repository link and the issue tracker. Without them the
 # entry is a name and a logo with nothing to click, which is what it was until 2026-11-13.

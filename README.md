@@ -4,7 +4,7 @@
 
 # Neo ECO Prototype
 
-**L1 storage, crafting and computation for Neo ECO AE Extension.**
+**L1 storage, crafting and computation for Applied Energistics 2.**
 
 <a href="https://modrinth.com/mod/neo-eco-prototype"><img src="https://img.shields.io/modrinth/dt/3HO3APHb?style=for-the-badge&amp;logo=modrinth&amp;logoColor=white&amp;label=Modrinth&amp;color=1bd96a" alt="Modrinth downloads"></a>
 <a href="https://www.curseforge.com/minecraft/mc-mods/neoecoprototype"><img src="https://img.shields.io/curseforge/dt/1695260?style=for-the-badge&amp;logo=curseforge&amp;logoColor=white&amp;label=CurseForge&amp;color=f16436" alt="CurseForge downloads"></a>
@@ -16,7 +16,7 @@
 
 ---
 
-An unofficial addon that brings Neo ECO AE Extension's storage, crafting and computation down to an **L1 tier** reachable early in a normal survival network, built on Applied Energistics 2.
+An unofficial addon for Applied Energistics 2, built on Neo ECO AE Extension. It provides **L1-tier** storage, crafting and computation, along with infinite storage matrices, KubeJS integration, world generation and decorative content.
 
 A separate [1.20.1 + Forge 47.4.20 port](https://github.com/reliqwq/NeoECOPrototype1201) is available; it is a trimmed line with its own releases.
 

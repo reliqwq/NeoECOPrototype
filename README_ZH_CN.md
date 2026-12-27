@@ -4,7 +4,7 @@
 
 # Neo ECO Prototype
 
-**面向 Neo ECO AE Extension 的 L1 存储、合成与计算扩展。**
+**面向 Applied Energistics 2 的 L1 存储、合成与计算附属模组。**
 
 <a href="https://modrinth.com/mod/neo-eco-prototype"><img src="https://img.shields.io/modrinth/dt/3HO3APHb?style=for-the-badge&amp;logo=modrinth&amp;logoColor=white&amp;label=Modrinth&amp;color=1bd96a" alt="Modrinth 下载量"></a>
 <a href="https://www.curseforge.com/minecraft/mc-mods/neoecoprototype"><img src="https://img.shields.io/curseforge/dt/1695260?style=for-the-badge&amp;logo=curseforge&amp;logoColor=white&amp;label=CurseForge&amp;color=f16436" alt="CurseForge 下载量"></a>
@@ -16,7 +16,7 @@
 
 ---
 
-Neo ECO Prototype 是 Neo ECO AE Extension 与 Applied Energistics 2 的非官方附属模组，把 eco 的存储、合成与计算下放到普通生存网络前期就能搭建的 **L1 档**。
+Neo ECO Prototype 是 Applied Energistics 2 的非官方附属模组，以 Neo ECO AE Extension 为前置与接入基础，提供 **L1 档**的存储、合成与计算，另含无限存储矩阵、KubeJS 自定义、世界生成和装饰内容。
 
 另提供 [1.20.1 + Forge 47.4.20 精简版](https://github.com/reliqwq/NeoECOPrototype1201)，独立发布与更新。
 
