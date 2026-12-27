@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "neoecoprototype:grette_crystal_block" }
+  ],
+  "result": {
+    "count": 4,
+    "id": "neoecoprototype:grette_crystal"
+  }
+}

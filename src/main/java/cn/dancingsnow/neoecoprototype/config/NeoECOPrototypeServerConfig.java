@@ -423,9 +423,9 @@ public final class NeoECOPrototypeServerConfig {
         builder.push("cryotheum_ore");
         CRYOTHEUM_ORE_DIMENSIONS = builder
                 .comment("Dimensions the cryotheum ores generate in, by full ID. Empty = all off.",
-                        "Each entry switches one ore on; changing the host stone needs a datapack.",
-                        "极寒晶矿生成的维度完整 ID，加一条只开那一种。空 = 全部关闭。",
-                        "更换主岩需要数据包，此配置无法做到。")
+                        "Since 2026-12-27 only the End ore has worldgen to gate; naming minecraft:the_end switches it on.",
+                        "极寒晶矿生成的维度完整 ID，空 = 关闭。2026-12-27 起只有末地矿有自然生成可闸。",
+                        "把生成挪到其他维度需要数据包，此配置只能开关末地那一种。")
                 .defineListAllowEmpty("dimensions",
                         () -> CRYOTHEUM_ORE_DIMENSIONS_DEFAULT,
                         value -> value instanceof String id

@@ -36,13 +36,11 @@
 
   "block.neoecoprototype.simplify_green_aluminum_casing": "特质机壳",
 
-  "block.neoecoprototype.nether_cryotheum_ore": "下界天外寒冰矿",
+  "block.neoecoprototype.sky_stone_cryotheum_ore": "陨石天外寒冰矿",
 
   "block.neoecoprototype.end_cryotheum_ore": "末地天外寒冰矿",
 
-  "block.neoecoprototype.cryotheum_ore": "天外寒冰矿",
-
-  "block.neoecoprototype.simplify_storage_interface": "L1 存储子系统接口",
+    "block.neoecoprototype.simplify_storage_interface": "L1 存储子系统接口",
 
   "item.neoecoprototype.simplify_storage_interface.desc": "子系统通讯接口",
 

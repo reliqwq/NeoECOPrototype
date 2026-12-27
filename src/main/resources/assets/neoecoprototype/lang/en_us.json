@@ -44,13 +44,11 @@
 
   "block.neoecoprototype.simplify_green_aluminum_casing": "Trait Casing",
 
-  "block.neoecoprototype.nether_cryotheum_ore": "Nether Cryotheum Ore",
+  "block.neoecoprototype.sky_stone_cryotheum_ore": "Meteorite Cryotheum Ore",
 
   "block.neoecoprototype.end_cryotheum_ore": "End Cryotheum Ore",
 
-  "block.neoecoprototype.cryotheum_ore": "Cryotheum Ore",
-
-  "block.neoecoprototype.simplify_storage_interface": "L1 Storage Subsystem Interface",
+    "block.neoecoprototype.simplify_storage_interface": "L1 Storage Subsystem Interface",
 
   "item.neoecoprototype.simplify_storage_interface.desc": "Subsystem Communication Interface",
 

@@ -431,24 +431,19 @@ public class ModRegistration {
 
     /**
      * eco has no ore for its 天外寒冰 - the crystal only comes out of a crafting grid - so these are the
-     * world-side entry points for it. Every one of them drops eco's item, not a copy of it, and the four
-     * host stones follow vanilla's naming so a player can tell where to dig.
+     * world-side entry points for it. Every one of them drops eco's item, not a copy of it. Since
+     * 2026-12-27 the family is two stones: the End one generates (gated by config), and the meteorite one
+     * only exists inside the falling comet, matching AE2's sky stone shell around it.
      */
-    public static final Supplier<SimplifyCryotheumOreBlock> NETHER_CRYOTHEUM_ORE_BLOCK =
-            BLOCKS.register("nether_cryotheum_ore", () -> new SimplifyCryotheumOreBlock(
-                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED)
+    public static final Supplier<SimplifyCryotheumOreBlock> SKY_STONE_CRYOTHEUM_ORE_BLOCK =
+            BLOCKS.register("sky_stone_cryotheum_ore", () -> new SimplifyCryotheumOreBlock(
+                    BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
                             .instrument(net.minecraft.world.level.block.state.properties
                                     .NoteBlockInstrument.BASEDRUM)
                             .strength(3.0F, 3.0F).requiresCorrectToolForDrops()));
     public static final Supplier<SimplifyCryotheumOreBlock> END_CRYOTHEUM_ORE_BLOCK =
             BLOCKS.register("end_cryotheum_ore", () -> new SimplifyCryotheumOreBlock(
                     BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW)
-                            .instrument(net.minecraft.world.level.block.state.properties
-                                    .NoteBlockInstrument.BASEDRUM)
-                            .strength(3.0F, 3.0F).requiresCorrectToolForDrops()));
-    public static final Supplier<SimplifyCryotheumOreBlock> CRYOTHEUM_ORE_BLOCK =
-            BLOCKS.register("cryotheum_ore", () -> new SimplifyCryotheumOreBlock(
-                    BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
                             .instrument(net.minecraft.world.level.block.state.properties
                                     .NoteBlockInstrument.BASEDRUM)
                             .strength(3.0F, 3.0F).requiresCorrectToolForDrops()));
@@ -1073,15 +1068,12 @@ public class ModRegistration {
      public static final Supplier<BlockItem> SIMPLIFY_GREEN_ALUMINUM_CASING_ITEM =
              ITEMS.register("simplify_green_aluminum_casing",
                      () -> new BlockItem(SIMPLIFY_GREEN_ALUMINUM_CASING_BLOCK.get(), new Item.Properties()));
-    public static final Supplier<BlockItem> NETHER_CRYOTHEUM_ORE_ITEM =
-            ITEMS.register("nether_cryotheum_ore",
-                    () -> new BlockItem(NETHER_CRYOTHEUM_ORE_BLOCK.get(), new Item.Properties()));
+    public static final Supplier<BlockItem> SKY_STONE_CRYOTHEUM_ORE_ITEM =
+            ITEMS.register("sky_stone_cryotheum_ore",
+                    () -> new BlockItem(SKY_STONE_CRYOTHEUM_ORE_BLOCK.get(), new Item.Properties()));
     public static final Supplier<BlockItem> END_CRYOTHEUM_ORE_ITEM =
             ITEMS.register("end_cryotheum_ore",
                     () -> new BlockItem(END_CRYOTHEUM_ORE_BLOCK.get(), new Item.Properties()));
-    public static final Supplier<BlockItem> CRYOTHEUM_ORE_ITEM =
-            ITEMS.register("cryotheum_ore",
-                    () -> new BlockItem(CRYOTHEUM_ORE_BLOCK.get(), new Item.Properties()));
 
     public static final Supplier<BlockItem> SIMPLIFY_STONECUTTING_ASSEMBLER_ITEM = ITEMS.register("simplify_stonecutting_assembler", () -> new BlockItem(SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK.get(), coloredName(SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK, NAME_THEME_GREEN)));
     public static final Supplier<BlockItem> EC9_ASSEMBLER_ITEM = ITEMS.register("ec9_processor_assembler", () -> new BlockItem(EC9_ASSEMBLER_BLOCK.get(), coloredName(EC9_ASSEMBLER_BLOCK, NAME_THEME_TIER_L9)));
@@ -2374,11 +2366,21 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
                         // is what the crafting loop between four bottles and one bucket needs.
                         output.accept(CRYOTHEUM_ICE_CREAM_BLOCK_ITEM.get());
                         output.accept(CRYOTHEUM_ICE_CREAM_BUCKET.get());
-                        // The Grette family stays registered but out of the tab: its textures are not
-                        // settled and every new recolor costs another round of visual review. The chain
-                        // still works in-world - budding rock grows through all four damage stages and
-                        // the cluster drops itself - so existing worlds keep everything; only the
-                        // creative shortcut is withheld until the art is final.
+                        // --- Grette family ----------------------------------------------------------
+
+                        // Released to the tab on 2026-12-27 once the art was final: the whole crystal
+                        // ladder, products first, then the growing rungs down to the four budding rocks.
+                        output.accept(GRETTE_CRYSTAL.get());
+                        output.accept(GRETTE_CRYSTAL_DUST.get());
+                        output.accept(GRETTE_CRYSTAL_BLOCK_ITEM.get());
+                        output.accept(SMALL_GRETTE_BUD_ITEM.get());
+                        output.accept(MEDIUM_GRETTE_BUD_ITEM.get());
+                        output.accept(LARGE_GRETTE_BUD_ITEM.get());
+                        output.accept(GRETTE_CLUSTER_ITEM.get());
+                        output.accept(FLAWLESS_BUDDING_GRETTE_ITEM.get());
+                        output.accept(FLAWED_BUDDING_GRETTE_ITEM.get());
+                        output.accept(CHIPPED_BUDDING_GRETTE_ITEM.get());
+                        output.accept(DAMAGED_BUDDING_GRETTE_ITEM.get());
                         // --- Withheld families (registrations stay, tab entries do not) --------------
 
                         // The music family is registered but withheld: the Data Energistics half it feeds

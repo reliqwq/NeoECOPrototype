@@ -7141,7 +7141,7 @@ public final class NeoECOPrototypeGameTests {
             helper.fail("the drive is missing from the tab, so this reader cannot see membership at all");
             return;
         }
-        if (inTab.test(ModRegistration.CRYOTHEUM_ORE_ITEM.get())) {
+        if (inTab.test(ModRegistration.END_CRYOTHEUM_ORE_ITEM.get())) {
             helper.fail("the outsider control is inside the tab, so the membership test is not the tab");
             return;
         }
@@ -7219,7 +7219,7 @@ public final class NeoECOPrototypeGameTests {
         // The cryotheum ore is the withheld family that most resembles an ordinary block, and its own
         // comment in the tab says it stays out; the grette family used to serve here until 2026-11-09,
         // when it went into the tab.
-        if (inTab.test(ModRegistration.CRYOTHEUM_ORE_ITEM.get())) {
+        if (inTab.test(ModRegistration.END_CRYOTHEUM_ORE_ITEM.get())) {
             helper.fail("the outsider control is inside the tab, so the membership test is not the tab");
             return;
         }
@@ -7235,12 +7235,12 @@ public final class NeoECOPrototypeGameTests {
     }
 
     /**
-     * The grette family was pulled from the creative tab on 2026-12-03 while its textures are unsettled.
-     * Registration and the budding chain stay intact - only the shortcut is withheld - so this guard
-     * checks both sides: the tab still works, and none of the eleven rungs appears in it.
+     * The grette family was withheld from the creative tab while its art moved, and shipped into it on
+     * 2026-12-27 once every tile was final. This guard checks both sides: the tab still works, and all
+     * eleven rungs appear in it - a withheld entry that silently regressed would look identical here.
      */
     @GameTest(template = "empty", templateNamespace = NeoECOPrototype.MOD_ID, batch = "grette_creative_tab")
-    public static void gretteFamilyIsWithheldFromCreativeTab(GameTestHelper helper) {
+    public static void gretteFamilyIsListedInCreativeTab(GameTestHelper helper) {
         var tab = ModRegistration.SIMPLIFY_TAB.get();
         tab.buildContents(new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
                 net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS, true, helper.getLevel().registryAccess()));
@@ -7256,15 +7256,15 @@ public final class NeoECOPrototypeGameTests {
             helper.fail("the withheld dissociator family turned up in the tab, so this is not the tab");
             return;
         }
-        var leaked = new java.util.ArrayList<String>();
+        var missing = new java.util.ArrayList<String>();
         for (String path : GRETTE_FAMILY) {
             var item = BuiltInRegistries.ITEM.get(
                     ResourceLocation.fromNamespaceAndPath(NeoECOPrototype.MOD_ID, path));
-            if (inTab.test(item)) leaked.add(path);
+            if (!inTab.test(item)) missing.add(path);
         }
-        if (!leaked.isEmpty()) {
-            helper.fail("grette entries turned up in the creative tab while their art is unsettled: "
-                    + leaked + " (" + contents.size() + " stacks scanned)");
+        if (!missing.isEmpty()) {
+            helper.fail("grette entries are absent from the creative tab although the art is final: "
+                    + missing + " (" + contents.size() + " stacks scanned)");
             return;
         }
         helper.succeed();
@@ -13556,9 +13556,8 @@ public final class NeoECOPrototypeGameTests {
             helper.fail("neoecoae:cryotheum_crystal is not registered, so the ores drop nothing");
             return;
         }
-        var ores = List.of(ModRegistration.NETHER_CRYOTHEUM_ORE_BLOCK.get(),
-                ModRegistration.END_CRYOTHEUM_ORE_BLOCK.get(),
-                ModRegistration.CRYOTHEUM_ORE_BLOCK.get());
+        var ores = List.of(ModRegistration.END_CRYOTHEUM_ORE_BLOCK.get(),
+                ModRegistration.SKY_STONE_CRYOTHEUM_ORE_BLOCK.get());
         var breaker = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
         for (var i = 0; i < ores.size(); i++) {
             helper.setBlock(new BlockPos(i, 1, 0), ores.get(i));
@@ -13591,7 +13590,7 @@ public final class NeoECOPrototypeGameTests {
     @GameTest(template = "empty", batch = "cryotheum_ore_freeze", timeoutTicks = 140,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void cryotheumOreChillsTheBreakerOncePerTick(GameTestHelper helper) {
-        var ore = ModRegistration.CRYOTHEUM_ORE_BLOCK.get();
+        var ore = ModRegistration.SKY_STONE_CRYOTHEUM_ORE_BLOCK.get();
         helper.setBlock(new BlockPos(0, 1, 0), ore);
         helper.setBlock(new BlockPos(1, 1, 0), ore);
         var breaker = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
@@ -13660,10 +13659,10 @@ public final class NeoECOPrototypeGameTests {
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void cryotheumOreWorldgenDataIsLoaded(GameTestHelper helper) {
         var resourceManager = helper.getLevel().getServer().getResourceManager();
-        var modifiers = List.of("cryotheum_ore_nether", "cryotheum_ore_end");
+        var modifiers = List.of("cryotheum_ore_end");
         var missing = new ArrayList<String>();
         var paths = new ArrayList<String>();
-        for (var ore : List.of("nether_cryotheum_ore", "end_cryotheum_ore")) {
+        for (var ore : List.of("end_cryotheum_ore")) {
             paths.add("worldgen/configured_feature/" + ore + ".json");
             paths.add("worldgen/placed_feature/" + ore + ".json");
         }
@@ -13712,25 +13711,24 @@ public final class NeoECOPrototypeGameTests {
                 "a cryotheum biome modifier names biomes or tags that do not exist: " + unresolved);
         // The files parsing is not the same statement as the world asking for them.
         var asked = new ArrayList<String>();
-        expectFeature(asked, biomes, registries, "minecraft:nether_wastes", "nether_cryotheum_ore");
         expectFeature(asked, biomes, registries, "minecraft:end_highlands", "end_cryotheum_ore");
         helper.assertTrue(asked.isEmpty(),
                 "the ore is authored but no biome asks for it at underground_ores: " + asked);
-        // The plain stone variant is a block with no worldgen on purpose: the overworld meteorite idea
-        // was dropped, so it is waiting for a home. Pin the absence so it cannot come back as a silent
-        // everywhere-ore.
+        // Since 2026-12-27 the stone and nether host variants are deleted and the meteorite variant
+        // is comet-only: no id in this family may have a placed feature except the End one. Pin the
+        // absence so a re-added modifier cannot turn the comet block into an everywhere-ore.
         var placedRegistry = registries.registryOrThrow(
                 net.minecraft.core.registries.Registries.PLACED_FEATURE);
         var stillGenerated = new ArrayList<String>();
-        for (var idle : List.of("cryotheum_ore")) {
+        for (var idle : List.of("cryotheum_ore", "nether_cryotheum_ore", "sky_stone_cryotheum_ore")) {
             if (placedRegistry.get(ResourceLocation.fromNamespaceAndPath(NeoECOPrototype.MOD_ID, idle))
                     != null) {
                 stillGenerated.add(idle);
             }
         }
         helper.assertTrue(stillGenerated.isEmpty(),
-                "the overworld cryotheum variants have placed features again - they are meant to stay "
-                        + "ungenerated until the End meteorite exists: " + stillGenerated);
+                "cryotheum variants have placed features again - only the End ore may generate: "
+                        + stillGenerated);
         helper.succeed();
     }
 

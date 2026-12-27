@@ -154,7 +154,7 @@ public class CryotheumMeteoriteStructure extends Structure {
             this.shell = state("ae2", "sky_stone_block", Blocks.END_STONE);
             this.tungstenOre = state("neoecoae", "tungsten_ore", Blocks.END_STONE);
             this.aluminumOre = state("neoecoae", "aluminum_ore", Blocks.END_STONE);
-            this.cryotheumOre = ModRegistration.CRYOTHEUM_ORE_BLOCK.get().defaultBlockState();
+            this.cryotheumOre = ModRegistration.SKY_STONE_CRYOTHEUM_ORE_BLOCK.get().defaultBlockState();
             this.endCryotheumOre = ModRegistration.END_CRYOTHEUM_ORE_BLOCK.get().defaultBlockState();
             this.quartzBlock = state("ae2", "quartz_block", Blocks.BLUE_ICE);
             this.floor = new Block[]{ModRegistration.GRETTE_CRYSTAL_BLOCK.get(),
@@ -500,7 +500,7 @@ public class CryotheumMeteoriteStructure extends Structure {
          * written one chunk at a time, and anything random per call would come out different in every chunk.
          *
          * <p>The four cut points are set by measurement rather than by eye: over 40 random centres they leave
-         * ore in 39% of the rock's interior - tungsten 3.2%, aluminum 12.9%, cryotheum 5.1%, end cryotheum
+         * ore in 39% of the rock's interior - tungsten 3.2%, aluminum 12.9%, sky stone cryotheum 5.1%, end cryotheum
          * 18.3%. Only the interior ever shows ore; {@link #isSkin} covers the outer layer with sky stone.
          *
          * <p>The shell is AE2's sky stone rather than end stone because a floating End rock made of the

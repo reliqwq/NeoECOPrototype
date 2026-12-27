@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "neoecoprototype:block/nether_cryotheum_ore"
+    "all": "neoecoprototype:block/sky_stone_cryotheum_ore"
   }
 }
