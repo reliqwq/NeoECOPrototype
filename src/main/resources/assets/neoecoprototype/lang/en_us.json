@@ -687,6 +687,10 @@
 
   "advancement.neoecoprototype.eco_delight.description": "A strange taste, but it really perks you up",
 
+  "advancement.neoecoprototype.meteorite_sighting.title": "A Comet in the Dark",
+
+  "advancement.neoecoprototype.meteorite_sighting.description": "Even time was frozen",
+
   "advancement.neoecoprototype.computation_host.title": "Compute support",
 
   "advancement.neoecoprototype.computation_host.description": "Obtain a C1 computation subsystem controller. It sheds heat with powder snow.",

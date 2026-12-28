@@ -46,3 +46,9 @@
 - 冻伤只针对玩家，半径按方块中心的球形距离算（`dx² + dy² + dz² <= r²`）。`nearestCore` 先扫切比雪夫盒再按距离过滤，3 格扫描每 tick 343 格，6 格水扫描分摊到每 10 tick，不做全服实体或全服方块遍历。
 
 判据在 `NeoECOPrototypeGameTests` 的 `meteorite_cold_field` 批次：`meteoriteCoreFreezesPlayerWithinThreeBlocks` 确认 3 格内满霜且进寒区立刻掉 1 点、同处再 tick 不叠加、5 格外不受影响（mock player 默认无敌，测试里显式关掉 `getAbilities().invulnerable` 才能量到伤害）；`meteoriteCoreFreezesNearbyWaterSolid` 确认 2 格水变蓝冰、4 格变打包冰、8 格仍是水。
+
+## 「寒星掠影」成就
+
+`data/neoecoprototype/advancement/meteorite_sighting.json`，中文「寒星掠影 / 连时间也被冻结」，英文 "A Comet in the Dark / Even time was frozen"，图标 `meteorite_core`，`goal` 框、弹窗但不往聊天刷。parent 特意挂原版 `minecraft:end/root` 而不是 `neoecoprototype:root`：彗星长在末地，玩家完全可能没做 L1 绿晶开局就撞见它，挂在自家 root 下会让父成就没解锁时这格在成就页直接不显示，探索奖励就丢了。
+
+判据用 `minecraft:impossible` + criterion `easter_egg`，由 `MeteoriteColdField.awardSighting(Player)` 发。授予点搭在极寒场已有的两条扫描上——3 格冻伤判据命中和每 10 tick 的 6 格结冰扫描命中，所以玩家走到水开始结冰的距离就弹窗，不用为「靠近判定」再起一次十几格半径的全遍历。是否发过靠 `getOrStartProgress(holder).isDone()` 自判，不留 per-player 静态集合；只有真 `ServerPlayer` 带 `PlayerAdvancements`，GameTest 的 mock player 会跳过这条。`meteoriteCoreAwardsSightingAdvancementOnce` 用 `placeAdvancementProbePlayer` 造真 `ServerPlayer` 探针，同时拿 12 格外的探针做控制组，确认成就不会在寒区外乱发、进寒区发一次且不重复。

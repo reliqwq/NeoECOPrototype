@@ -25672,7 +25672,8 @@ public final class NeoECOPrototypeGameTests {
             "root", "storage_controller", "drive_mounted", "first_l1_cell", "assembler_built",
             "energized_cell", "powered_interface", "computation_host", "crafting_host",
             "pattern_provider", "small_bulk", "fe_matrix", "chemical_matrix",
-            "mind", "migration_drive", "tix_doll", "ec9_assembler", "energized_player", "eco_delight"};
+            "mind", "migration_drive", "tix_doll", "ec9_assembler", "energized_player", "eco_delight",
+            "meteorite_sighting"};
 
     /** The one criterion string the two easter-egg awards in Java pass to {@code award}. */
     private static final String EASTER_EGG_CRITERION = "easter_egg";
@@ -32818,6 +32819,60 @@ public final class NeoECOPrototypeGameTests {
             helper.fail("water eight blocks from the core froze to " + level.getBlockState(farWater)
                     + ", so the cold field reaches further than configured");
             return;
+        }
+        helper.succeed();
+    }
+
+    /**
+     * "寒星掠影" comes from the cold field's own core scan, once per player, and never to someone
+     * standing outside it. A real ServerPlayer probe is needed because makeMockPlayer carries no
+     * PlayerAdvancements; the far probe is the control that fails if the award fires on every tick.
+     */
+    @GameTest(template = "empty", batch = "meteorite_cold_field", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void meteoriteCoreAwardsSightingAdvancementOnce(GameTestHelper helper) {
+        var level = (ServerLevel) helper.getLevel();
+        var core = helper.absolutePos(new BlockPos(2, 3, 2));
+        cn.dancingsnow.neoecoprototype.worldgen.CryotheumMeteoriteStructure.MeteoritePiece
+                .placeCore(core, (pos, state) -> level.setBlock(pos, state, Block.UPDATE_ALL));
+        var holder = level.getServer().getAdvancements().get(ResourceLocation.fromNamespaceAndPath(
+                NeoECOPrototype.MOD_ID, "meteorite_sighting"));
+        if (holder == null) {
+            helper.fail("meteorite_sighting advancement was not loaded by the server");
+            return;
+        }
+        var far = placeAdvancementProbePlayer(level);
+        var near = placeAdvancementProbePlayer(level);
+        try {
+            far.moveTo(core.getX() + 12.5, core.getY() + 0.5, core.getZ() + 0.5);
+            cn.dancingsnow.neoecoprototype.event.MeteoriteColdField.onPlayerTick(
+                    new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(far));
+            if (far.getAdvancements().getOrStartProgress(holder).isDone()) {
+                helper.fail("a player twelve blocks outside the cold got the comet sighting advancement");
+                return;
+            }
+            near.moveTo(core.getX() + 1.5, core.getY() + 0.5, core.getZ() + 0.5);
+            cn.dancingsnow.neoecoprototype.event.MeteoriteColdField.onPlayerTick(
+                    new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(near));
+            if (!near.getAdvancements().getOrStartProgress(holder).isDone()) {
+                helper.fail("approaching the meteorite core did not award meteorite_sighting");
+                return;
+            }
+            cn.dancingsnow.neoecoprototype.event.MeteoriteColdField.onPlayerTick(
+                    new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(near));
+            if (cn.dancingsnow.neoecoprototype.event.MeteoriteColdField.awardSighting(near)) {
+                helper.fail("meteorite_sighting was awarded a second time");
+                return;
+            }
+        } finally {
+            var list = level.getServer().getPlayerList();
+            for (var probe : java.util.List.of(far, near)) {
+                if (list.getPlayer(probe.getUUID()) == probe) {
+                    list.remove(probe);
+                }
+                probe.getAdvancements().stopListening();
+                probe.discard();
+            }
         }
         helper.succeed();
     }

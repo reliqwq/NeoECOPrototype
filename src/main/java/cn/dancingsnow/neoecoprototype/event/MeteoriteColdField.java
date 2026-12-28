@@ -1,9 +1,12 @@
 package cn.dancingsnow.neoecoprototype.event;
 
+import cn.dancingsnow.neoecoprototype.NeoECOPrototype;
 import cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig;
 import cn.dancingsnow.neoecoprototype.registration.ModRegistration;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -38,7 +41,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * coordinates, no cross-world state, and no work at all on a client or in a level without a core
  * nearby. The guard is {@code Player} on a non-client level rather than {@code ServerPlayer}, so
  * GameTest's mock player - an anonymous {@code Player}, not a {@code ServerPlayer} - exercises the
- * same path a real server player takes.
+ * same path a real server player takes. The first arrival inside that cold also unlocks the
+ * {@code meteorite_sighting} advancement, riding the same core scan rather than adding another.
  */
 public final class MeteoriteColdField {
     private static final int WATER_PASS_INTERVAL = 10;
@@ -68,11 +72,13 @@ public final class MeteoriteColdField {
         BlockPos near = freezeRadius > 0 ? findCore(level, pos, freezeRadius) : null;
         if (near != null) {
             chill(player);
+            awardSighting(player);
         }
         if (iceRadius > 0 && player.tickCount % WATER_PASS_INTERVAL == 0) {
             BlockPos core = near != null ? near : findCore(level, pos, iceRadius);
             if (core != null) {
                 freezeWater((ServerLevel) level, core, freezeRadius, iceRadius);
+                awardSighting(player);
             }
         }
     }
@@ -112,6 +118,25 @@ public final class MeteoriteColdField {
         if (justEntered) {
             player.hurt(player.damageSources().freeze(), 1.0F);
         }
+    }
+
+    /**
+     * Awards "寒星掠影" on the first arrival inside the comet's cold. Called from the same core scan
+     * that chills the player or freezes the water, so recognition costs no extra block search; the
+     * advancement's own progress makes it a one-time event without a per-player static set. Only a
+     * real {@link ServerPlayer} carries {@code PlayerAdvancements}, so a mock player simply skips it.
+     */
+    public static boolean awardSighting(Player player) {
+        if (!(player instanceof ServerPlayer serverPlayer)) {
+            return false;
+        }
+        var level = (ServerLevel) player.level();
+        var holder = level.getServer().getAdvancements().get(ResourceLocation.fromNamespaceAndPath(
+                NeoECOPrototype.MOD_ID, "meteorite_sighting"));
+        if (holder == null || serverPlayer.getAdvancements().getOrStartProgress(holder).isDone()) {
+            return false;
+        }
+        return serverPlayer.getAdvancements().award(holder, "easter_egg");
     }
 
     /** Freezes standing and flowing water in the core's cold field, leaving living entities untrapped. */

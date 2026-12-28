@@ -687,6 +687,10 @@
 
   "advancement.neoecoprototype.eco_delight.description": "味道有点奇怪，不过十分提神",
 
+  "advancement.neoecoprototype.meteorite_sighting.title": "寒星掠影",
+
+  "advancement.neoecoprototype.meteorite_sighting.description": "连时间也被冻结",
+
   "advancement.neoecoprototype.computation_host.title": "算力支持",
 
   "advancement.neoecoprototype.computation_host.description": "获得一台 C1 计算子系统控制器，它需要使用细雪来散热。",
