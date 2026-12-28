@@ -1,6 +1,6 @@
 # 仓库约定
 
-> 面向 AI agent 与贡献者。**改代码前先读 §0 那十条**，其余各节按指针查——不必从头读完。
+> 面向 AI agent 与贡献者。**改代码前先读 §0 这些**，其余各节按指针查——不必从头读完。
 > 本文只写当前约束、现量、控制组红法与撤销条件；历史推演在 `_internal/history/`，不是新增规则。
 > 标了“待决 / 未证”的条目才是待办，不要当成已达成。
 
@@ -18,6 +18,7 @@
 8. **测试**：探针隔离、空扫描必须 `fail`、每批配会红的控制组；撤控制组不许用 `git checkout` 回滚正式改动。—— §9
 9. **发布面**：被 gitignore 的 `resources` 照样进 jar；CRLF 文件别用 `sed -i`；语言文件写盘前必须解析 JSON。—— §10
 10. **对外边界**：`src/main/resources/assets` 的 JSON/MCMeta 不许出现 `neoecoae:`；显示名不许逐字抄上游；贴图交接一律进 `贴图工作区/`。—— §11 §14 §17
+11. **写法与文案**：先追调用链、复用优先、不在任务外叠补丁；标识符 / 注释 / 日志用英文，中文只进语言 JSON，两份语言文件手写对齐。—— §18
 
 ---
 
@@ -42,40 +43,18 @@ Applied Energistics 2 的非官方附属模组，以 Neo ECO AE Extension（下�
 | ae2lt / thunderbolt | 2.2.0-alpha / 2.1.0-alpha，ae2lt `compileOnly` + `runtimeOnly`、thunderbolt `runtimeOnly`；Java 引用只在 `integration/lightning/LightningKeys` | 可选 | `build.gradle` |
 | Extended AE Plus (EAEP) | 1.6.3，`compileOnly` 参考 + dev 运行时加载（`run/mods`、`run-gametest/mods`）；代码不引用其类 | 可选 | `build.gradle` |
 
-- eco 基线文件：`neoecobeta/neoecoae-21.3.3.jar`；SHA-256 `37c6dc944a33a5f16da7cf478702f54d5f5642938c8d3036c6a6cda3748b5209`。上一个基线 21.3.2 的 SHA-256 是 `8229c22729a36016f7b365cd1f76e702cc093d3a819106b1af749df123c167b9`，再上一档 21.3.1 是 `0d27a95d1ee584a15b8c14b3916af144fa1f703a9f90843cc6b30f8e8b170bdf`。上游 jar 目录 `neoecobeta/`、`libs/` 都被 gitignore，新克隆须按 `build.gradle` 的文件名补齐。
-- 模组版本号是 `build.gradle` 里的字面量，没有 `gradle.properties`。CI 只跑 `git diff --check` 与 grep，不编译；“CI 绿”不证明能构建或能启动。
-
-**当前地板为什么是 21.3.3**（逐档推演见 [eco-floor-history.md](_internal/history/eco-floor-history.md)）：
-
-- **21.3.3**：小改一档（77 个 class 内容变化、5 增 2 删，删掉的两枚都是匿名内部类），没有新的包路径迁移，AE2 / LDLib2 / ae2lt 的地板也没动（仍是 `[19.2.17,)` / `[2.2.40,)` / `[2.1.5,)`）。三把尺：我们源码点名的 141 个 eco 类型在 21.3.3 全在（未解析的 16 项是包名与字面量碎片，不是缺类）；`tools/audit_eco_abi.py` 的缺失表与 21.3.2 **逐行相同**（210 条，0 新增 0 消失，全是已知的父类成员 / 接口默认方法 / 构造子 javap 假阳性）；`tools/audit_eco_ctors.py` 71 个描述符 0 缺。行为上唯一和我们有关的变化：`LargeWorkstationOverclock.forCoolingTier` 的 `default` 不再返回 null，而是 `interpolate` 出任意 tier 的并行数（并加了 `tier <= 0 -> null` 守卫），所以 21.3.1 时代「冷却档位只有 2/6/9 有效」的限制在这版消失——我们把某档位从 8 挪到 9 的绕法已非必要，留作可调。2026-12-26 落地：`compileJava` + `compileTestJava` 通过、JUnit **299/299**、GameTest **405/405**（服务端日志确认加载 21.3.3）；客户端 GUI 与渲染路径待眼验。
-- **21.3.2**：合成执行/调度与存储列出大改（214 个 class 内容变化，`ECOBatchDispatchPlanning` / `ECOCraftingDispatchStrategy` 等被删，`ECOLinearBatchDispatch` 等新增）。我们引用的 166 个 eco 类型在 21.3.2 全在、0 缺；成员级缺失列表与 21.3.1 完全相同（只那几条 javap 假阳性），构造子 71 个描述符两边都 0 缺。没有强制理由，但编译基线 = 运行地板，跟到上游最新并据此重编验证。同时 eco 把 ae2lt 地板抬到 `[2.1.5,)`，dev 的 ae2lt/thunderbolt 一并升到 2.2.0-alpha / 2.1.0-alpha（见 §2 可选依赖要点）。2026-12-23 落地：重编通过、JUnit 全绿、GameTest **387/387**。
-- **21.3.1**：新增 `api/multiblock/ECOMultiblockReplacement` 及六只 BE 上的 `isMultiblockReplacementInProgress()` 守卫。升格迁移用它的逐格替换会话替掉三只外观冻结 Mixin；`MigrationManager.SESSIONS` 字段类型点名 `ECOMultiblockReplacement.Session`，21.3.0 用户第一次用升格卡就 NoClassDefFoundError。2026-12-08 落地：编译通过、构造子 71 个描述符 0 缺、GameTest 381/381。
-- **21.3.0**：`crafting.*` / `storage.*` 迁到 `grid.crafting.*` / `grid.storage.*`；删除 `ECOInfiniteStorageMember.isMember(ItemStack)`。驱动器灯色改读 MC 公开数据组件 `neoecoae_infinite_member`，保留匿名旧元件的紫色灯语义。
-- **21.2.17**：两只 tier 枚举覆写 `getCraftingStatusCpuTierGlyph()`，返回 eco 的 `api/ECOCpuTierGlyph`，方法描述符必须可解析。
-- **21.2.16**：存储主机 / 驱动器 implements #156 的 `IECOConfigurableCellHost` / `IECOCellWorkbenchDrive`，旧版缺这两个类型会在类加载时断。
-- **21.2.12**：两只流体仓统一走公开访问器 `getFluidTankHandler()`；旧版没有这个方法。
-
-**跟上游版本必须三把尺 + 三件实测，缺一不可**：
+**编译基线 = 运行地板**，不写版本上限，靠跟版重验接住风险（§5）。每次跟上游都要过三把尺加三件实测，缺一不可：
 
 1. 类级：发布 jar 点名的 eco 类型逐个对目标 jar 条目表。
-2. 成员级：`tools/audit_eco_abi.py`；注意它会打印父类、接口默认方法与构造子假阳性。
+2. 成员级：`tools/audit_eco_abi.py`；它会打印父类成员、接口默认方法与构造子假阳性，跨版本比对看增量不看绝对值。
 3. 构造子级：`tools/audit_eco_ctors.py` 只比构造子描述符；record 加分量正是成员级看不见的 `NoSuchMethodError`。
-4. 照目标 jar 重编、跑 JUnit / GameTest、开客户端把 GUI 与渲染路径看一遍。第 4 步不是形式：21.3.2 给 `MultiBlockBuildController.Host` 加了抽象方法 `isMirrored()`，我们三个直接 implements Host 的类（Storage / Trinity / CommunicationCore）都缺实现，三把尺全绿却编译失败——我们没引用这个方法，javap 比对看不见，只有编译器检查 implements 时才暴露。**接口新增抽象方法只能靠重编抓。**（同一版新增的 `hasNormalNetworkSwitch` / `hasHighEnergyNetworkSwitch` 是带默认实现的 L9 专用方法，我们非 L9 主机不需要覆盖。）
+4. 照目标 jar 重编、跑 JUnit / GameTest、开客户端把 GUI 与渲染路径看一遍。
 
-2026-11-27 对 21.3.0 的静态读数：**416 class / 522 条 eco 引用 / 类级 0 缺；69 条构造子 / 0 缺**。2026-11-30 验收快照：JUnit **213/213**，GameTest **350/350**；客户端 **11/11 Mixin 类**命中、0 apply failed，迁移画面与目标档位完成提示已实机验收。2026-12-02 单类型长盘全撤、发电量配置化后重跑：GameTest **356/356**（比 11-30 多出的六条来自期间的其它守卫）。L1/EC9 装配室、GuideME 已实机验收，固定渲染器机器画面仍须单独眼验。
+接口新增抽象方法只能靠重编抓：我们没直接引用的方法 javap 比对看不见，只有编译器检查 `implements` 时才暴露。
 
-**jar 身份只认逐条目 `name + CRC + length`**（`unzip -v` 三列排序后 diff）；md5 会因 zip 时间戳假报不同。换基线时 `build.gradle` 的文件名一起改。旧 beta2 / cbd282778 对比与 1.4.11 崩溃来源见 [eco-floor-history.md](_internal/history/eco-floor-history.md)。
+jar 身份只认逐条目 `name + CRC + length`（`unzip -v` 三列排序后 diff）；md5 会因 zip 时间戳假报不同。换基线时 `build.gradle` 的文件名一起改。上游 jar 目录 `neoecobeta/`、`libs/` 都被 gitignore，新克隆须按 `build.gradle` 的文件名补齐；模组版本号是 `build.gradle` 里的字面量，没有 `gradle.properties`。CI 只跑 `git diff --check` 与 grep，不编译，“CI 绿”不证明能构建或能启动。
 
-**21.3.0 公开 API 结论**：新快速规划入口要求先注册 adapter，我们没有注册，现有 `ECOExternalCpuSupport` 语义不变；`ECOFastPathFacade.prepareStatefulCalculator(...)` 仍返回内部类型，不接。无限元件新钩子不会触发（`isInfiniteStorageEligible()` 仍 false，tier 不开 infinite）；盈能箱子已有真实 `cellStack`，无需覆写 `getBuiltInCellForDisplay()`。
-
-**可选依赖恢复 / 添加要点**：
-
-- 数据能源 3.4.0 自己要求 AE2 `[19.2.18,)`、LDLib2 `[2.2.44,)` 和 `ae2wtlib`。接回 dev 必须同时：恢复 `runtimeOnly`、把这两条运行时版本抬到 19.2.18 / 2.2.44、去掉 `run/mods/` 中 jar 的 `.disabled` 后缀（改名，不删除）。发布地板仍保持 19.2.17 / 2.2.40。
-- EAEP 取 **1.6.3 而不是 1.6.4.2**：后者把 `jei` 的 optional 版本闸抬到 `[19.64.0.455,)`，而我们 dev 的 JEI 是 19.57.0.445（那颗是同时满足 LDLib2 与 ae2_pattern_disk 的唯一 build）——optional 依赖「装了但版本不够」同样会被 FML 在依赖校验期拒绝。1.6.3 的闸是 `[19.56.0,)`，硬依赖只有 `extendedae` + neoforge `[21.1.1,)` + minecraft `[1.21.1]`，所以 GameTest 侧要同时放 ExtendedAE 那颗。2026-12-27 两个方向都实测过：**装**——GameTest 模组列表出现 `ExtendedAE 1.21-2.2.38` 与 `ExtendedAE-Plus 1.6.3`，EAEP 自己打 `Bound AE2 CraftingBlockEntity to ExtendedAE Plus accelerators.`，eco 原先点名 `com/extendedae_plus/...` 的 `Error loading class` 警告归零，JUnit 299/299、GameTest 405/405；**摘**（改名 `.disabled`，不删）——模组列表无 `extendedae*`、服务端照常启动、同样 299/299 与 405/405。进服后的画面仍需客户端眼验。
-- 闪电科技只有 `runtimeOnly`，用于过载处理器配方；现量 ae2lt 2.2.0-alpha 要求 AE2 `[19.2.17,19.3)`、`ae2wtlib_api`、thunderbolt `[2.1.0-alpha,3.0.0)`，不要求抬 LDLib2。2026-12-22 从 2.1.4-beta3 / 2.0.3 升上来：eco 21.3.2 把 ae2lt 地板抬到 `[2.1.5,)`，旧版让 FML 加载期直接拒绝（GameTest 服务端起不来）。两颗必须一起升——新版 ae2lt 要 thunderbolt ≥ 2.1.0-alpha。
-- 未装时模组必须能启动、能进服的可选族：MEGA Cells、AE2 OmniCells、AppliedFlux、Mekanism + Applied Mekanistics、Ars Nouveau + arseng、Curios、KubeJS、JEI/EMI/Jade、Beyond Dimensions、数据能源、闪电科技、ExtendedAE + EAEP。
-- 新增 Mixin 的类头版本锁写实际编译基线，例如 `/* Version lock: NeoForge 21.1.251, eco 21.3.0. */`；历史 Mixin 的旧号只在动那条注入时改。
-- 面板换图只走 eco 公开口子：五个方块 implements `IHostPanelTextureProvider`，两个档位 implements `IECOTier.getPanelAtlas(String)`；上游两张换图查表类是包私有 final，addon 注册不了。
+现量读数（SHA、类型数、ABI、构造子、测试 N/N、日期）见 [STATUS.md](STATUS.md)，由 `python tools/gen_status.py` 生成，不要手改；逐档推演见 [eco-floor-history.md](_internal/history/eco-floor-history.md)；命令与可选依赖接回见 [ops.md](docs/ops.md)；守卫红法见 [guards.md](docs/guards.md)。
 
 ---
 
@@ -116,7 +95,7 @@ gametest/     测试；探针类单独成文件。
 - 闸生效前就会炸的是 JVM **must-resolve**：`Foo.class` 实参、字段类型、父类、方法签名，以及真的走到的 `instanceof` / `checkcast`。
 - 污染可能隔一跳：我们引 eco 的类，eco 那个类再引可选 mod。判据是顺着父类 / 调用链看，不是只看本行有没有第三方名字。
 
-**落地做法**：注册无条件执行，把第三方名字关进独立小类，如 `integration/kubejs/ChemicalMatrixSupport`、`OmniMatrixSupport`。不要为此引入 `Class.forName` / `ServiceLoader`；现有两处 `Class.forName` 各有专门用途，不是可选依赖闸。
+**做法**：注册无条件执行，把第三方名字关进独立小类，如 `integration/kubejs/ChemicalMatrixSupport`、`OmniMatrixSupport`。不要为此引入 `Class.forName` / `ServiceLoader`；现有两处 `Class.forName` 各有专门用途，不是可选依赖闸。
 
 ### 4.3 顺序轴
 
@@ -142,7 +121,7 @@ gametest/     测试；探针类单独成文件。
 
 **当前实现 / 例外**：
 
-- `WirelessLinks.Data.urgentUntil` + `WAKE_BURST_TICKS` + 主线程 `LevelTickEvent.Post → sweep` 是标准落法；`mayReadBlocks` 同时管 `presence` 与 `node`，`rebuildAround` 本身还要求服务端线程。`ChunkEvent.Load` 走 `WirelessLinks.wakeChunk → ServerTaskUtil.executeIfServerRunning`，工作线程不碰 level attachment。控制组 `wirelessLinkWakeFromAnotherThreadNeverReadsBlocks`：摘掉闸，6 条里正好 1 条红在“5 秒答不上来”；装上闸 6/6 绿。`wirelessChunkWakeFromWorkerIsAppliedOnServerThread` 钉住调度回主线程后的边重建。
+- `WirelessLinks.Data.urgentUntil` + `WAKE_BURST_TICKS` + 主线程 `LevelTickEvent.Post → sweep` 是标准落法；`mayReadBlocks` 同时管 `presence` 与 `node`，`rebuildAround` 本身还要求服务端线程。`ChunkEvent.Load` 走 `WirelessLinks.wakeChunk → ServerTaskUtil.executeIfServerRunning`，工作线程不碰 level attachment。守卫 `wirelessLinkWakeFromAnotherThreadNeverReadsBlocks`、`wirelessChunkWakeFromWorkerIsAppliedOnServerThread`。
 - LDLib2 的 RPC 回调跑在服务端主线程，7 只 BE 的 RPC 路径可以主线程读自己那一格；原始 `PayloadRegistrar` / `PacketRPCBlockEntity` 字节码证据见 [known-pitfalls-history.md](_internal/history/known-pitfalls-history.md)。
 - 两处有界例外：`SimplifyComputationSystemBlock.PENDING_SHAPE` 逐位置条目在 `onRemove` 清，不能迁去 BE 实例字段（addon 子类会掉出 AE2 机器表）；`MigrationManager.SESSIONS` 外层按 `ServerLevel`、内层按 anchor 存 ECO 替换会话，独立于 SavedData 才能跨 reload 续跑，`LevelEvent.Unload` 与 `ServerStoppingEvent` 都清，API 自己也 release。动它们前先量这条。
 - `ChunkEvent.Load` 跑在区块工作线程。任何挂在加载期事件、`BE.onReady`、维度进入上的世界查询，GameTest 看不见线程问题，必须起客户端验收；历史互锁证据见 [known-pitfalls-history.md](_internal/history/known-pitfalls-history.md)。
@@ -157,7 +136,7 @@ gametest/     测试；探针类单独成文件。
 - **配置每次现读**，不许静态缓存。正确：`Config.L1_CPU_THREADS.get()`；错误：`private static final int X = Config.X.get()`。守卫 `l1ComputationNumbersComeFromConfig`。
 - enum 不写 `switch`：让成员各自覆写方法或携带数据。
 - 注册表 `Map<ResourceLocation, T> BY_ID` 返回不可变视图或快照，不返回活 map。
-- **权重是份额，不是概率**：解离表加载时 Σ→1 归一，`1/1/1` 是各三分之一。文案不许暗示“按权重随机抽取必出”。
+- **权重是份额，不是概率**：解离表加载时 Σ→1 归一，三份等权就是各占三分之一。文案不许暗示“按权重随机抽取必出”。
 
 ---
 
@@ -165,24 +144,14 @@ gametest/     测试；探针类单独成文件。
 
 - 类头写实际编译版本锁和 `javap -c` 可判的撤销条件；历史类头的旧版本号只在动该注入时更新。
 - 必须命中的注入用 `require = 1`：上游删方法时在类变换期崩，**崩 > 静默**。`require = 0` 只用于可接受功能失效的情况，并配 GameTest 断言。
-- 当前 `injectors.defaultRequire = 1` 是承重配置，别删。现量：**17 个注入点（10 `@Inject` + 7 `@Redirect`）在 8 个类，另有 3 个 accessor 类（5 `@Accessor` + 3 `@Invoker`）**。
+- 当前 `injectors.defaultRequire = 1` 是承重配置，别删。
 - 不要用 `@At("RETURN")` 改局部变量；返回值已压栈。用 `cir.setReturnValue(...)` 或 MixinExtras `@ModifyReturnValue`。
 - `mixinListMatchesShippedMixinClasses` 是双向守卫：增删 Mixin 类或 json 条目必须同步。
 - `client` 数组里的 Mixin 没有服务端面，`runGameTestServer` 不会变换它们。客户端必须确认 `FixedBlockEntityRenderersMixin`、`RenderChunkRegionAccess`、`SlotYAccessor` 各应用一次，并实际打开超尺寸接口和固定渲染器机器。
 - `@Redirect` 的 `require` 数不出异常类型漂移。`FixedBlockEntityRenderersMixin` 的标准 `RenderChunkRegion` 路径已在调用前按真实 3×3 缓存原点预检，catch 只留给非标准 `BlockAndTintGetter`；上游若改缓存索引布局，仍须实机读数。
 - 每条注入的撤销条件写在类头。例如 `EnergyService.injectProviderPower` 是否仍在 `iterator.remove()` 前只判余量，`FixedBlockEntityRenderers.render` 的 `getBlockEntity` 外是否已有 eco 边界检查；按字节码判据去留，不靠再讨论一轮。
 
-**客户端复现**：
-
-```bash
-JAVA_HOME=F:/java JAVA_TOOL_OPTIONS=-Dmixin.debug.verbose=true ./gradlew runClient --offline
-```
-
-verbose 通过环境变量注入游戏 JVM，不改仓库文件；日志出现 `Picked up JAVA_TOOL_OPTIONS` 才证明生效。当前 11 个 Mixin 类预期全部命中、0 apply failed；`MigrationHostTickMixin` 对 4 类宿主各应用一次，因此目标全部加载后是 **14 行 `Mixing`**：
-
-`SlotYAccessor`、`EnergyServiceRequesterReAddMixin`、`InterfaceLogicAccess`、`CraftingBlockEntityDollSidesMixin`、`AdvancedAEPatternUpgradeMixin`、`ExtendedAEPatternUpgradeMixin`、`MigrationHostStateMixin`、`MigrationHostTickMixin`、`FixedBlockEntityRenderersMixin`、`RenderChunkRegionAccess`、`CraftingCPUCalculatorFamilyMixin`。
-
-普通 `simplify_crafting_interface` 是死端点，别拿它当 UI 读数。其他 mod 的可选依赖 `Error loading class` 不记在本模组账上。历史撤 Mixin 的控制组与无 verbose 复跑记录见 [known-pitfalls-history.md](_internal/history/known-pitfalls-history.md)。
+客户端复现命令、Mixin 命中读数与误报口径见 [ops.md](docs/ops.md)。普通 `simplify_crafting_interface` 是死端点，别拿它当 UI 读数。历史撤 Mixin 的控制组与无 verbose 复跑记录见 [known-pitfalls-history.md](_internal/history/known-pitfalls-history.md)。
 
 ---
 
@@ -205,26 +174,7 @@ verbose 通过环境变量注入游戏 JVM，不改仓库文件；日志出现 `
 - **“上游开口子”不等于“我们接上”，接上也不等于“可达”**：覆写前顺消费方找到真正被问的对象，守卫走同一条调用链。CPU 角标必须同时验证两个 tier 枚举和 `NERegistries.ECO_TIER` 的 `byId(getId(tier)) == tier`。
 - **家族级断言从注册表 / 枚举列族，或断扫描条数**，不能只扫记得的几家。容量读引擎自报的 `ECOStorageCells.getCellInventory(...).getTotalBytes()`，不回读自己的常量。
 
-**现成控制组红法**：
-
-- 删掉 CPU 角标覆写 → `ourTiersAnswerTheCraftConfirmTierBadge` 正好 1 条红：“L1 still answers eco's interface default (null)”。
-- 短路 tier 注册 → 同一条红在 `getId=-1, byId=null`。
-- 量子 1K 退回 1024 → `everyRungFillsToItsOwnBudget` 正好 1 条红：“quantum 1k reports total=1024”。
-- 装配室完成条件从 `> 100` 改回 `>= 100` → `GuiHotPathContractTest.aFullProgressBarRemainsVisibleForOneTickBeforeCompletion` 红。
-- 恢复隐藏指南入口 / 把 FE 图标改回可选物品 → `unfinishedGuidePagesStayHidden` / `fluxGuideUsesAnAlwaysRegisteredNavigationIcon` 红。
-
-**跑法**：
-
-```bash
-./gradlew runGameTestServer
-```
-
-- 跑前删 `run-gametest/world`；跑前跑后按命令行数 GAMETEST JVM。Gradle 退出不等于游戏 JVM 退出，残留进程会锁住世界并导致 `AccessDeniedException`。
-- 改完文件第一次跑冻结：先确认是否自己的 JVM 残留、杀干净、删世界、重跑；连续两轮仍冻结再查代码。authlib / Mojang 会话网络也会冻，看 `run-gametest/logs/latest.log` 最后一条真实事件。
-- `grep -c "@GameTest"` 会多 1，因为 `@GameTestHolder` 也算。
-- 往 `run-gametest/mods` 放第三方 jar 前先读它自己的 required 依赖；缺一条 `ae2wtlib` 能打死整台服务器。
-- 加载期钩子（`ChunkEvent.Load`、`BE.onReady`、维度进入）的线程行为只能起客户端验，GameTest 全绿不算。
-- EMI 是 `compileOnly`，页面没有套件面，只能客户端逐条点开。
+现成控制组红法见 [guards.md](docs/guards.md)，守卫 `ourTiersAnswerTheCraftConfirmTierBadge`、`everyRungFillsToItsOwnBudget`、`GuiHotPathContractTest.aFullProgressBarRemainsVisibleForOneTickBeforeCompletion`、`unfinishedGuidePagesStayHidden`、`fluxGuideUsesAnAlwaysRegisteredNavigationIcon`。跑法、JVM 清理与客户端验收边界见 [ops.md](docs/ops.md)。
 
 ---
 
@@ -255,7 +205,7 @@ verbose 通过环境变量注入游戏 JVM，不改仓库文件；日志出现 `
 - `core.autocrlf=true` ⇒ 行尾差异不等于文件写坏。
 - 像素 / 贴图结论一律用 Pillow，别凭眼睛。
 - PowerShell 脚本块会被 bash 吃掉 `$_`：写成 `.ps1` 用 `-File`，或用不含 `$_` 的形式。
-- **源码编码跟 Gradle daemon 的 JVM，不是 `java.toolchain`**：本仓 toolchain 21，但未设 `compileJava.options.encoding`。用 `JAVA_HOME=F:/jdk17` 起 daemon 会在中文 Windows 上报一批 GBK 不可映射字符；换 `JAVA_HOME=F:/java`（JDK 21，默认 UTF-8）再跑。先确认 daemon 是哪颗 JDK，再动源码。
+- **源码编码跟 Gradle daemon 的 JVM，不是 `java.toolchain`**：JDK 选择见 [ops.md](docs/ops.md)。先确认 daemon 是哪颗 JDK，再动源码。
 - 编译输出里先摘 `无法将记录 Config 中的构造器...` / `错误: 无法将` 这类**真错误**，剩下的不可映射字符才是环境账；一次只解一件事。
 - daemon 按 JVM 参数复用，别用 `--stop` 清环境；不同 `-Dorg.gradle.jvmargs` 会另起 daemon。跑测试前后仍要按命令行数 Java 进程，确认游戏 JVM 自己退出。
 
@@ -286,7 +236,7 @@ verbose 通过环境变量注入游戏 JVM，不改仓库文件；日志出现 `
 
 ## 15. 已知陷阱清单（现状）
 
-每行只写当前行为、守卫、撤销 / 重开动作。原始字节码推演和历史控制组见 [known-pitfalls-history.md](_internal/history/known-pitfalls-history.md)。
+每行只写当前行为与守卫 ID；控制组红法与撤销条件见 [guards.md](docs/guards.md)，原始字节码推演和历史控制组见 [known-pitfalls-history.md](_internal/history/known-pitfalls-history.md)。
 
 ### 15.1 待决 / 未证
 
@@ -301,31 +251,31 @@ verbose 通过环境变量注入游戏 JVM，不改仓库文件；日志出现 `
 
 ### 15.2 已接 / 已修，别照旧说法再改
 
-| 位置 | 当前行为 | 守卫与撤销条件 |
+| 位置 | 当前行为 | 守卫 |
 |---|---|---|
-| LDLib2 `UIEvent.button` | `button == 1` 是右键，不是中键；存储盘动作菜单右键打开 | 读上游实际处理哪些值，再对实机；别按 GLFW 编号猜 |
-| 装配室压印推导 | 只有 `count == 1` 的压印进材料表；同一产物有两条 1:1 来源整条丢弃 | `processorRecipesDeriveFromInscriberMaterials`。再红先查是否有人把压印改成批量 |
-| L1 / EC9 装配室 | L1 只接声明配方且每次一份；EC9 接声明 + 推导并按服务端上限批量。显示格拒绝手写；在途产物只预览不可提取，真实余量优先且可正常取出；进度 `> 100` 完成，标题取宿主方块 | `derivedRecipesRunOnTheEc9Only`、`processorAssemblerRefusesPatternsAboveTheConfiguredBatchCap`、`processorAssemblerBatchCannotOverspend`、`assemblerDeliversFluidJobsIntoTheStorageNetwork`、`assembler_ghost_write`、`processorAssemblerOutputPreviewCannotBeTakenButRemaindersCan`、`GuiHotPathContractTest`。把 `> 100` 改回 `>= 100` 会让满进度条少显示一刻 |
-| L1 流体仓标题 | 输入仓由 eco 从方块取标题；输出仓仍由我们覆写 `createUI`，通过公开工厂传自己的键 | `FluidHatchPanelTitleContractTest`。上游补输出仓标题时它红 ⇒ 删覆写，不加第二份兼容代码 |
-| 升格驱动延迟迁移 | 40 tick 内主机到远边逐格替换；迁移期逻辑保持 `formed=false` / `cluster=null` 并暂停宿主处理，但 anchor 与完整目标 plan 的方块状态保持 `formed=true`，避免大主机模型与未成型部件混搭。完成后才正常重建一次；背面替换同时在宿主正面投影粒子，完成文案按目标档位着色 | `migrationDriveReplacesFromHostToFarEdgeOverTwoSeconds` 等迁移套件；撤掉 `updateCluster` 守卫正好 6 条最终未成型红。只冻结 moved 清单会让 `rungNineCraftingDriveFillsTheTargetShapeBeforeForming` 在第 1 tick 报目标模型未成型；`MigrationDriveContractTest` 钉正面投影、文案与 L4/L6/L9 颜色 |
-| `FixedBlockEntityRenderersMixin` | 保留；标准 `RenderChunkRegion` 路径调用前预检真实 3×3 缓存原点，catch 只兜非标准 getter | 撤销条件在类头，`javap` 可判；跟版必须起客户端。`ECOClientUIBridgeMixin` 已删除，不是现役 |
-| L1 一键大宗标记 | 整块功能与配置已删，取向已定：**不做大宗** | 再看到“缺入口”就是抄旧账；不要恢复 `autoMarkBulkCells` |
-| L1 存储盘交互 | `HostDiskMenu` 管取出、放入、Shift 转移与占位拒绝；单颗 stack 必须保留传入引用，清空用 `setCellStack(null)` | `panelTakeFollowsTheShiftSplit`、`panelDropSpendsTheHeldCell`。改回无条件 `copyWithCount(1)` 会插入但不扣光标，两条都红 |
-| 存储盘 / 矩阵升级卡 | 只由 AE2 `Upgrades` 关联表决定上限。带分区表全族收模糊 / 反转；销毁卡除六只小宗与无限源外全收。扫描谓词用 `ICellWorkbenchItem` + `getConfigInventory != null` | `everyPartitionedCellTakesTheFilterCardsAndVoidSkipsSmallBulk`。控制组：谓词改回 `IBasicECOCellItem` ⇒ 正好 omni 八只红；去掉小宗前缀 ⇒ 正好小宗六只红 |
-| 存储主机「配置」 | #156 已接：两条宿主接口 + 面板第五动作，能打开元件工作台 | `ecosWorkbenchLocatorAcceptsOurInstalledCell` 只到 locator；真实窗口仍需客户端读数 |
-| ECOP 频道核心升级槽 | UI 必须用 `module.boosterSlot(index)`，让 `mayPlace` 委托 `boosters.isItemValid`；普通 `Slot` 包 `toContainer()` 会绕过过滤器 | `onlyFourWirelessBoostersFillTheBoosterColumn`、`WirelessModuleBoosterDeckTest`。把 `mayPlace` 改成 `return true` ⇒ GameTest 红在“accepted an arbitrary stone” |
-| 盈能 ME 箱子矩阵渲染 | 更新包同步矩阵物品 ID；动态 BER 每帧读 synced cell 绘制，不靠邻块更新 / 资源重载。离线供电按节点或缓存判定，`serverTick` 每 tick 刷新，节点销毁后不再改初始化数据 | `clientUpdateCarriesInstalledCellItem`、`networkChannelPriorityAndUnreadyMountWork`、`clientCellRenderingReadsTheSyncedCellEveryFrame`、`chestRegistersItsDynamicCellRendererAndGuidePage`。四个控制组分别红对应断言 |
-| EC1 新贴图 | `side.png` / `back.png` 以用户选定的交接稿为权威，不再自动重染成旧蓝灰版本；其余贴图仍严格派生 | `EnergizedMEChestResourceContractTest` 钉 SHA-256、alpha 与绿色色相。只有用户确认的新稿才能改这两张哈希；控制组改坏源蓝像素会红 |
-| 通讯核心塔 | 基座、塔身、范围增幅、高效通讯模块暂时隐藏；物品、方块、模型、战利品仍注册以兼容旧存档；GuideME 页也已隐藏 | `communicationTowerModulesStayWithheld`、`unfinishedGuidePagesStayHidden`。恢复时移回 `_removed_sources/` 四份配方、恢复两条 `output.accept`、补回双语指南与 `docs/guides/配方总览.md` |
-| 工作站模块卡外观 | `WorkstationPaletteSource` 委托 eco 公共 source；模型用 `neoecoprototype:l1` sprite，共享 sheet 运行期别名到本地 namespace | `ourWorkstationModuleUnlocksOurOwnRecipes`、`shippedAssetReferencesResolve` 检查模型槽、palette、atlas 闭包。不要恢复本地重烤动画副本 |
-| GuideME 完成度 | 未完成的解离器 / 通讯核心双语页面与入口均移除；FE 页导航图标用无条件注册的 `simplify_item_storage_cell_1m`，不再用 AppliedFlux-only 物品 | `unfinishedGuidePagesStayHidden`、`fluxGuideUsesAnAlwaysRegisteredNavigationIcon`。页面做好后从 `_removed_sources/` 恢复并删对应隐藏断言；FE 图标可换，但必须保证无 AppliedFlux 时也有模型 |
+| LDLib2 `UIEvent.button` | `button == 1` 是右键，不是中键；存储盘动作菜单右键打开。按上游实际处理值对实机，别按 GLFW 编号猜 | — |
+| 装配室压印推导 | 只有 `count == 1` 的压印进材料表；同一产物有两条 1:1 来源整条丢弃 | `processorRecipesDeriveFromInscriberMaterials` |
+| L1 / EC9 装配室 | L1 只接声明配方且每次一份；EC9 接声明 + 推导并按服务端上限批量。显示格拒绝手写；在途产物只预览不可提取，真实余量优先且可正常取出；进度 `> 100` 完成，标题取宿主方块 | `derivedRecipesRunOnTheEc9Only`、`processorAssemblerRefusesPatternsAboveTheConfiguredBatchCap`、`processorAssemblerBatchCannotOverspend`、`assemblerDeliversFluidJobsIntoTheStorageNetwork`、`assembler_ghost_write`、`processorAssemblerOutputPreviewCannotBeTakenButRemaindersCan`、`GuiHotPathContractTest` |
+| L1 流体仓标题 | 输入仓由 eco 从方块取标题；输出仓仍由我们覆写 `createUI`，通过公开工厂传自己的键 | `FluidHatchPanelTitleContractTest` |
+| 升格驱动延迟迁移 | 40 tick 内主机到远边逐格替换；迁移期逻辑保持 `formed=false` / `cluster=null` 并暂停宿主处理，但 anchor 与完整目标 plan 的方块状态保持 `formed=true`，避免大主机模型与未成型部件混搭。完成后才正常重建一次；背面替换同时在宿主正面投影粒子，完成文案按目标档位着色 | `migrationDriveReplacesFromHostToFarEdgeOverTwoSeconds`、`rungNineCraftingDriveFillsTheTargetShapeBeforeForming`、`MigrationDriveContractTest` |
+| `FixedBlockEntityRenderersMixin` | 保留；标准 `RenderChunkRegion` 路径调用前预检真实 3×3 缓存原点，catch 只兜非标准 getter。`ECOClientUIBridgeMixin` 已删除，不是现役 | `FixedBlockEntityRenderersMixin` |
+| L1 一键大宗标记 | 整块功能与配置已删，取向已定：**不做大宗**，不要恢复 `autoMarkBulkCells` | — |
+| L1 存储盘交互 | `HostDiskMenu` 管取出、放入、Shift 转移与占位拒绝；单颗 stack 必须保留传入引用，清空用 `setCellStack(null)` | `panelTakeFollowsTheShiftSplit`、`panelDropSpendsTheHeldCell` |
+| 存储盘 / 矩阵升级卡 | 只由 AE2 `Upgrades` 关联表决定上限。带分区表全族收模糊 / 反转；销毁卡除六只小宗与无限源外全收。扫描谓词用 `ICellWorkbenchItem` + `getConfigInventory != null` | `everyPartitionedCellTakesTheFilterCardsAndVoidSkipsSmallBulk` |
+| 存储主机「配置」 | #156 已接：两条宿主接口 + 面板第五动作，能打开元件工作台 | `ecosWorkbenchLocatorAcceptsOurInstalledCell` |
+| ECOP 频道核心升级槽 | UI 必须用 `module.boosterSlot(index)`，让 `mayPlace` 委托 `boosters.isItemValid`；普通 `Slot` 包 `toContainer()` 会绕过过滤器 | `onlyFourWirelessBoostersFillTheBoosterColumn`、`WirelessModuleBoosterDeckTest` |
+| 盈能 ME 箱子矩阵渲染 | 更新包同步矩阵物品 ID；动态 BER 每帧读 synced cell 绘制，不靠邻块更新 / 资源重载。离线供电按节点或缓存判定，`serverTick` 每 tick 刷新，节点销毁后不再改初始化数据 | `clientUpdateCarriesInstalledCellItem`、`networkChannelPriorityAndUnreadyMountWork`、`clientCellRenderingReadsTheSyncedCellEveryFrame`、`chestRegistersItsDynamicCellRendererAndGuidePage` |
+| EC1 新贴图 | `side.png` / `back.png` 以用户选定的交接稿为权威，不再自动重染成旧蓝灰版本；其余贴图仍严格派生 | `EnergizedMEChestResourceContractTest` |
+| 通讯核心塔 | 基座、塔身、范围增幅、高效通讯模块暂时隐藏；物品、方块、模型、战利品仍注册以兼容旧存档；GuideME 页也已隐藏 | `communicationTowerModulesStayWithheld`、`unfinishedGuidePagesStayHidden` |
+| 工作站模块卡外观 | `WorkstationPaletteSource` 委托 eco 公共 source；模型用 `neoecoprototype:l1` sprite，共享 sheet 运行期别名到本地 namespace | `ourWorkstationModuleUnlocksOurOwnRecipes`、`shippedAssetReferencesResolve` |
+| GuideME 完成度 | 未完成的解离器 / 通讯核心双语页面与入口均移除；FE 页导航图标用无条件注册的 `simplify_item_storage_cell_1m`，不再用 AppliedFlux-only 物品 | `unfinishedGuidePagesStayHidden`、`fluxGuideUsesAnAlwaysRegisteredNavigationIcon` |
 
 **已修禁回退项**：
 
 - `KJSPlugin.registerBuilderTypes` 保持无条件注册 + `ChemicalMatrixSupport` / `OmniMatrixSupport`；`storage_matrix` 不绑死 OmniCells。`SimplifyStorageHostBlockEntity.panelRowOf` / `createStorageTypeLines` 的可选引用保持同方法 `isLoaded` 闸。
 - L1 高密度能量单元已实现 `ISyncPersistRPCBlockEntity` 并落盘，重进世界不掉电。
 - `SimplifyCraftingClusterCalculator` 的私有静态谓词保持 `matchingOwnParallelCore`；与 eco 基底同签名的 `matchingParallelCore` 会触发静态方法遮蔽实例方法。
-- 机器 idle power 保持 `ECOPowerProfiles` provider + 两只 tier 覆写。只改 tier 会让 `tier == null` 的机器退回 eco 的 16.0；`addonMachineIdlePowerInventory` 必须逐行等价。
+- 机器 idle power 保持 `ECOPowerProfiles` provider + 两只 tier 覆写，守卫 `addonMachineIdlePowerInventory`。
 - 计算系统成型定义走 `ECOMultiblockDefinitions` provider，别改回 tier 覆写；否则 `SimplifyComputationDefinition` 会把注册层拖进 `api/`。
 - 驱动器缆线渲染走 `ECOComputationModels.registerCableModel(...)`，对应 Mixin 已撤；这条只有客户端能验。
 
@@ -351,3 +301,17 @@ verbose 通过环境变量注入游戏 JVM，不改仓库文件；日志出现 `
 - 我生成、导出或交给美术重画的**所有图片**都放进 `贴图工作区/<主题>_<日期>/`，包括面板底图、按钮图集、参考图、比稿、换色预览；不再放桌面。该目录 gitignore，不进仓库也不进 jar。
 - 交图同时给尺寸、坐标 / 面映射和色板规格；资源守卫会断言尺寸。美术按同尺寸回稿后，先对照工作区权威文件，再替换 `src/main/resources/assets/neoecoprototype/`，跑守卫并开客户端验收。
 - 桌面只作美术自己回稿的临时落点；我主动产出的图不落桌面。
+
+---
+
+## 18. 代码写法与文案
+
+改代码先顺着入口和调用链把现有实现摸清，能用已有注册、服务和数据结构就别另起一套。确实要理复杂逻辑，就在任务范围内重构，把重复条件和东一块西一块的补丁收掉；跟任务无关的代码和行为别动。上层只管协调，发现上层里掺了子模块的具体实现就归回所属模块，跨集成共用的逻辑别塞进某个 `integration/<modid>/`，另放 `integration/common/`；移动或删文件顺手清掉留下的空目录。
+
+少写硬编码字符串。本模组 ID 一律取 `NeoECOPrototype.MOD_ID`，第三方 ID 优先复用对应集成里已有的常量，免得把可选依赖的加载闸绕开（§4）。持久化优先复用已有序列化逻辑和官方 `Codec`，尽量不手写 NBT；动已有格式前先确认旧存档还读得进来。
+
+Java 写法上，局部变量里的 `String` 和基本类型显式声明，其余类型在不改变语义时用 `var`。条件和循环体加大括号并分行，常量字符串判等写成 `"hard".equals(mode)`。本仓没有 `@ParametersAreNonnullByDefault` / `@MethodsReturnNonnullByDefault` 注解，也没有 Ponder 场景；新增类按所在包现状走，不用为统一而补注解。
+
+标识符、代码注释、日志和异常消息一律英文，游戏内中文只落在语言 JSON 里。按钮、状态和提示用最少的字说清动作或结果，同一信息别在两处重复显示；条件和操作说明放 Tooltip。游戏内文本统一走翻译键，按 `tools/resource_ids.py` 的 `lang_key` 口径拼（`item.neoecoprototype.<id>` 这种形式），`src/main/resources/assets/neoecoprototype/lang/` 下 `en_us.json` 与 `zh_cn.json` 键集要对齐、占位符逐个核；本仓没有自动生成流程，改键时两份手写同步，写盘前按 §10 过一遍 JSON 解析。README 与 `README_ZH_CN.md` 除用户明确点名或任务确实需要外不动。
+
+改完向用户交代具体动了什么、怎么实现的、验到哪一步、哪些没验。IDE 静态检查可用就顺手修掉不必要的警告，Mixin 引起的误报说清位置和原因，别为消警告改注入。
