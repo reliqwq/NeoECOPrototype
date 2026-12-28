@@ -140,6 +140,14 @@ public final class NeoECOPrototypeServerConfig {
     public static final ModConfigSpec.IntValue CRYOTHEUM_ORE_FREEZE_TICKS;
     /** Whether the floating End comet generates at all; it is the family's only remaining world entry. */
     public static final ModConfigSpec.BooleanValue CRYOTHEUM_METEORITE_ENABLED;
+    /** Whether the meteorite core projects the local cold field (freeze damage and freezing water). */
+    public static final ModConfigSpec.BooleanValue METEORITE_COLD_FIELD_ENABLED;
+    /** Blocks from a meteorite core within which a player takes freeze damage outright. */
+    public static final ModConfigSpec.IntValue METEORITE_FREEZE_RADIUS;
+    /** Blocks from a meteorite core within which water freezes solid; at least the freeze radius by default. */
+    public static final ModConfigSpec.IntValue METEORITE_ICE_RADIUS;
+    public static final int METEORITE_FREEZE_RADIUS_DEFAULT = 3;
+    public static final int METEORITE_ICE_RADIUS_DEFAULT = 6;
     /**
      * Out of the box the comet generates nowhere. {@link #CRYOTHEUM_ORE_DIMENSIONS_DEFAULT} already turns
      * the veins off, and the family it would seed is still unfinished: mother rock can be crushed into
@@ -444,6 +452,18 @@ public final class NeoECOPrototypeServerConfig {
                         "末地漂浮陨石是否生成。",
                         "在区块生成时决定，关闭不影响已生成的陨石。")
                 .define("enabled", CRYOTHEUM_METEORITE_ENABLED_DEFAULT);
+        METEORITE_COLD_FIELD_ENABLED = builder
+                .comment("Whether the meteorite core chills players and freezes nearby water.",
+                        "末地陨石核心是否向外散发极寒：靠近直接冻伤，附近的水结冰。")
+                .define("cold_field_enabled", true);
+        METEORITE_FREEZE_RADIUS = builder
+                .comment("Radius in blocks around a meteorite core where a player freezes outright, 0 = off.",
+                        "陨石核心周围直接冻伤的半径（格），0 = 关闭。")
+                .defineInRange("freeze_radius", METEORITE_FREEZE_RADIUS_DEFAULT, 0, 8);
+        METEORITE_ICE_RADIUS = builder
+                .comment("Radius in blocks around a meteorite core where water freezes to blue or packed ice, 0 = off.",
+                        "陨石核心周围水结冰的半径（格），0 = 关闭。")
+                .defineInRange("ice_radius", METEORITE_ICE_RADIUS_DEFAULT, 0, 12);
         builder.pop();
         builder.push("singularity_cell");
         SINGULARITY_CELL_TICKS_PER_BATCH = builder

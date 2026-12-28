@@ -23,8 +23,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import java.util.Optional;
 
 /**
- * A rock that floats in the void between the End's islands, with the ores nobody can find on the ground
- * packed inside it.
+ * A rock that floats in the void between the End's islands, with cryotheum ore mixed into its sky stone.
  *
  * <p>It is our own structure rather than a hook into AE2's meteorite on purpose: AE2 builds its rock from
  * code, so adding blocks to it would mean copying its block-entity setup and breaking whenever it changes.
@@ -83,30 +82,50 @@ public class CryotheumMeteoriteStructure extends Structure {
         /** AE2's own base radius factor, applied to the head's radius in the direction the tail points. */
         private static final double TAIL_BASE_FACTOR = 0.8;
         /** The frosted patch on the rock, as a multiple of the tail's own base radius. At 1.3 the whole
-         * tail-facing side turns to ice, which is not "mostly rock with a little ice"; 0.8 frosts 41% of that
-         * side and 16% of the surface overall. */
+         * tail-facing side turns to ice, which is not "mostly rock with a little ice"; 0.8 frosts about
+         * a third of that side and keeps the join continuous with the icy mantle. */
         private static final double CAP_WIDTH_FACTOR = 0.8;
         /** Ice density at the head, and how fast it thins out toward the tip. */
-        private static final double FROST_DENSITY = 0.35;
-        private static final double FROST_FADE_POWER = 1.6;
-        /** Below this the tail's material turns from the three ices to certus quartz and plain ice. */
+        private static final double FROST_DENSITY = 0.25;
+        private static final double FROST_FADE_POWER = 0.9;
+        /** The cone's width falls as fade^TAIL_TAPER_POWER; below 1 the tail stays wider for longer instead of
+         *  pinching in straight away. */
+        private static final double TAIL_TAPER_POWER = 0.65;
+        /** Past this point the density stops falling. The cone is almost nothing at the tip, so a chance that
+         *  keeps fading there leaves no visible end to the tail at all. */
         private static final double TIP_FADE = 0.4;
-        /** ... and inside that band the chance stops falling. The cone narrows to almost nothing near the tip,
-         * so a chance that keeps fading there leaves no visible end to the tail at all. */
-        private static final double TIP_DENSITY_FLOOR = 0.2;
-        /** The cells that bridge the tail to the rock are half as dense as the tail's own root: what matters
-         * there is that the two touch, not how much crystal is in the joint. */
-        private static final double ROOT_DENSITY = 0.175;
+        private static final double TIP_DENSITY_FLOOR = 0.12;
+        /** The cells that bridge the tail to the rock: sparse enough that the joint reads as embedded crystals
+         *  rather than a solid plug. */
+        private static final double ROOT_DENSITY = 0.07;
+        /** How much of the tail's icy core carries crystal blocks, and how fast that share thins toward the
+         *  tip. Measured over 2 random centres: 203 crystal blocks against the old 303, so adding grette does
+         *  not raise the total. */
+        private static final double CRYSTAL_SHARE = 0.04;
+        private static final double CRYSTAL_FADE_POWER = 0.8;
+        /** The three crystal blocks' shares at the head and at the tip: grette dominates next to the rock and
+         *  gives way to certus quartz, while energized certus holds a fixed middle share. */
+        private static final double GRETTE_NEAR_WEIGHT = 0.72;
+        private static final double GRETTE_FAR_WEIGHT = 0.05;
+        private static final double ENERGIZED_WEIGHT = 0.22;
         /** Concentric envelopes outside the core cone, so the tail has a soft coma instead of a hard edge: each
          * layer adds this much of the core's radius and keeps this fraction of its density. Three layers make
          * the coma 2.35 times as wide as the cone. */
         private static final int ENVELOPE_LAYERS = 3;
         private static final double ENVELOPE_STEP = 0.45;
         private static final double ENVELOPE_THINNING = 0.45;
-        /** How far the coma wraps the rock on every side, in the shape's own units - so it is thicker where the
-         * dome is flatter. The halo goes all the way around the nucleus, not just down the tail side. */
-        private static final int COMA_SHELL = 4;
-        private static final double COMA_DENSITY = 0.5;
+        /** The ice mantle wrapping the rock all the way around, with a soft silhouette rather than a hard
+         * ellipsoid edge. The old flat 0.5 chance left holes right against the sky stone, so the head read as
+         * loose blue gravel; a 4-cell crust then wrapped it but ended too abruptly. Now the first layer is
+         * near-continuous ice (0.72-0.96), fading over {@link #COMA_LEAD_SPAN} cells on the face the comet
+         * dives with and {@link #COMA_SHELL} on the tail side, where it joins the tail. The colour steps
+         * outward from blue/packed ice at the rock to pale packed and translucent ice in the wisps, so the
+         * head reads as a dense core dissolving into a soft coma. Around a radius-10 rock that is ~5640 ice
+         * cells, ~2410 of them in the inner 1.5 cells. */
+        private static final int COMA_SHELL = 7;
+        private static final double COMA_LEAD_SPAN = 4.5;
+        private static final double COMA_DENSITY = 0.96;
+        private static final double COMA_FADE_POWER = 1.4;
         /** Fifteen degrees, and always pointing up: a tail behind and above the rock is what makes the rock
          * read as diving. A random pitch made half the comets in the End look like they were climbing away. */
         private static final double TAIL_SINE = 0.2588190451;
@@ -126,10 +145,9 @@ public class CryotheumMeteoriteStructure extends Structure {
         /** The blocks that come from mods we depend on, resolved once per piece. {@link #state} builds a
          * ResourceLocation and walks the block registry, and the rock is several thousand cells wide. */
         private final BlockState shell;
-        private final BlockState tungstenOre;
-        private final BlockState aluminumOre;
         private final BlockState cryotheumOre;
-        private final BlockState endCryotheumOre;
+        private final BlockState energizedBlock;
+        private final BlockState gretteBlock;
         private final BlockState quartzBlock;
         /** The room's five floor picks and the three buds that can sit on them, in AE2's order: index 0 of the
          * floor is the block that grows nothing. */
@@ -152,10 +170,9 @@ public class CryotheumMeteoriteStructure extends Structure {
             // Resolved here rather than in a static field: this class is initialized as soon as the piece type
             // is registered, and the block registry is not guaranteed to be filled at that moment.
             this.shell = state("ae2", "sky_stone_block", Blocks.END_STONE);
-            this.tungstenOre = state("neoecoae", "tungsten_ore", Blocks.END_STONE);
-            this.aluminumOre = state("neoecoae", "aluminum_ore", Blocks.END_STONE);
             this.cryotheumOre = ModRegistration.SKY_STONE_CRYOTHEUM_ORE_BLOCK.get().defaultBlockState();
-            this.endCryotheumOre = ModRegistration.END_CRYOTHEUM_ORE_BLOCK.get().defaultBlockState();
+            this.energizedBlock = state("neoecoae", "energized_crystal_block", Blocks.END_STONE);
+            this.gretteBlock = ModRegistration.GRETTE_CRYSTAL_BLOCK.get().defaultBlockState();
             this.quartzBlock = state("ae2", "quartz_block", Blocks.BLUE_ICE);
             this.floor = new Block[]{ModRegistration.GRETTE_CRYSTAL_BLOCK.get(),
                     ModRegistration.DAMAGED_BUDDING_GRETTE.get(), ModRegistration.CHIPPED_BUDDING_GRETTE.get(),
@@ -214,7 +231,7 @@ public class CryotheumMeteoriteStructure extends Structure {
          * A unit vector, plus the two projections the tail and the frost cap are measured on. The tail is no
          * longer a lattice direction, so everything about it is dot products rather than axis steps.
          */
-        private record Tail(double x, double y, double z) {
+        record Tail(double x, double y, double z) {
             /** Solve the head's ellipsoid for this ray, using the same weights as the shape test. */
             double headExtent(int radius) {
                 return radius / Math.sqrt(x * x * 0.7 + z * z * 0.7 + y * y * (y > 0 ? 1.4 : 0.8));
@@ -297,31 +314,56 @@ public class CryotheumMeteoriteStructure extends Structure {
         }
 
         /**
+         * The chance the ice mantle puts a block in an exterior cell. Cells inside the rock are excluded:
+         * the central room is hollow air around the mother rock floor, buds and core, and once the crust
+         * became near-solid the old pass filled that room solid with ice (chance above 1 at negative depth).
+         *
+         * <p>{@code sqrt(shape) - radius} is how far a cell sits outside the rock in the dome's own units.
+         * The mantle is thin on the leading face and thickens toward the tail so the sky stone still shows
+         * from the front while the back of the head merges into the tail.
+         */
+        static double comaChance(int dx, int dy, int dz, int radius, Tail tail) {
+            double shape = shapeValue(dx, dy, dz);
+            if (insideRock(dx, dy, dz, radius)
+                    || shape >= (double) (radius + COMA_SHELL) * (radius + COMA_SHELL)) {
+                return 0.0;
+            }
+            double depth = Math.sqrt(shape) - radius;
+            double facing = Mth.clamp(tail.along(dx, dy, dz) / radius, -1.0, 1.0);
+            double span = COMA_LEAD_SPAN + (COMA_SHELL - COMA_LEAD_SPAN) * (0.5 + 0.5 * facing);
+            return COMA_DENSITY * Math.pow(Math.max(0.0, 1.0 - depth / span), COMA_FADE_POWER);
+        }
+
+        /**
          * The coma that wraps the rock itself: a shell a few blocks thick hugging the same dome the meteorite
          * uses, thinning outward. It never overwrites anything - the head, the tail and the frost on the join are
          * all laid before it runs, and it only fills cells the world has nothing in.
          */
         private void placeComa(WorldGenLevel level, BoundingBox restriction) {
             int reach = (int) Math.ceil(headExtent(radius, 0.7)) + COMA_SHELL;
-            double outer = (double) (radius + COMA_SHELL) * (radius + COMA_SHELL);
             for (int dx = -reach; dx <= reach; dx++) {
                 for (int dy = -reach; dy <= reach; dy++) {
                     for (int dz = -reach; dz <= reach; dz++) {
-                        double shape = shapeValue(dx, dy, dz);
-                        if (shape >= outer) {
-                            continue;
-                        }
                         var pos = center.offset(dx, dy, dz);
                         if (!restriction.isInside(pos) || !level.isEmptyBlock(pos)) {
                             continue;
                         }
-                        var rolls = RandomSource.create(Mth.getSeed(pos) + SALT_COMA);
-                        // sqrt(shape) is the radius this same dome would need to pass through this cell, so the
-                        // difference is how far the cell sits outside the rock.
-                        double depth = Math.sqrt(shape) - radius;
-                        if (rolls.nextDouble() <= COMA_DENSITY * (1.0 - depth / COMA_SHELL)) {
-                            put(level, restriction, pos, Blocks.ICE.defaultBlockState());
+                        double chance = comaChance(dx, dy, dz, radius, tail);
+                        if (chance <= 0.0) {
+                            continue;
                         }
+                        var rolls = RandomSource.create(Mth.getSeed(pos) + SALT_COMA);
+                        if (rolls.nextDouble() > chance) {
+                            continue;
+                        }
+                        // Blue and packed ice against the rock, pale packed ice in the middle, translucent
+                        // plain ice in the outer wisps: the colour softens outward along with the density.
+                        double depth = Math.sqrt(shapeValue(dx, dy, dz)) - radius;
+                        BlockState ice = depth < 0.8 ? frostOf(rolls)
+                                : depth < 2.5 && rolls.nextBoolean()
+                                        ? Blocks.PACKED_ICE.defaultBlockState()
+                                        : Blocks.ICE.defaultBlockState();
+                        put(level, restriction, pos, ice);
                     }
                 }
             }
@@ -365,15 +407,15 @@ public class CryotheumMeteoriteStructure extends Structure {
          * The tail is a projection test now, not a walk: its pitch is not a lattice direction.
          *
          * <p>It reaches back toward the centre rather than starting at the ellipsoid's skin - the cells between
-         * the two are what would otherwise read as a gap between rock and tail, and they take eco's energized
-         * crystal. Nothing is filled solid: the same chance decides every cell, and the rock wins wherever the
-         * two overlap, which is what stops the extension at the meteorite's surface instead of tunnelling in.
+         * the two are what would otherwise read as a gap between rock and tail, and they take the same sparse
+         * crystal mix as the tail's root, dominated by grette. Nothing is filled solid: the same chance decides
+         * every cell, and the rock wins wherever the two overlap, which is what stops the extension at the
+         * meteorite's surface instead of tunnelling in.
          */
         private void placeTail(WorldGenLevel level, BoundingBox restriction) {
             int[] e = extents(radius, tail);
             double start = tail.headExtent(radius);
             double base = TAIL_BASE_FACTOR * start;
-            var crystal = state("neoecoae", "energized_crystal_block", Blocks.END_STONE);
             for (int dx = e[0]; dx <= e[1]; dx++) {
                 for (int dy = e[2]; dy <= e[3]; dy++) {
                     for (int dz = e[4]; dz <= e[5]; dz++) {
@@ -387,7 +429,8 @@ public class CryotheumMeteoriteStructure extends Structure {
                         // Capped at 1: short of the head's own radius the cone would otherwise be wider than
                         // its base and the chance would exceed a certainty.
                         double fade = Math.min(1.0, 1.0 - (along - start) / TAIL_PAST_HEAD);
-                        int layer = envelopeLayer(tail.acrossSquared(dx, dy, dz), base * fade);
+                        int layer = envelopeLayer(tail.acrossSquared(dx, dy, dz),
+                                base * Math.pow(fade, TAIL_TAPER_POWER));
                         if (layer < 0) {
                             continue;
                         }
@@ -404,10 +447,10 @@ public class CryotheumMeteoriteStructure extends Structure {
                         if (rolls.nextDouble() > chance) {
                             continue;
                         }
-                        // The core keeps the ice mix; the coma around it is plain ice, the soft translucent
-                        // one, so the edge reads as glow rather than as stacked blocks.
+                        // The core keeps the ice and sparse crystal mix; the coma around it is plain ice, the
+                        // soft translucent one, so the edge reads as glow rather than as stacked blocks.
                         put(level, restriction, pos, layer > 0 ? Blocks.ICE.defaultBlockState()
-                                : along < start ? crystal : tailBlock(rolls, fade));
+                                : along < start ? tailCrystal(rolls, 1.0) : tailBlock(rolls, fade));
                     }
                 }
             }
@@ -427,19 +470,30 @@ public class CryotheumMeteoriteStructure extends Structure {
             return -1;
         }
 
-        /** What the tail is made of at this point along it: certus quartz and ice at the far tip, the three
-         * ices in between. */
+        /** What the tail's core is made of at this point along it: mostly the three ices with crystal blocks
+         * embedded sparsely, thinning out toward the tip. */
         private BlockState tailBlock(RandomSource rolls, double fade) {
-            if (fade <= TIP_FADE) {
-                return rolls.nextBoolean() ? quartzBlock : Blocks.ICE.defaultBlockState();
+            if (rolls.nextDouble() < CRYSTAL_SHARE * Math.pow(fade, CRYSTAL_FADE_POWER)) {
+                return tailCrystal(rolls, fade);
             }
             return frostOf(rolls);
+        }
+
+        /** One of the three crystal blocks. Grette takes most of the share near the meteorite and drops off
+         * toward the tip, energized certus stays a fixed middle share, and certus quartz takes the rest. */
+        private BlockState tailCrystal(RandomSource rolls, double fade) {
+            double grette = GRETTE_FAR_WEIGHT + (GRETTE_NEAR_WEIGHT - GRETTE_FAR_WEIGHT) * fade;
+            double pick = rolls.nextDouble();
+            if (pick < grette) {
+                return gretteBlock;
+            }
+            return pick < grette + ENERGIZED_WEIGHT ? energizedBlock : quartzBlock;
         }
 
         /**
          * Frost on the face of the rock the tail leaves from, so the join reads as one object: every rock cell
          * within most of the tail's own width whose outward step leaves the rock turns to ice. Only the shell
-         * is replaced, so the rest of the face stays meteorite and the ore bands still show through.
+         * is replaced, so the rest of the face stays meteorite and the ore pockets still show through.
          */
         private BlockState surfaceFrostAt(int dx, int dy, int dz) {
             if (tail.along(dx, dy, dz) <= 0.0) {
@@ -499,9 +553,13 @@ public class CryotheumMeteoriteStructure extends Structure {
          * The bands are a function of the world position, not of the shared worldgen random: a structure is
          * written one chunk at a time, and anything random per call would come out different in every chunk.
          *
-         * <p>The four cut points are set by measurement rather than by eye: over 40 random centres they leave
-         * ore in 39% of the rock's interior - tungsten 3.2%, aluminum 12.9%, sky stone cryotheum 5.1%, end cryotheum
-         * 18.3%. Only the interior ever shows ore; {@link #isSkin} covers the outer layer with sky stone.
+         * <p>Only the meteorite's own cryotheum ore is mixed in - the sky-stone host keeps the rock one
+         * material instead of turning the comet into an ore bag of eco tungsten, aluminum and End stone.
+         * The slow band places where ore may appear and a lower-frequency grain breaks it into veins
+         * embedded in the sky stone. Over 40 random centres that leaves about 15% of the interior as ore
+         * in pockets averaging ~41 blocks rather than ~9-block speckles, so the blue reads as crystal
+         * inside a solid rock instead of an even dusting. Only the interior ever shows ore;
+         * {@link #isSkin} covers the outer layer with sky stone.
          *
          * <p>The shell is AE2's sky stone rather than end stone because a floating End rock made of the
          * End's own ground reads as a piece of scenery that was always there; sky stone is what tells the
@@ -511,19 +569,9 @@ public class CryotheumMeteoriteStructure extends Structure {
             double band = Math.sin(dx * 0.78 + center.getX() * 0.11)
                     + Math.cos(dz * 0.71 + center.getZ() * 0.13)
                     + Math.sin(dy * 0.9);
-            if (band > 2.325) {
-                return tungstenOre;
-            }
-            if (band > 1.275) {
-                return aluminumOre;
-            }
-            if (band < -2.025) {
-                return cryotheumOre;
-            }
-            if (band < -0.9) {
-                return endCryotheumOre;
-            }
-            return shell;
+            double grain = Math.sin(dx * 1.15 + dy * 0.85 + center.getX() * 0.07)
+                    + Math.cos(dz * 1.05 - dy * 0.75 + center.getZ() * 0.09);
+            return band < -0.9 && grain > -0.15 ? cryotheumOre : shell;
         }
 
         /** A block from a mod we depend on; end stone stands in if the id is ever gone. */

@@ -245,6 +245,11 @@ public class NeoECOPrototype {
                 (net.neoforged.neoforge.event.level.BlockEvent.BreakEvent event) -> cn.dancingsnow.neoecoprototype.event
                         .WirelessLinks.noteBlockBroken(event.getLevel(),
                                 ModRegistration.WIRELESS_LINKS, event.getPos()));
+        // The meteorite core carries its own cold: players inside 3 blocks freeze outright, and water
+        // around it turns to ice that a torch cannot melt. Read from the player's position each tick,
+        // with no cached core coordinates or level-keyed static state.
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                cn.dancingsnow.neoecoprototype.event.MeteoriteColdField::onPlayerTick);
     }
 
     /**

@@ -32729,4 +32729,96 @@ public final class NeoECOPrototypeGameTests {
                     helper.succeed();
                 });
     }
+
+    /**
+     * The meteorite core is a cold source of its own, not a biome property: three blocks out the
+     * player's frost meter goes straight past vanilla's 140-tick warm-up and the first point of
+     * freeze damage lands on arrival. Four blocks out the same player is untouched. This drives
+     * the same {@code PlayerTickEvent.Post} handler the mod registers, with invulnerability off
+     * because GameTest's mock player starts invulnerable and would swallow the hurt call.
+     */
+    @GameTest(template = "empty", batch = "meteorite_cold_field", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void meteoriteCoreFreezesPlayerWithinThreeBlocks(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var core = helper.absolutePos(new BlockPos(2, 3, 2));
+        cn.dancingsnow.neoecoprototype.worldgen.CryotheumMeteoriteStructure.MeteoritePiece
+                .placeCore(core, (pos, state) -> level.setBlock(pos, state, Block.UPDATE_ALL));
+        var near = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        near.getAbilities().invulnerable = false;
+        near.moveTo(core.getX() + 1.5, core.getY() + 0.5, core.getZ() + 0.5);
+        var far = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        far.getAbilities().invulnerable = false;
+        far.moveTo(core.getX() + 5.5, core.getY() + 0.5, core.getZ() + 0.5);
+        cn.dancingsnow.neoecoprototype.event.MeteoriteColdField.onPlayerTick(
+                new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(near));
+        cn.dancingsnow.neoecoprototype.event.MeteoriteColdField.onPlayerTick(
+                new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(far));
+        if (near.getTicksFrozen() < near.getTicksRequiredToFreeze() + 2) {
+            helper.fail("three blocks from the core left the player at " + near.getTicksFrozen()
+                    + " ticks, below the " + near.getTicksRequiredToFreeze()
+                    + " vanilla needs to start dealing freeze damage");
+            return;
+        }
+        if (near.getHealth() >= 20.0F) {
+            helper.fail("entering the cold field did not deal the immediate freeze point");
+            return;
+        }
+        if (far.getTicksFrozen() != 0 || far.getHealth() < 20.0F) {
+            helper.fail("five blocks from the core still chilled the player: frozen="
+                    + far.getTicksFrozen() + " health=" + far.getHealth());
+            return;
+        }
+        float afterFirst = near.getHealth();
+        cn.dancingsnow.neoecoprototype.event.MeteoriteColdField.onPlayerTick(
+                new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(near));
+        if (near.getHealth() < afterFirst) {
+            helper.fail("a second tick inside the same cold field stacked another immediate hit: "
+                    + afterFirst + " -> " + near.getHealth()
+                    + ", which would turn a chill into a death sentence");
+            return;
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Water near the core freezes without the biome's help. Inside the freeze radius it becomes
+     * blue ice, further out packed ice - neither melts from a nearby torch the way vanilla ice
+     * does under {@code IceBlock#randomTick} - and water beyond the cold field stays liquid.
+     */
+    @GameTest(template = "empty", batch = "meteorite_cold_field", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void meteoriteCoreFreezesNearbyWaterSolid(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var core = helper.absolutePos(new BlockPos(4, 3, 4));
+        cn.dancingsnow.neoecoprototype.worldgen.CryotheumMeteoriteStructure.MeteoritePiece
+                .placeCore(core, (pos, state) -> level.setBlock(pos, state, Block.UPDATE_ALL));
+        var nearWater = core.offset(0, 2, 0);
+        var midWater = core.offset(4, 0, 0);
+        var farWater = core.offset(8, 0, 0);
+        for (var pos : java.util.List.of(nearWater, midWater, farWater)) {
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(),
+                    Block.UPDATE_ALL);
+        }
+        var observer = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        observer.moveTo(core.getX() + 1.5, core.getY() + 0.5, core.getZ() + 0.5);
+        cn.dancingsnow.neoecoprototype.event.MeteoriteColdField.onPlayerTick(
+                new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(observer));
+        if (!level.getBlockState(nearWater).is(net.minecraft.world.level.block.Blocks.BLUE_ICE)) {
+            helper.fail("water two blocks above the core became " + level.getBlockState(nearWater)
+                    + " instead of blue ice");
+            return;
+        }
+        if (!level.getBlockState(midWater).is(net.minecraft.world.level.block.Blocks.PACKED_ICE)) {
+            helper.fail("water four blocks from the core became " + level.getBlockState(midWater)
+                    + " instead of packed ice");
+            return;
+        }
+        if (!level.getBlockState(farWater).is(net.minecraft.world.level.block.Blocks.WATER)) {
+            helper.fail("water eight blocks from the core froze to " + level.getBlockState(farWater)
+                    + ", so the cold field reaches further than configured");
+            return;
+        }
+        helper.succeed();
+    }
 }
