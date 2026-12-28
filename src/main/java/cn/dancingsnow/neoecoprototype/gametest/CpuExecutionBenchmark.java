@@ -123,7 +123,7 @@ public final class CpuExecutionBenchmark {
         var source = cluster.getSrc();
         logic.getInventory().insert(AEItemKey.of(Items.COBBLESTONE), STEPS, Actionable.MODULATE);
 
-        var submitted = logic.trySubmitJob(grid, plan, source, new NoOpRequester());
+        var submitted = logic.trySubmitJob(grid, plan, source, new NoOpRequester(cluster.getNode()));
         if (!submitted.successful()) {
             service.removeGlobalCraftingProvider(provider);
             return "[cpu-bench] " + label + " submission failed: " + submitted.errorCode();
@@ -202,11 +202,19 @@ public final class CpuExecutionBenchmark {
     }
 
     private static final class NoOpRequester implements ICraftingRequester, IActionHost {
+        private final appeng.api.networking.IGridNode node;
+
+        private NoOpRequester(appeng.api.networking.IGridNode node) {
+            this.node = node;
+        }
+
         @Override public ImmutableSet<ICraftingLink> getRequestedJobs() { return ImmutableSet.of(); }
         @Override public long insertCraftedItems(ICraftingLink link, AEKey key, long amount, Actionable mode) {
             return 0;
         }
         @Override public void jobStateChange(ICraftingLink link) { }
-        @Override public appeng.api.networking.IGridNode getActionableNode() { return null; }
+        // AE2's CraftingLinkNexus.isDead() dereferences getActionableNode().getGrid() on the next
+        // server tick; returning null here throws once the benchmark's link is cleaned up.
+        @Override public appeng.api.networking.IGridNode getActionableNode() { return node; }
     }
 }

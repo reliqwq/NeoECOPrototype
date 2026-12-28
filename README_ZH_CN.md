@@ -54,6 +54,8 @@ Neo ECO Prototype 是 Applied Energistics 2 的非官方附属模组，以 Neo E
    - **新生魔艺 + Ars Énergistique** —— 魔源元件与矩阵。
    - **AppliedFlux** —— FE 存储矩阵。
    - **KubeJS** —— 自定义脚本与配方。
+   - **高级 AE（Advanced AE）** —— 反应仓量产配方，以及图案提供器升级联动。
+   - **水晶科技（AE2 Crystal Science）** —— 晶能粉碎厂与谐振聚合工厂的条件配方；格力特种子与高纯水晶的完整适配在 `compat/ae2cs-crystal-growth` 分支。
 4. 将 Neo ECO Prototype 发布 JAR 放入 `mods`，启动游戏。
 
 ## 进阶说明

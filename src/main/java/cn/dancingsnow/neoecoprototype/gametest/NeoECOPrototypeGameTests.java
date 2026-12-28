@@ -4256,6 +4256,40 @@ public final class NeoECOPrototypeGameTests {
     }
 
     /**
+     * Tag ingredients in bundled processor recipes must resolve to real items. During the first resource
+     * reload, registry tags are not bound yet, so an eager {@code Ingredient.getItems()} caches a
+     * {@code minecraft:barrier} placeholder forever. This guard fails if derivation runs before tag binding.
+     */
+    @GameTest(template = "empty", batch = "processor_assembler", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void processorAssemblerTagIngredientsResolveToRealItems(GameTestHelper helper) {
+        assertTagIngredient(helper, "neoecoprototype:processor_assembler/calculation_processor", 0, "ae2:silicon");
+        assertTagIngredient(helper, "neoecoprototype:processor_assembler/logic_processor", 2, "minecraft:gold_ingot");
+        assertTagIngredient(helper, "neoecoprototype:processor_assembler/engineering_processor", 2, "minecraft:diamond");
+        helper.succeed();
+    }
+
+    private static void assertTagIngredient(GameTestHelper helper, String recipeId, int slot, String expectedItem) {
+        var holder = helper.getLevel().getRecipeManager()
+                .byKey(net.minecraft.resources.ResourceLocation.parse(recipeId)).orElse(null);
+        if (!(holder != null && holder.value() instanceof cn.dancingsnow.neoecoprototype.recipe
+                .ProcessorAssemblerRecipe recipe)) {
+            helper.fail("bundled assembler recipe missing: " + recipeId);
+            return;
+        }
+        var items = recipe.ingredients().get(slot).getItems();
+        boolean found = java.util.Arrays.stream(items)
+                .anyMatch(stack -> net.minecraft.core.registries.BuiltInRegistries.ITEM
+                        .getKey(stack.getItem()).toString().equals(expectedItem));
+        boolean barrier = java.util.Arrays.stream(items)
+                .anyMatch(stack -> stack.is(net.minecraft.world.item.Items.BARRIER));
+        if (!found || barrier) {
+            helper.fail(recipeId + " slot " + slot + " must resolve to " + expectedItem
+                    + " without a barrier placeholder, got " + java.util.Arrays.toString(items));
+        }
+    }
+
+    /**
      * Both machine families run the inscriber-derived recipes. The remaining split is batch size: the L1
      * accepts a one-run derived pattern but refuses a batched one, while the EC9 batches up to its cap.
      * Driven by a real derived holder straight out of the recipe manager.
@@ -4263,84 +4297,106 @@ public final class NeoECOPrototypeGameTests {
     @GameTest(template = "empty", batch = "processor_assembler", timeoutTicks = 100,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void derivedRecipesRunOnBothFamilies(GameTestHelper helper) {
-        var derived = helper.getLevel().getRecipeManager()
-                .getAllRecipesFor(ModRegistration.PROCESSOR_ASSEMBLER_RECIPE_TYPE.get())
-                .stream()
-                .filter(holder -> holder.id().getPath().startsWith("derived/inscriber/"))
-                .findFirst().orElse(null);
-        if (derived == null) {
-            helper.fail("no inscriber-derived recipe is loaded in this world, so the family split has"
-                    + " nothing to split");
-            return;
-        }
-        var recipe = (cn.dancingsnow.neoecoprototype.recipe.ProcessorAssemblerRecipe) derived.value();
-        var inputs = new java.util.ArrayList<HandmadeInput>();
-        for (Ingredient ingredient : recipe.ingredients()) {
-            var choices = ingredient.getItems();
-            if (choices.length == 0) {
-                helper.fail("derived recipe " + derived.id() + " has an empty ingredient");
+        var mgr = helper.getLevel().getRecipeManager();
+        var original = new java.util.ArrayList<>(mgr.getRecipes());
+        try {
+            var press = mgr.byKey(net.minecraft.resources.ResourceLocation.parse(
+                    "ae2:inscriber/calculation_processor")).orElse(null);
+            if (!(press != null && press.value() instanceof appeng.recipes.handlers.InscriberRecipe source)) {
+                helper.fail("AE2's calculation processor press inscriber recipe is missing");
                 return;
             }
-            inputs.add(new HandmadeInput(1, new GenericStack(AEItemKey.of(choices[0]), 1)));
-        }
-        var outputs = new java.util.ArrayList<GenericStack>();
-        if (recipe.hasItemOutput()) outputs.add(new GenericStack(AEItemKey.of(recipe.result()),
-                recipe.result().getCount()));
-        if (recipe.hasFluidOutput()) outputs.add(new GenericStack(
-                appeng.api.stacks.AEFluidKey.of(recipe.fluidResult()), recipe.fluidResult().getAmount()));
-        var pattern = new HandmadePattern(choices0Of(recipe), inputs, outputs);
-        var supplies = new KeyCounter[] {new KeyCounter()};
-        for (var slot : inputs) supplies[0].add(slot.getPossibleInputs()[0].what(),
-                slot.getPossibleInputs()[0].amount() * slot.getMultiplier());
+            // A minimal install has no third-party inscriber recipes, so the bundled JSONs cover every
+            // derived signature. Inject a probe press with a distinct output to exercise real derivation
+            // even without optional mods; the manager is restored in finally so no other test sees it.
+            var probe = new RecipeHolder<>(NeoECOPrototype.id("derived_probe/calculation_processor"),
+                    new appeng.recipes.handlers.InscriberRecipe(source.getMiddleInput(),
+                            new ItemStack(net.minecraft.world.item.Items.EMERALD),
+                            source.getTopOptional(), source.getBottomOptional(),
+                            appeng.recipes.handlers.InscriberProcessType.PRESS));
+            var withProbe = new java.util.ArrayList<>(original);
+            withProbe.add(probe);
+            mgr.replaceRecipes(withProbe);
+            cn.dancingsnow.neoecoprototype.recipe.ProcessorAssemblerRecipeReloadListener.applyTo(mgr);
+            var derived = mgr.getAllRecipesFor(ModRegistration.PROCESSOR_ASSEMBLER_RECIPE_TYPE.get())
+                    .stream()
+                    .filter(holder -> holder.id().getPath().startsWith("derived/inscriber/"))
+                    .findFirst().orElse(null);
+            if (derived == null) {
+                helper.fail("inscriber derivation produced no derived recipe from the probe press");
+                return;
+            }
+            var recipe = (cn.dancingsnow.neoecoprototype.recipe.ProcessorAssemblerRecipe) derived.value();
+            var inputs = new java.util.ArrayList<HandmadeInput>();
+            for (Ingredient ingredient : recipe.ingredients()) {
+                var choices = ingredient.getItems();
+                if (choices.length == 0) {
+                    helper.fail("derived recipe " + derived.id() + " has an empty ingredient");
+                    return;
+                }
+                inputs.add(new HandmadeInput(1, new GenericStack(AEItemKey.of(choices[0]), 1)));
+            }
+            var outputs = new java.util.ArrayList<GenericStack>();
+            if (recipe.hasItemOutput()) outputs.add(new GenericStack(AEItemKey.of(recipe.result()),
+                    recipe.result().getCount()));
+            if (recipe.hasFluidOutput()) outputs.add(new GenericStack(
+                    appeng.api.stacks.AEFluidKey.of(recipe.fluidResult()), recipe.fluidResult().getAmount()));
+            var pattern = new HandmadePattern(choices0Of(recipe), inputs, outputs);
+            var supplies = new KeyCounter[] {new KeyCounter()};
+            for (var slot : inputs) supplies[0].add(slot.getPossibleInputs()[0].what(),
+                    slot.getPossibleInputs()[0].amount() * slot.getMultiplier());
 
-        // both families answer the same derived pattern at resolve level
-        if (cn.dancingsnow.neoecoprototype.recipe.ProcessorAssemblerRecipes
-                .resolve(helper.getLevel(), pattern, false) == null) {
-            helper.fail("the L1 family resolve refused a derived recipe " + derived.id());
-            return;
-        }
-        if (cn.dancingsnow.neoecoprototype.recipe.ProcessorAssemblerRecipes
-                .resolve(helper.getLevel(), pattern, true) == null) {
-            helper.fail("the EC9 family resolve did not answer derived recipe " + derived.id());
-            return;
-        }
+            // both families answer the same derived pattern at resolve level
+            if (cn.dancingsnow.neoecoprototype.recipe.ProcessorAssemblerRecipes
+                    .resolve(helper.getLevel(), pattern, false) == null) {
+                helper.fail("the L1 family resolve refused a derived recipe " + derived.id());
+                return;
+            }
+            if (cn.dancingsnow.neoecoprototype.recipe.ProcessorAssemblerRecipes
+                    .resolve(helper.getLevel(), pattern, true) == null) {
+                helper.fail("the EC9 family resolve did not answer derived recipe " + derived.id());
+                return;
+            }
 
-        // machine-level split
-        var l1Pos = new BlockPos(0, 1, 0);
-        helper.setBlock(l1Pos, ModRegistration.SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK.get());
-        var ec9Pos = new BlockPos(2, 1, 0);
-        helper.setBlock(ec9Pos, ModRegistration.EC9_ASSEMBLER_BLOCK.get());
-        if (!(helper.getBlockEntity(l1Pos) instanceof cn.dancingsnow.neoecoprototype
-                .blockentity.crafting.SimplifyStonecuttingAssemblerBlockEntity l1)
-                || !(helper.getBlockEntity(ec9Pos) instanceof cn.dancingsnow.neoecoprototype
-                .blockentity.crafting.SimplifyStonecuttingAssemblerBlockEntity ec9)) {
-            helper.fail("one of the two assemblers did not come into existence");
-            return;
+            // machine-level split
+            var l1Pos = new BlockPos(0, 1, 0);
+            helper.setBlock(l1Pos, ModRegistration.SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK.get());
+            var ec9Pos = new BlockPos(2, 1, 0);
+            helper.setBlock(ec9Pos, ModRegistration.EC9_ASSEMBLER_BLOCK.get());
+            if (!(helper.getBlockEntity(l1Pos) instanceof cn.dancingsnow.neoecoprototype
+                    .blockentity.crafting.SimplifyStonecuttingAssemblerBlockEntity l1)
+                    || !(helper.getBlockEntity(ec9Pos) instanceof cn.dancingsnow.neoecoprototype
+                    .blockentity.crafting.SimplifyStonecuttingAssemblerBlockEntity ec9)) {
+                helper.fail("one of the two assemblers did not come into existence");
+                return;
+            }
+            var push = new KeyCounter[] {new KeyCounter()};
+            for (var slot : inputs) push[0].add(slot.getPossibleInputs()[0].what(),
+                    slot.getPossibleInputs()[0].amount() * slot.getMultiplier());
+            if (!l1.pushPattern(pattern, push, net.minecraft.core.Direction.UP)) {
+                helper.fail("the L1 assembler refused a derived recipe " + derived.id()
+                        + " - derivation is back on the basic machine");
+                return;
+            }
+            if (l1.getCurrentPattern() != pattern) {
+                helper.fail("the L1 accepted the derived job without installing it");
+                return;
+            }
+            var ec9Push = new KeyCounter[] {new KeyCounter()};
+            for (var slot : inputs) ec9Push[0].add(slot.getPossibleInputs()[0].what(),
+                    slot.getPossibleInputs()[0].amount() * slot.getMultiplier());
+            if (!ec9.pushPattern(pattern, ec9Push, net.minecraft.core.Direction.UP)) {
+                helper.fail("the EC9 refused a derived recipe the L1 accepted");
+                return;
+            }
+            if (ec9.getCurrentPattern() != pattern) {
+                helper.fail("the EC9 accepted the derived job without installing it");
+                return;
+            }
+            helper.succeed();
+        } finally {
+            mgr.replaceRecipes(original);
         }
-        var push = new KeyCounter[] {new KeyCounter()};
-        for (var slot : inputs) push[0].add(slot.getPossibleInputs()[0].what(),
-                slot.getPossibleInputs()[0].amount() * slot.getMultiplier());
-        if (!l1.pushPattern(pattern, push, net.minecraft.core.Direction.UP)) {
-            helper.fail("the L1 assembler refused a derived recipe " + derived.id()
-                    + " - derivation is back on the basic machine");
-            return;
-        }
-        if (l1.getCurrentPattern() != pattern) {
-            helper.fail("the L1 accepted the derived job without installing it");
-            return;
-        }
-        var ec9Push = new KeyCounter[] {new KeyCounter()};
-        for (var slot : inputs) ec9Push[0].add(slot.getPossibleInputs()[0].what(),
-                slot.getPossibleInputs()[0].amount() * slot.getMultiplier());
-        if (!ec9.pushPattern(pattern, ec9Push, net.minecraft.core.Direction.UP)) {
-            helper.fail("the EC9 refused a derived recipe the L1 accepted");
-            return;
-        }
-        if (ec9.getCurrentPattern() != pattern) {
-            helper.fail("the EC9 accepted the derived job without installing it");
-            return;
-        }
-        helper.succeed();
     }
 
     @GameTest(template = "empty", batch = "processor_assembler", timeoutTicks = 100,
@@ -7355,24 +7411,32 @@ public final class NeoECOPrototypeGameTests {
             return;
         }
         boolean advancedAe = net.neoforged.fml.ModList.get().isLoaded("advanced_ae");
-        var reaction = helper.getLevel().getRecipeManager()
-                .byKey(NeoECOPrototype.id("reaction_chamber/grette_crystal_from_cryotheum")).orElse(null);
-        if (advancedAe) {
-            if (reaction == null) {
-                helper.fail("the grette purified crystal reaction recipe did not load although advanced_ae is installed");
+        // Cryotheum solution and cryotheum ice cream are two separate reaction recipes with identical
+        // item inputs, energy and output, since advanced_ae:reaction takes a single input_fluid.
+        for (var recipe : List.of("reaction_chamber/grette_crystal_from_cryotheum",
+                "reaction_chamber/grette_crystal_from_ice_cream")) {
+            var reaction = helper.getLevel().getRecipeManager()
+                    .byKey(NeoECOPrototype.id(recipe)).orElse(null);
+            if (advancedAe) {
+                if (reaction == null) {
+                    helper.fail("the grette reaction recipe " + recipe
+                            + " did not load although advanced_ae is installed");
+                    return;
+                }
+                // Advanced AE's ReactionChamberRecipe.TYPE is a RecipeType.simple instance whose registry
+                // key is absent, so check the serializer id that the recipe JSON actually resolved.
+                var serializer = net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER
+                        .getKey(reaction.value().getSerializer());
+                if (serializer == null || !serializer.toString().equals("advanced_ae:reaction")) {
+                    helper.fail("the grette reaction recipe " + recipe
+                            + " must use advanced_ae:reaction, got " + serializer);
+                    return;
+                }
+            } else if (reaction != null) {
+                helper.fail("the grette reaction recipe " + recipe
+                        + " loaded without advanced_ae, so its mod_loaded guard is broken");
                 return;
             }
-            // Advanced AE's ReactionChamberRecipe.TYPE is a RecipeType.simple instance whose registry
-            // key is absent, so check the serializer id that the recipe JSON actually resolved.
-            var serializer = net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER
-                    .getKey(reaction.value().getSerializer());
-            if (serializer == null || !serializer.toString().equals("advanced_ae:reaction")) {
-                helper.fail("the grette reaction recipe must use advanced_ae:reaction, got " + serializer);
-                return;
-            }
-        } else if (reaction != null) {
-            helper.fail("the grette reaction recipe loaded without advanced_ae, so its mod_loaded guard is broken");
-            return;
         }
         boolean mekanism = net.neoforged.fml.ModList.get().isLoaded("mekanism");
         var crushing = helper.getLevel().getRecipeManager()
@@ -7391,6 +7455,84 @@ public final class NeoECOPrototypeGameTests {
         } else if (crushing != null) {
             helper.fail("the grette crushing recipe loaded without mekanism, so its mod_loaded guard is broken");
             return;
+        }
+        boolean ae2lt = net.neoforged.fml.ModList.get().isLoaded("ae2lt");
+        // Applied Lightning Technology's crystal catalyzer has two modes (crystal and dust). Our three
+        // grette recipes cover mother-rock harvest and block-to-crystal in crystal mode, plus one dust-mode
+        // recipe; all three are gated on ae2lt because the serializer lives in that mod.
+        for (var recipe : List.of("crystal_catalyzer/flawless_budding_grette",
+                "crystal_catalyzer/grette_crystal_block",
+                "crystal_catalyzer/grette_crystal_block_dust")) {
+            var catalyzer = helper.getLevel().getRecipeManager()
+                    .byKey(NeoECOPrototype.id(recipe)).orElse(null);
+            if (ae2lt) {
+                if (catalyzer == null) {
+                    helper.fail("the grette crystal catalyzer recipe " + recipe
+                            + " did not load although ae2lt is installed");
+                    return;
+                }
+                var serializer = net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER
+                        .getKey(catalyzer.value().getSerializer());
+                if (serializer == null || !serializer.toString().equals("ae2lt:crystal_catalyzer")) {
+                    helper.fail("the grette crystal catalyzer recipe " + recipe
+                            + " must use ae2lt:crystal_catalyzer, got " + serializer);
+                    return;
+                }
+                // ae2lt is optional: this cast and its accessors live inside the isLoaded("ae2lt") branch,
+                // so they are only resolved when the mod's classes are actually present.
+                var catalyzerRecipe = (com.moakiee.ae2lt.machine.crystalcatalyzer.recipe.CrystalCatalyzerRecipe)
+                        catalyzer.value();
+                var fluid = catalyzerRecipe.fluidInput();
+                var fluidId = net.minecraft.core.registries.BuiltInRegistries.FLUID
+                        .getKey(fluid.getFluid());
+                if (fluidId == null || !fluidId.toString().equals("neoecoae:cryotheum_solution")
+                        || fluid.getAmount() != 1000) {
+                    helper.fail("the grette crystal catalyzer recipe " + recipe
+                            + " must consume 1000 mB neoecoae:cryotheum_solution, got "
+                            + fluid.getAmount() + " mB of " + fluidId);
+                    return;
+                }
+                boolean dust = recipe.equals("crystal_catalyzer/grette_crystal_block_dust");
+                boolean motherRock = recipe.equals("crystal_catalyzer/flawless_budding_grette");
+                String expectedMode = dust ? "dust" : "crystal";
+                String expectedCatalyst = motherRock
+                        ? "neoecoprototype:flawless_budding_grette" : "neoecoprototype:grette_crystal_block";
+                String expectedOutput = motherRock ? "neoecoprototype:grette_crystal"
+                        : dust ? "neoecoprototype:grette_crystal_dust" : "neoecoprototype:grette_crystal";
+                int expectedCount = motherRock ? 16 : 1;
+                if (!catalyzerRecipe.mode().getSerializedName().equals(expectedMode)) {
+                    helper.fail("the grette crystal catalyzer recipe " + recipe
+                            + " must run in " + expectedMode + " mode, got "
+                            + catalyzerRecipe.mode().getSerializedName());
+                    return;
+                }
+                var product = catalyzerRecipe.getOutputTemplate();
+                if (product.getCount() != expectedCount
+                        || !net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(product.getItem())
+                                .toString().equals(expectedOutput)) {
+                    helper.fail("the grette crystal catalyzer recipe " + recipe
+                            + " must output " + expectedCount + " x " + expectedOutput
+                            + ", got " + product.getCount() + " x "
+                            + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(product.getItem()));
+                    return;
+                }
+                var catalystItem = item(expectedCatalyst);
+                if (catalystItem == null) {
+                    helper.fail("the grette crystal catalyzer catalyst " + expectedCatalyst + " is not registered");
+                    return;
+                }
+                var input = new com.moakiee.ae2lt.machine.crystalcatalyzer.recipe.CrystalCatalyzerRecipeInput(
+                        new net.minecraft.world.item.ItemStack(catalystItem), fluid);
+                if (!catalyzerRecipe.matches(input, helper.getLevel())) {
+                    helper.fail("the grette crystal catalyzer recipe " + recipe
+                            + " does not match " + expectedCatalyst + " with 1000 mB cryotheum solution");
+                    return;
+                }
+            } else if (catalyzer != null) {
+                helper.fail("the grette crystal catalyzer recipe " + recipe
+                        + " loaded without ae2lt, so its mod_loaded guard is broken");
+                return;
+            }
         }
         helper.succeed();
     }
@@ -13763,14 +13905,12 @@ public final class NeoECOPrototypeGameTests {
         helper.assertTrue(!gate.test(nether, List.<String>of()),
                 "an empty list must switch generation off, not open it up");
         helper.assertTrue(cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig
-                        .CRYOTHEUM_ORE_DIMENSIONS_DEFAULT.isEmpty(),
-                "the built-in default now names a dimension, so a fresh install would generate the ores "
-                        + "before the crystal family they lead to has any use");
-        // The comet is the family's other way into a world, so "ships off" only holds if both are off.
-        helper.assertTrue(!cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig
+                        .CRYOTHEUM_ORE_DIMENSIONS_DEFAULT.contains("minecraft:the_end"),
+                "the built-in default must name the End, or a fresh world gets no natural cryotheum ore");
+        // Both the End ore and the comet are on in a fresh world; the comet can still be switched off.
+        helper.assertTrue(cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig
                         .CRYOTHEUM_METEORITE_ENABLED_DEFAULT,
-                "the comet generates by default, which would drop mother rock, buds and clusters into a"
-                        + " fresh End while grette_crystal_dust still has no consumer");
+                "the comet should be on by default alongside the End ore; the guard should say so");
         helper.succeed();
     }
 
@@ -13820,25 +13960,61 @@ public final class NeoECOPrototypeGameTests {
                 helper.fail(modifier + " is on the pack but not on the classpath");
                 return;
             }
-            var entry = com.google.gson.JsonParser.parseString(text).getAsJsonObject()
-                    .get("biomes").getAsString();
-            if (entry.startsWith("#")) {
-                var key = ResourceLocation.tryParse(entry.substring(1));
-                if (key == null || biomes.getTag(net.minecraft.tags.TagKey.create(
-                        net.minecraft.core.registries.Registries.BIOME, key)).isEmpty()) {
+            var field = com.google.gson.JsonParser.parseString(text).getAsJsonObject().get("biomes");
+            var entries = new ArrayList<String>();
+            if (field.isJsonArray()) {
+                for (var element : field.getAsJsonArray()) {
+                    entries.add(element.getAsString());
+                }
+            } else {
+                entries.add(field.getAsString());
+            }
+            for (var entry : entries) {
+                if (entry.startsWith("#")) {
+                    var key = ResourceLocation.tryParse(entry.substring(1));
+                    if (key == null || biomes.getTag(net.minecraft.tags.TagKey.create(
+                            net.minecraft.core.registries.Registries.BIOME, key)).isEmpty()) {
+                        unresolved.add(modifier + " -> " + entry);
+                    }
+                } else if (biomes.get(ResourceLocation.tryParse(entry)) == null) {
                     unresolved.add(modifier + " -> " + entry);
                 }
-            } else if (biomes.get(ResourceLocation.tryParse(entry)) == null) {
-                unresolved.add(modifier + " -> " + entry);
             }
         }
         helper.assertTrue(unresolved.isEmpty(),
                 "a cryotheum biome modifier names biomes or tags that do not exist: " + unresolved);
-        // The files parsing is not the same statement as the world asking for them.
+        // The files parsing is not the same statement as the world asking for them. eco's tungsten ore
+        // spans all five End biomes, so ours has to be reachable wherever End stone is mined.
         var asked = new ArrayList<String>();
-        expectFeature(asked, biomes, registries, "minecraft:end_highlands", "end_cryotheum_ore");
+        for (var biome : List.of("minecraft:the_end", "minecraft:end_highlands", "minecraft:end_midlands",
+                "minecraft:small_end_islands", "minecraft:end_barrens")) {
+            expectFeature(asked, biomes, registries, biome, "end_cryotheum_ore");
+        }
         helper.assertTrue(asked.isEmpty(),
                 "the ore is authored but no biome asks for it at underground_ores: " + asked);
+        // eco's ore_tungsten uses count 60, size 9, discard 0.0 in a 60-256 trapezoid. Keep its count
+        // and height band for a comparable weight, shrink the blob to 6 and discard half of the exposed
+        // blocks so the ore does not run in long continuous seams.
+        String configuredText = readResource("/data/neoecoprototype/worldgen/configured_feature/"
+                + "end_cryotheum_ore.json", helper);
+        String placedText = readResource("/data/neoecoprototype/worldgen/placed_feature/"
+                + "end_cryotheum_ore.json", helper);
+        if (configuredText == null || placedText == null) {
+            return;
+        }
+        var configured = com.google.gson.JsonParser.parseString(configuredText).getAsJsonObject()
+                .getAsJsonObject("config");
+        helper.assertTrue(configured.get("size").getAsInt() == 6,
+                "the End cryotheum blob must stay at 6 (smaller than tungsten's 9), got "
+                        + configured.get("size"));
+        helper.assertTrue(Math.abs(configured.get("discard_chance_on_air_exposure").getAsFloat() - 0.5F) < 1e-5,
+                "the End cryotheum ore must discard half of exposed blocks to avoid continuous seams, got "
+                        + configured.get("discard_chance_on_air_exposure"));
+        var placement = com.google.gson.JsonParser.parseString(placedText).getAsJsonObject()
+                .getAsJsonArray("placement");
+        helper.assertTrue(placement.get(0).getAsJsonObject().get("count").getAsInt() == 60,
+                "the End cryotheum count must match tungsten's 60 so its weight stays comparable, got "
+                        + placement.get(0));
         // Since 2026-12-27 the stone and nether host variants are deleted and the meteorite variant
         // is comet-only: no id in this family may have a placed feature except the End one. Pin the
         // absence so a re-added modifier cannot turn the comet block into an everywhere-ore.
@@ -13854,6 +14030,19 @@ public final class NeoECOPrototypeGameTests {
         helper.assertTrue(stillGenerated.isEmpty(),
                 "cryotheum variants have placed features again - only the End ore may generate: "
                         + stillGenerated);
+        // eco puts its tungsten and aluminium ores in both block and item #c:ores tags. Ours must work
+        // the same way, so a machine or JEI looking up #c:ores on the held item sees the same family.
+        var cryotheumOres = List.of("neoecoprototype:end_cryotheum_ore",
+                "neoecoprototype:sky_stone_cryotheum_ore");
+        for (var side : List.of("block", "item")) {
+            var specific = tagBlockIds("/data/c/tags/" + side + "/ores/cryotheum.json", helper);
+            var general = tagBlockIds("/data/c/tags/" + side + "/ores.json", helper);
+            if (specific == null || general == null) return;
+            helper.assertTrue(specific.containsAll(cryotheumOres) && specific.size() == cryotheumOres.size(),
+                    side + " #c:ores/cryotheum must hold exactly the two cryotheum ores, got " + specific);
+            helper.assertTrue(general.contains("#c:ores/cryotheum"),
+                    side + " #c:ores must pull in #c:ores/cryotheum, got " + general);
+        }
         helper.succeed();
     }
 
@@ -13920,6 +14109,14 @@ public final class NeoECOPrototypeGameTests {
                         == net.minecraft.world.level.levelgen.GenerationStep.Decoration.TOP_LAYER_MODIFICATION,
                 "the meteorite is on step " + structure.step() + "; below that the island noise "
                         + "has already run, above it the rock would be overwritten");
+        var monsterOverride = structure.spawnOverrides()
+                .get(net.minecraft.world.entity.MobCategory.MONSTER);
+        helper.assertTrue(monsterOverride != null
+                        && monsterOverride.spawns().isEmpty()
+                        && monsterOverride.boundingBox()
+                                == net.minecraft.world.level.levelgen.structure.StructureSpawnOverride.BoundingBoxType.STRUCTURE,
+                "the comet must suppress natural monster spawns (endermen on the rock) through an empty"
+                        + " full-structure monster override, got " + monsterOverride);
         helper.succeed();
     }
 
@@ -16126,7 +16323,7 @@ public final class NeoECOPrototypeGameTests {
         return found == null ? null : found.value();
     }
 
-    /** The block ids one of our own mining tags lists, spelled the way the file spells them. */
+    /** The entries one of our own tag files lists, spelled the way the file spells them (block or item). */
     private static java.util.List<String> tagBlockIds(String path, GameTestHelper helper) {
         String json = readResource(path, helper);
         return json == null ? null : tagBlockIdsFrom(json);
@@ -25843,6 +26040,18 @@ public final class NeoECOPrototypeGameTests {
                     return;
                 }
             }
+            if ("meteorite_sighting".equals(name)) {
+                String actualParent = node.has("parent") ? node.get("parent").getAsString() : "<none>";
+                if (!"neoecoprototype:root".equals(actualParent)) {
+                    helper.fail("meteorite_sighting parent should be neoecoprototype:root, got " + actualParent);
+                    return;
+                }
+                if (!node.getAsJsonObject("display").has("hidden")
+                        || !node.getAsJsonObject("display").get("hidden").getAsBoolean()) {
+                    helper.fail("meteorite_sighting must stay hidden so the toast itself reveals the comet");
+                    return;
+                }
+            }
             var criteria = node.getAsJsonObject("criteria");
             if (criteria.size() != 1) {
                 helper.fail(name + " has " + criteria.size() + " criteria; the tree expects exactly one");
@@ -32432,6 +32641,11 @@ public final class NeoECOPrototypeGameTests {
     @GameTest(template = "l1_room", batch = "eco_drive_self_grow_tooltip", timeoutTicks = 600,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void ecoDriveShowsSelfGrowStockAfterUpgrade(GameTestHelper helper) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("jade")) {
+            // EcoDriveSelfGrowProbe loads snownee.jade.api classes directly.
+            helper.succeed();
+            return;
+        }
         buildRoomToMaxLength(helper, CARD_HOST,
                 ModRegistration.SIMPLIFY_STORAGE_CONTROLLER_BLOCK.get(),
                 ModRegistration.SIMPLIFY_STORAGE_INTERFACE_BLOCK.get(),
@@ -32745,41 +32959,45 @@ public final class NeoECOPrototypeGameTests {
         var core = helper.absolutePos(new BlockPos(2, 3, 2));
         cn.dancingsnow.neoecoprototype.worldgen.CryotheumMeteoriteStructure.MeteoritePiece
                 .placeCore(core, (pos, state) -> level.setBlock(pos, state, Block.UPDATE_ALL));
-        var near = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
-        near.getAbilities().invulnerable = false;
-        near.moveTo(core.getX() + 1.5, core.getY() + 0.5, core.getZ() + 0.5);
-        var far = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
-        far.getAbilities().invulnerable = false;
-        far.moveTo(core.getX() + 5.5, core.getY() + 0.5, core.getZ() + 0.5);
-        cn.dancingsnow.neoecoprototype.event.MeteoriteColdField.onPlayerTick(
-                new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(near));
-        cn.dancingsnow.neoecoprototype.event.MeteoriteColdField.onPlayerTick(
-                new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(far));
-        if (near.getTicksFrozen() < near.getTicksRequiredToFreeze() + 2) {
-            helper.fail("three blocks from the core left the player at " + near.getTicksFrozen()
-                    + " ticks, below the " + near.getTicksRequiredToFreeze()
-                    + " vanilla needs to start dealing freeze damage");
-            return;
+        try {
+            var near = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+            near.getAbilities().invulnerable = false;
+            near.moveTo(core.getX() + 1.5, core.getY() + 0.5, core.getZ() + 0.5);
+            var far = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+            far.getAbilities().invulnerable = false;
+            far.moveTo(core.getX() + 5.5, core.getY() + 0.5, core.getZ() + 0.5);
+            cn.dancingsnow.neoecoprototype.event.MeteoriteColdField.onPlayerTick(
+                    new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(near));
+            cn.dancingsnow.neoecoprototype.event.MeteoriteColdField.onPlayerTick(
+                    new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(far));
+            if (near.getTicksFrozen() < near.getTicksRequiredToFreeze() + 2) {
+                helper.fail("three blocks from the core left the player at " + near.getTicksFrozen()
+                        + " ticks, below the " + near.getTicksRequiredToFreeze()
+                        + " vanilla needs to start dealing freeze damage");
+                return;
+            }
+            if (near.getHealth() >= 20.0F) {
+                helper.fail("entering the cold field did not deal the immediate freeze point");
+                return;
+            }
+            if (far.getTicksFrozen() != 0 || far.getHealth() < 20.0F) {
+                helper.fail("five blocks from the core still chilled the player: frozen="
+                        + far.getTicksFrozen() + " health=" + far.getHealth());
+                return;
+            }
+            float afterFirst = near.getHealth();
+            cn.dancingsnow.neoecoprototype.event.MeteoriteColdField.onPlayerTick(
+                    new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(near));
+            if (near.getHealth() < afterFirst) {
+                helper.fail("a second tick inside the same cold field stacked another immediate hit: "
+                        + afterFirst + " -> " + near.getHealth()
+                        + ", which would turn a chill into a death sentence");
+                return;
+            }
+            helper.succeed();
+        } finally {
+            level.setBlock(core, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         }
-        if (near.getHealth() >= 20.0F) {
-            helper.fail("entering the cold field did not deal the immediate freeze point");
-            return;
-        }
-        if (far.getTicksFrozen() != 0 || far.getHealth() < 20.0F) {
-            helper.fail("five blocks from the core still chilled the player: frozen="
-                    + far.getTicksFrozen() + " health=" + far.getHealth());
-            return;
-        }
-        float afterFirst = near.getHealth();
-        cn.dancingsnow.neoecoprototype.event.MeteoriteColdField.onPlayerTick(
-                new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(near));
-        if (near.getHealth() < afterFirst) {
-            helper.fail("a second tick inside the same cold field stacked another immediate hit: "
-                    + afterFirst + " -> " + near.getHealth()
-                    + ", which would turn a chill into a death sentence");
-            return;
-        }
-        helper.succeed();
     }
 
     /**
@@ -32794,33 +33012,37 @@ public final class NeoECOPrototypeGameTests {
         var core = helper.absolutePos(new BlockPos(4, 3, 4));
         cn.dancingsnow.neoecoprototype.worldgen.CryotheumMeteoriteStructure.MeteoritePiece
                 .placeCore(core, (pos, state) -> level.setBlock(pos, state, Block.UPDATE_ALL));
-        var nearWater = core.offset(0, 2, 0);
-        var midWater = core.offset(4, 0, 0);
-        var farWater = core.offset(8, 0, 0);
-        for (var pos : java.util.List.of(nearWater, midWater, farWater)) {
-            level.setBlock(pos, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(),
-                    Block.UPDATE_ALL);
+        try {
+            var nearWater = core.offset(0, 2, 0);
+            var midWater = core.offset(4, 0, 0);
+            var farWater = core.offset(8, 0, 0);
+            for (var pos : java.util.List.of(nearWater, midWater, farWater)) {
+                level.setBlock(pos, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(),
+                        Block.UPDATE_ALL);
+            }
+            var observer = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+            observer.moveTo(core.getX() + 1.5, core.getY() + 0.5, core.getZ() + 0.5);
+            cn.dancingsnow.neoecoprototype.event.MeteoriteColdField.onPlayerTick(
+                    new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(observer));
+            if (!level.getBlockState(nearWater).is(net.minecraft.world.level.block.Blocks.BLUE_ICE)) {
+                helper.fail("water two blocks above the core became " + level.getBlockState(nearWater)
+                        + " instead of blue ice");
+                return;
+            }
+            if (!level.getBlockState(midWater).is(net.minecraft.world.level.block.Blocks.PACKED_ICE)) {
+                helper.fail("water four blocks from the core became " + level.getBlockState(midWater)
+                        + " instead of packed ice");
+                return;
+            }
+            if (!level.getBlockState(farWater).is(net.minecraft.world.level.block.Blocks.WATER)) {
+                helper.fail("water eight blocks from the core froze to " + level.getBlockState(farWater)
+                        + ", so the cold field reaches further than configured");
+                return;
+            }
+            helper.succeed();
+        } finally {
+            level.setBlock(core, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         }
-        var observer = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
-        observer.moveTo(core.getX() + 1.5, core.getY() + 0.5, core.getZ() + 0.5);
-        cn.dancingsnow.neoecoprototype.event.MeteoriteColdField.onPlayerTick(
-                new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(observer));
-        if (!level.getBlockState(nearWater).is(net.minecraft.world.level.block.Blocks.BLUE_ICE)) {
-            helper.fail("water two blocks above the core became " + level.getBlockState(nearWater)
-                    + " instead of blue ice");
-            return;
-        }
-        if (!level.getBlockState(midWater).is(net.minecraft.world.level.block.Blocks.PACKED_ICE)) {
-            helper.fail("water four blocks from the core became " + level.getBlockState(midWater)
-                    + " instead of packed ice");
-            return;
-        }
-        if (!level.getBlockState(farWater).is(net.minecraft.world.level.block.Blocks.WATER)) {
-            helper.fail("water eight blocks from the core froze to " + level.getBlockState(farWater)
-                    + ", so the cold field reaches further than configured");
-            return;
-        }
-        helper.succeed();
     }
 
     /**
@@ -32865,6 +33087,7 @@ public final class NeoECOPrototypeGameTests {
                 return;
             }
         } finally {
+            level.setBlock(core, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             var list = level.getServer().getPlayerList();
             for (var probe : java.util.List.of(far, near)) {
                 if (list.getPlayer(probe.getUUID()) == probe) {

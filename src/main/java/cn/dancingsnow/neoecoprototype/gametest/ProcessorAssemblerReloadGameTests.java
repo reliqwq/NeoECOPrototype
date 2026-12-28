@@ -100,10 +100,12 @@ public final class ProcessorAssemblerReloadGameTests {
                 PackSource.BUILT_IN, Optional.empty()), root);
         try (var resources = new MultiPackResourceManager(PackType.SERVER_DATA, List.of(pack))) {
             SimpleReloadInstance.create(resources,
-                    List.of(manager, new ProcessorAssemblerRecipeReloadListener(manager)),
+                    List.of(manager),
                     Runnable::run, Runnable::run, CompletableFuture.completedFuture(Unit.INSTANCE), false)
                     .done().join();
         }
+        // TagsUpdatedEvent runs after the reload listeners and after registry tags are bound.
+        ProcessorAssemblerRecipeReloadListener.applyTo(manager);
     }
 
     private static void assertRecipe(GameTestHelper helper, RecipeManager manager,

@@ -1,0 +1,21 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "ae2lt" }
+  ],
+  "type": "ae2lt:crystal_catalyzer",
+  "catalyst": {
+    "item": "neoecoprototype:grette_crystal_block"
+  },
+  "catalystCount": 1,
+  "inputFluid": {
+    "id": "neoecoae:cryotheum_solution",
+    "amount": 1000
+  },
+  "output": {
+    "id": "neoecoprototype:grette_crystal",
+    "count": 1
+  },
+  "energyPerCycle": 100000,
+  "lightningCost": 1,
+  "lightningTier": "high_voltage"
+}

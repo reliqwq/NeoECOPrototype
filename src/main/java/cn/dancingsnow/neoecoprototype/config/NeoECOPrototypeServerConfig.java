@@ -49,11 +49,10 @@ public final class NeoECOPrototypeServerConfig {
     /** Dimensions the cryotheum ore may generate in; an empty list generates nowhere. */
     public static final ModConfigSpec.ConfigValue<List<? extends String>> CRYOTHEUM_ORE_DIMENSIONS;
     /**
-     * Out of the box the cryotheum ores generate in nothing. The crystal family they lead to has no recipe
-     * yet, so an ore that cannot be earned or spent anywhere stays switched off until that lands. The GUI
-     * guard asserts this is empty, so re-enabling a dimension is a deliberate edit.
+     * Out of the box the End cryotheum ore generates in the End, at a tungsten-like weight with a
+     * slightly smaller blob so it does not clump into long seams. An empty list still turns it off.
      */
-    public static final List<String> CRYOTHEUM_ORE_DIMENSIONS_DEFAULT = List.of();
+    public static final List<String> CRYOTHEUM_ORE_DIMENSIONS_DEFAULT = List.of("minecraft:the_end");
     /**
      * Master switch for wireless ME links, on out of the box so a fresh world can actually try them. Every
      * path was read in a client: two devices join with no cable, channels and power cross the edge, the rebuild
@@ -149,13 +148,11 @@ public final class NeoECOPrototypeServerConfig {
     public static final int METEORITE_FREEZE_RADIUS_DEFAULT = 3;
     public static final int METEORITE_ICE_RADIUS_DEFAULT = 6;
     /**
-     * Out of the box the comet generates nowhere. {@link #CRYOTHEUM_ORE_DIMENSIONS_DEFAULT} already turns
-     * the veins off, and the family it would seed is still unfinished: mother rock can be crushed into
-     * {@code grette_crystal_dust} in the inscriber, but nothing consumes that dust yet, so a fresh End
-     * would fill with a resource that leads nowhere. The structure, its loot and the guard on this
-     * constant all stay in place so turning it on is one line.
+     * Out of the box both the End ore and the floating End comet generate in a fresh world. Setting
+     * this to false stops new comets from placing, leaving already-generated ones untouched. The
+     * guard on this constant keeps that one-line switch honest.
      */
-    public static final boolean CRYOTHEUM_METEORITE_ENABLED_DEFAULT = false;
+    public static final boolean CRYOTHEUM_METEORITE_ENABLED_DEFAULT = true;
 
     /** Tick interval of the singularity cell: one batch per this many ticks. */
     public static final ModConfigSpec.LongValue SINGULARITY_CELL_TICKS_PER_BATCH;
@@ -431,9 +428,9 @@ public final class NeoECOPrototypeServerConfig {
         builder.push("cryotheum_ore");
         CRYOTHEUM_ORE_DIMENSIONS = builder
                 .comment("Dimensions the cryotheum ores generate in, by full ID. Empty = all off.",
-                        "Since 2026-12-27 only the End ore has worldgen to gate; naming minecraft:the_end switches it on.",
-                        "极寒晶矿生成的维度完整 ID，空 = 关闭。2026-12-27 起只有末地矿有自然生成可闸。",
-                        "把生成挪到其他维度需要数据包，此配置只能开关末地那一种。")
+                        "Only the End ore has worldgen; minecraft:the_end is on by default and an empty list turns it off.",
+                        "极寒晶矿生成的维度完整 ID，空 = 关闭。",
+                        "默认在末地生成；只有末地矿有自然生成可闸，挪到其他维度需要数据包。")
                 .defineListAllowEmpty("dimensions",
                         () -> CRYOTHEUM_ORE_DIMENSIONS_DEFAULT,
                         value -> value instanceof String id

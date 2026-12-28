@@ -54,6 +54,8 @@ The addon is required on **both client and server**. Release jars do not bundle 
    - **Ars Nouveau + Ars Énergistique** — source cells and matrices.
    - **AppliedFlux** — FE storage matrices.
    - **KubeJS** — custom scripts and recipes.
+   - **Advanced AE** — reaction chamber recipes and pattern provider upgrade integration.
+   - **AE2 Crystal Science** — conditional crystal pulverizer and resonating aggregator recipes; the full grette seed and purified crystal line lives on the `compat/ae2cs-crystal-growth` branch.
 4. Put the Neo ECO Prototype release jar in `mods` and launch the game.
 
 ## Optional details

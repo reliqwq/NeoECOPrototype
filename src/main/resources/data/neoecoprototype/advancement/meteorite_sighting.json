@@ -1,5 +1,5 @@
 {
-  "parent": "minecraft:end/root",
+  "parent": "neoecoprototype:root",
   "display": {
     "icon": {
       "id": "neoecoprototype:meteorite_core"
@@ -13,7 +13,7 @@
     "frame": "goal",
     "show_toast": true,
     "announce_to_chat": false,
-    "hidden": false
+    "hidden": true
   },
   "criteria": {
     "easter_egg": {

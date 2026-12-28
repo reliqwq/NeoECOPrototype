@@ -1,6 +1,8 @@
 # 彗星结构与尾部晶体分布
 
-`CryotheumMeteoriteStructure.MeteoritePiece` 自己生成整颗彗星，不挂 AE2 的陨石：AE2 那颗是代码里硬搭的，要往里塞方块就得连它的方块实体设置一起抄，上游一改就断。结构由 `worldgen/structure/cryotheum_meteorite.json` 和 `structure_set` 定位，默认开关 `CRYOTHEUM_METEORITE_ENABLED_DEFAULT = false`，在区块生成时读取 `NeoECOPrototypeServerConfig.CRYOTHEUM_METEORITE_ENABLED`；已生成的区块不会补生成。中心空腔里那块 `METEORITE_CORE` 是解离配方的唯一输入，放在 `postProcess` 最后一步，避免被后面任何 pass 盖掉。
+`CryotheumMeteoriteStructure.MeteoritePiece` 自己生成整颗彗星，不挂 AE2 的陨石：AE2 那颗是代码里硬搭的，要往里塞方块就得连它的方块实体设置一起抄，上游一改就断。结构由 `worldgen/structure/cryotheum_meteorite.json` 和 `structure_set` 定位，默认开关 `CRYOTHEUM_METEORITE_ENABLED_DEFAULT = true`，在区块生成时读取 `NeoECOPrototypeServerConfig.CRYOTHEUM_METEORITE_ENABLED`；配成 `false` 会停止新陨石生成，已生成的区块不会补生成也不会消失。中心空腔里那块 `METEORITE_CORE` 是解离配方的唯一输入，放在 `postProcess` 最后一步，避免被后面任何 pass 盖掉。
+
+彗星悬在 `small_end_islands` 的虚空里，原本结构 JSON 的 `spawn_overrides` 是空表，于是群系默认刷怪表把末影人铺满了天石和冰壳。现在给 `monster` 类加一条 `bounding_box: "full"`、`spawns: []` 的覆盖：原版 `ChunkGenerator.getMobsAt` 在 `getAllStructuresAt(pos)` 命中结构包围盒且该类别有 override 时直接返回 `spawns()`，不再回退群系表，所以结构范围内不自然刷出末影人（也不会刷其它怪物）。这是纯数据、零每 tick 开销；已有实体不受影响，刷怪蛋/刷怪笼也不受影响。`cryotheumMeteoriteIsRegisteredAndLoaded` 断言运行时结构对象确实带这条空 `monster` 覆盖。
 
 ## 陨石头的体量与矿脉
 
@@ -49,6 +51,6 @@
 
 ## 「寒星掠影」成就
 
-`data/neoecoprototype/advancement/meteorite_sighting.json`，中文「寒星掠影 / 连时间也被冻结」，英文 "A Comet in the Dark / Even time was frozen"，图标 `meteorite_core`，`goal` 框、弹窗但不往聊天刷。parent 特意挂原版 `minecraft:end/root` 而不是 `neoecoprototype:root`：彗星长在末地，玩家完全可能没做 L1 绿晶开局就撞见它，挂在自家 root 下会让父成就没解锁时这格在成就页直接不显示，探索奖励就丢了。
+`data/neoecoprototype/advancement/meteorite_sighting.json`，中文「寒星掠影 / 连时间也被冻结」，英文 "A Comet in the Dark / Even time was frozen"，图标 `meteorite_core`，`goal` 框、`hidden: true`、弹窗但不往聊天刷。parent 挂 `neoecoprototype:root`（拿到绿晶晶格）：能进末地找彗星的玩家基本都过了绿晶开局，这条顺着自家成就树走，不另挂原版 `minecraft:end/root`。隐藏起来是为了让第一次靠近时的弹窗本身成为发现，成就页不提前剧透末地有这颗彗星。
 
 判据用 `minecraft:impossible` + criterion `easter_egg`，由 `MeteoriteColdField.awardSighting(Player)` 发。授予点搭在极寒场已有的两条扫描上——3 格冻伤判据命中和每 10 tick 的 6 格结冰扫描命中，所以玩家走到水开始结冰的距离就弹窗，不用为「靠近判定」再起一次十几格半径的全遍历。是否发过靠 `getOrStartProgress(holder).isDone()` 自判，不留 per-player 静态集合；只有真 `ServerPlayer` 带 `PlayerAdvancements`，GameTest 的 mock player 会跳过这条。`meteoriteCoreAwardsSightingAdvancementOnce` 用 `placeAdvancementProbePlayer` 造真 `ServerPlayer` 探针，同时拿 12 格外的探针做控制组，确认成就不会在寒区外乱发、进寒区发一次且不重复。

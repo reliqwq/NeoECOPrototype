@@ -13,10 +13,10 @@ import java.util.List;
 /**
  * The vanilla ore feature, but only where the server config says so.
  *
- * <p>Since 2026-12-27 the shipped biome modifier names the End highlands and nothing else, so the
- * End is the only dimension this can ever place in; whether it places there at all is decided
- * here, at generate time, so switching generation off is a config edit and not a datapack. An
- * empty list turns it off without touching the worldgen files.
+ * <p>The shipped biome modifier attaches the ore to the five End biomes, so the End is the only
+ * dimension this can ever place in; whether it places there at all is decided here, at generate
+ * time, so switching generation off is a config edit and not a datapack. An empty list turns it
+ * off without touching the worldgen files.
  */
 public class ConfigGatedOreFeature extends OreFeature {
     public ConfigGatedOreFeature() {

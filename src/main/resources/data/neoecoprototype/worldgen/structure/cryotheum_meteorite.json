@@ -2,7 +2,12 @@
   "type": "neoecoprototype:cryotheum_meteorite",
   "biomes": "minecraft:small_end_islands",
   "step": "top_layer_modification",
-  "spawn_overrides": {},
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  },
   "radius": 10,
   "center_y": 140
 }
