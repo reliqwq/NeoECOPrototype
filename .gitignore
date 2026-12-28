@@ -133,5 +133,8 @@ __pycache__/
 /vibe_images/
 .zcode/
 
+# 美术工程源文件（不进仓库也不进 jar；原件归档在贴图工作区）
+*.miora
+
 # 单日开发日志草稿（交接用，不进仓库；正式沉淀写在 _internal/history 的专题文档里）
 /_internal/history/dev-log-2026-12-02.md

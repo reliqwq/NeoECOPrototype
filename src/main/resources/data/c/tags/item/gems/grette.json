@@ -1,5 +1,9 @@
 {
   "values": [
-    "neoecoprototype:grette_crystal"
+    "neoecoprototype:grette_crystal",
+    {
+      "id": "neoecoprototype:purified_grette_crystal",
+      "required": false
+    }
   ]
 }

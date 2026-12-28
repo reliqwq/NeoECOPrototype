@@ -1,0 +1,32 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "advanced_ae" }
+  ],
+  "type": "advanced_ae:reaction",
+  "input_energy": 500000,
+  "input_fluid": {
+    "amount": 500,
+    "ingredient": {
+      "fluid": "neoecoae:cryotheum_solution"
+    }
+  },
+  "input_items": [
+    {
+      "amount": 32,
+      "ingredient": {
+        "item": "neoecoae:energized_fluix_crystal"
+      }
+    },
+    {
+      "amount": 32,
+      "ingredient": {
+        "tag": "c:dusts/grette"
+      }
+    }
+  ],
+  "output": {
+    "#": 64,
+    "#t": "ae2:i",
+    "id": "neoecoprototype:grette_crystal"
+  }
+}

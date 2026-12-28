@@ -7141,7 +7141,9 @@ public final class NeoECOPrototypeGameTests {
             helper.fail("the drive is missing from the tab, so this reader cannot see membership at all");
             return;
         }
-        if (inTab.test(ModRegistration.END_CRYOTHEUM_ORE_ITEM.get())) {
+        // A withheld communication tower block is the outsider control; the cryotheum ores went
+        // into the tab on 2026-12-27.
+        if (inTab.test(ModRegistration.COMMUNICATION_BASE_ITEM.get())) {
             helper.fail("the outsider control is inside the tab, so the membership test is not the tab");
             return;
         }
@@ -7216,10 +7218,9 @@ public final class NeoECOPrototypeGameTests {
             helper.fail("the drive is missing from the tab, so this reader cannot see membership at all");
             return;
         }
-        // The cryotheum ore is the withheld family that most resembles an ordinary block, and its own
-        // comment in the tab says it stays out; the grette family used to serve here until 2026-11-09,
-        // when it went into the tab.
-        if (inTab.test(ModRegistration.END_CRYOTHEUM_ORE_ITEM.get())) {
+        // A withheld communication tower block is the outsider control. The grette family served here
+        // until 2026-11-09 and the cryotheum ores until 2026-12-27, when both went into the tab.
+        if (inTab.test(ModRegistration.COMMUNICATION_BASE_ITEM.get())) {
             helper.fail("the outsider control is inside the tab, so the membership test is not the tab");
             return;
         }
@@ -7265,6 +7266,130 @@ public final class NeoECOPrototypeGameTests {
         if (!missing.isEmpty()) {
             helper.fail("grette entries are absent from the creative tab although the art is final: "
                     + missing + " (" + contents.size() + " stacks scanned)");
+            return;
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Both cryotheum ore tiles were final on 2026-12-27 and the family moved into the creative tab
+     * the same day. Neither ore has a survival recipe or default worldgen, so the tab is the only
+     * discovery path for a pack author. The 16x16 read catches a stretched tile at the same time.
+     */
+    @GameTest(template = "empty", templateNamespace = NeoECOPrototype.MOD_ID, batch = "cryotheum_ore_creative_tab")
+    public static void cryotheumOresAreInCreativeTab(GameTestHelper helper) {
+        var tab = ModRegistration.SIMPLIFY_TAB.get();
+        tab.buildContents(new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
+                net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS, true, helper.getLevel().registryAccess()));
+        var contents = tab.getDisplayItems();
+        java.util.function.Predicate<Item> inTab =
+                item -> contents.stream().anyMatch(stack -> stack.getItem() == item);
+        if (contents.isEmpty() || !inTab.test(ModRegistration.SIMPLIFY_DRIVE_ITEM.get())) {
+            helper.fail("the tab generator returned nothing usable (" + contents.size()
+                    + " stacks), so membership proves nothing");
+            return;
+        }
+        if (inTab.test(ModRegistration.METEORITE_CORE_ITEM.get())) {
+            helper.fail("a withheld item is inside the tab, so the membership test is not the tab");
+            return;
+        }
+        for (var entry : java.util.List.of(
+                java.util.Map.entry("sky_stone_cryotheum_ore", ModRegistration.SKY_STONE_CRYOTHEUM_ORE_ITEM.get()),
+                java.util.Map.entry("end_cryotheum_ore", ModRegistration.END_CRYOTHEUM_ORE_ITEM.get()))) {
+            if (!inTab.test(entry.getValue())) {
+                helper.fail(entry.getKey() + " is absent from the creative tab (" + contents.size()
+                        + " stacks scanned)");
+                return;
+            }
+            var size = pngDimensions("assets/" + NeoECOPrototype.MOD_ID + "/textures/block/"
+                    + entry.getKey() + ".png");
+            if (size == null || size[0] != 16 || size[1] != 16) {
+                helper.fail(entry.getKey() + ".png must be a shipped 16x16 tile, got " + java.util.Arrays.toString(size));
+                return;
+            }
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The grette ae2cs recipes are gated on neoforge:mod_loaded ae2cs, so they must be present with
+     * their ae2cs recipe types only when ae2cs is installed, and absent otherwise. Reading them
+     * through the recipe manager keeps this a data-pack check with no optional class reference.
+     */
+    @GameTest(template = "empty", templateNamespace = NeoECOPrototype.MOD_ID, batch = "grette_seed_family")
+    public static void gretteCompatRecipesFollowOptionalMods(GameTestHelper helper) {
+        boolean ae2cs = net.neoforged.fml.ModList.get().isLoaded("ae2cs");
+        var expected = java.util.Map.of(
+                "resonating_aggregator_factory/flawless_budding_grette",
+                "ae2cs:resonating_aggregator_factory_recipe",
+                "pulverizer/grette_crystal_dust", "ae2cs:crystal_pulverizer_recipe");
+        for (var entry : expected.entrySet()) {
+            var recipe = helper.getLevel().getRecipeManager().byKey(NeoECOPrototype.id(entry.getKey()))
+                    .orElse(null);
+            if (ae2cs) {
+                if (recipe == null) {
+                    helper.fail(entry.getKey() + " did not load although ae2cs is installed");
+                    return;
+                }
+                var type = net.minecraft.core.registries.BuiltInRegistries.RECIPE_TYPE
+                        .getKey(recipe.value().getType());
+                if (type == null || !type.toString().equals(entry.getValue())) {
+                    helper.fail(entry.getKey() + " must use " + entry.getValue() + ", got " + type);
+                    return;
+                }
+            } else if (recipe != null) {
+                helper.fail(entry.getKey() + " loaded without ae2cs, so its mod_loaded guard is broken");
+                return;
+            }
+        }
+        var transform = helper.getLevel().getRecipeManager()
+                .byKey(NeoECOPrototype.id("transform/grette_crystal_from_dust")).orElse(null);
+        if (transform == null) {
+            helper.fail("the grette world-interaction transform recipe did not load");
+            return;
+        }
+        var transformType = net.minecraft.core.registries.BuiltInRegistries.RECIPE_TYPE
+                .getKey(transform.value().getType());
+        if (transformType == null || !transformType.toString().equals("ae2:transform")) {
+            helper.fail("the grette transform recipe must use ae2:transform, got " + transformType);
+            return;
+        }
+        boolean advancedAe = net.neoforged.fml.ModList.get().isLoaded("advanced_ae");
+        var reaction = helper.getLevel().getRecipeManager()
+                .byKey(NeoECOPrototype.id("reaction_chamber/grette_crystal_from_cryotheum")).orElse(null);
+        if (advancedAe) {
+            if (reaction == null) {
+                helper.fail("the grette purified crystal reaction recipe did not load although advanced_ae is installed");
+                return;
+            }
+            // Advanced AE's ReactionChamberRecipe.TYPE is a RecipeType.simple instance whose registry
+            // key is absent, so check the serializer id that the recipe JSON actually resolved.
+            var serializer = net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER
+                    .getKey(reaction.value().getSerializer());
+            if (serializer == null || !serializer.toString().equals("advanced_ae:reaction")) {
+                helper.fail("the grette reaction recipe must use advanced_ae:reaction, got " + serializer);
+                return;
+            }
+        } else if (reaction != null) {
+            helper.fail("the grette reaction recipe loaded without advanced_ae, so its mod_loaded guard is broken");
+            return;
+        }
+        boolean mekanism = net.neoforged.fml.ModList.get().isLoaded("mekanism");
+        var crushing = helper.getLevel().getRecipeManager()
+                .byKey(NeoECOPrototype.id("crushing/grette_crystal_dust")).orElse(null);
+        if (mekanism) {
+            if (crushing == null) {
+                helper.fail("the grette Mekanism crushing recipe did not load although mekanism is installed");
+                return;
+            }
+            var crusherType = net.minecraft.core.registries.BuiltInRegistries.RECIPE_TYPE
+                    .getKey(crushing.value().getType());
+            if (crusherType == null || !crusherType.toString().equals("mekanism:crushing")) {
+                helper.fail("the grette crushing recipe must use mekanism:crushing, got " + crusherType);
+                return;
+            }
+        } else if (crushing != null) {
+            helper.fail("the grette crushing recipe loaded without mekanism, so its mod_loaded guard is broken");
             return;
         }
         helper.succeed();

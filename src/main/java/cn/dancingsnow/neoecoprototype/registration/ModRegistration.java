@@ -2167,10 +2167,11 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
 
                         output.accept(SIMPLIFY_STORAGE_CASING_ITEM.get());
                         output.accept(SIMPLIFY_GREEN_ALUMINUM_CASING_ITEM.get());
-                        // The cryotheum ore family stays out of the tab: the ore features generate
-                        // nowhere by default (the dimension list ships empty) and no recipe names one of
-                        // its ids, so the only way in is the comet's own banded ore. The blocks stay
-                        // registered so existing worlds keep them.
+                        // The cryotheum ore family ships in the tab as of 2026-12-27 once both 16x16
+                        // tiles were final. Neither ore has a survival recipe or default worldgen, so
+                        // the tab is how a pack author places or tests them without a command.
+                        output.accept(SKY_STONE_CRYOTHEUM_ORE_ITEM.get());
+                        output.accept(END_CRYOTHEUM_ORE_ITEM.get());
                         output.accept(SIMPLIFY_STORAGE_INTERFACE_ITEM.get());
                         output.accept(SIMPLIFY_STORAGE_NETWORK_INTERFACE_ITEM.get());
                         output.accept(SIMPLIFY_STORAGE_VENT_ITEM.get());
