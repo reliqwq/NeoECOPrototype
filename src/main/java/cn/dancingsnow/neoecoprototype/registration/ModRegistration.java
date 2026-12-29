@@ -480,6 +480,85 @@ public class ModRegistration {
                     .sound(net.minecraft.world.level.block.SoundType.AMETHYST)
                     .requiresCorrectToolForDrops().lightLevel(state -> 4)));
 
+    // The Grette-palette counterpart of AE2's quartz building chain: six main blocks, each with its
+    // slab / stairs / wall. Models and blockstates mirror AE2's vanilla geometry (no Athena CTM
+    // dependency), so the whole decorative chain stays ours instead of converting into AE2 quartz.
+    private static final BlockBehaviour.Properties GRETTE_BUILDING_PROPS = BlockBehaviour.Properties.of()
+            .mapColor(MapColor.DIAMOND).strength(1.5F)
+            .sound(net.minecraft.world.level.block.SoundType.AMETHYST)
+            .requiresCorrectToolForDrops().lightLevel(state -> 4);
+
+    public static final Supplier<net.minecraft.world.level.block.SlabBlock> GRETTE_CRYSTAL_SLAB =
+            BLOCKS.register("grette_crystal_slab",
+                    () -> new net.minecraft.world.level.block.SlabBlock(GRETTE_BUILDING_PROPS));
+    public static final Supplier<net.minecraft.world.level.block.StairBlock> GRETTE_CRYSTAL_STAIRS =
+            BLOCKS.register("grette_crystal_stairs", () -> new net.minecraft.world.level.block.StairBlock(
+                    GRETTE_CRYSTAL_BLOCK.get().defaultBlockState(), GRETTE_BUILDING_PROPS));
+    public static final Supplier<cn.dancingsnow.neoecoprototype.block.grette.GretteWallBlock> GRETTE_CRYSTAL_WALL =
+            BLOCKS.register("grette_crystal_wall",
+                    () -> new cn.dancingsnow.neoecoprototype.block.grette.GretteWallBlock(GRETTE_BUILDING_PROPS));
+
+    public static final Supplier<Block> GRETTE_CUT_CRYSTAL_BLOCK =
+            BLOCKS.register("grette_cut_crystal_block", () -> new Block(GRETTE_BUILDING_PROPS));
+    public static final Supplier<net.minecraft.world.level.block.SlabBlock> GRETTE_CUT_CRYSTAL_SLAB =
+            BLOCKS.register("grette_cut_crystal_slab",
+                    () -> new net.minecraft.world.level.block.SlabBlock(GRETTE_BUILDING_PROPS));
+    public static final Supplier<net.minecraft.world.level.block.StairBlock> GRETTE_CUT_CRYSTAL_STAIRS =
+            BLOCKS.register("grette_cut_crystal_stairs", () -> new net.minecraft.world.level.block.StairBlock(
+                    GRETTE_CUT_CRYSTAL_BLOCK.get().defaultBlockState(), GRETTE_BUILDING_PROPS));
+    public static final Supplier<cn.dancingsnow.neoecoprototype.block.grette.GretteWallBlock> GRETTE_CUT_CRYSTAL_WALL =
+            BLOCKS.register("grette_cut_crystal_wall",
+                    () -> new cn.dancingsnow.neoecoprototype.block.grette.GretteWallBlock(GRETTE_BUILDING_PROPS));
+
+    public static final Supplier<net.minecraft.world.level.block.RotatedPillarBlock> GRETTE_PILLAR =
+            BLOCKS.register("grette_pillar",
+                    () -> new net.minecraft.world.level.block.RotatedPillarBlock(GRETTE_BUILDING_PROPS));
+    public static final Supplier<net.minecraft.world.level.block.SlabBlock> GRETTE_PILLAR_SLAB =
+            BLOCKS.register("grette_pillar_slab",
+                    () -> new net.minecraft.world.level.block.SlabBlock(GRETTE_BUILDING_PROPS));
+    public static final Supplier<net.minecraft.world.level.block.StairBlock> GRETTE_PILLAR_STAIRS =
+            BLOCKS.register("grette_pillar_stairs", () -> new net.minecraft.world.level.block.StairBlock(
+                    GRETTE_PILLAR.get().defaultBlockState(), GRETTE_BUILDING_PROPS));
+    public static final Supplier<cn.dancingsnow.neoecoprototype.block.grette.GretteWallBlock> GRETTE_PILLAR_WALL =
+            BLOCKS.register("grette_pillar_wall",
+                    () -> new cn.dancingsnow.neoecoprototype.block.grette.GretteWallBlock(GRETTE_BUILDING_PROPS));
+
+    public static final Supplier<Block> GRETTE_CRYSTAL_BRICKS =
+            BLOCKS.register("grette_crystal_bricks", () -> new Block(GRETTE_BUILDING_PROPS));
+    public static final Supplier<net.minecraft.world.level.block.SlabBlock> GRETTE_CRYSTAL_BRICK_SLAB =
+            BLOCKS.register("grette_crystal_brick_slab",
+                    () -> new net.minecraft.world.level.block.SlabBlock(GRETTE_BUILDING_PROPS));
+    public static final Supplier<net.minecraft.world.level.block.StairBlock> GRETTE_CRYSTAL_BRICK_STAIRS =
+            BLOCKS.register("grette_crystal_brick_stairs", () -> new net.minecraft.world.level.block.StairBlock(
+                    GRETTE_CRYSTAL_BRICKS.get().defaultBlockState(), GRETTE_BUILDING_PROPS));
+    public static final Supplier<cn.dancingsnow.neoecoprototype.block.grette.GretteWallBlock> GRETTE_CRYSTAL_BRICK_WALL =
+            BLOCKS.register("grette_crystal_brick_wall",
+                    () -> new cn.dancingsnow.neoecoprototype.block.grette.GretteWallBlock(GRETTE_BUILDING_PROPS));
+
+    public static final Supplier<Block> GRETTE_CHISELED_CRYSTAL_BLOCK =
+            BLOCKS.register("grette_chiseled_crystal_block", () -> new Block(GRETTE_BUILDING_PROPS));
+    public static final Supplier<net.minecraft.world.level.block.SlabBlock> GRETTE_CHISELED_CRYSTAL_SLAB =
+            BLOCKS.register("grette_chiseled_crystal_slab",
+                    () -> new net.minecraft.world.level.block.SlabBlock(GRETTE_BUILDING_PROPS));
+    public static final Supplier<net.minecraft.world.level.block.StairBlock> GRETTE_CHISELED_CRYSTAL_STAIRS =
+            BLOCKS.register("grette_chiseled_crystal_stairs", () -> new net.minecraft.world.level.block.StairBlock(
+                    GRETTE_CHISELED_CRYSTAL_BLOCK.get().defaultBlockState(), GRETTE_BUILDING_PROPS));
+    public static final Supplier<cn.dancingsnow.neoecoprototype.block.grette.GretteWallBlock> GRETTE_CHISELED_CRYSTAL_WALL =
+            BLOCKS.register("grette_chiseled_crystal_wall",
+                    () -> new cn.dancingsnow.neoecoprototype.block.grette.GretteWallBlock(GRETTE_BUILDING_PROPS));
+
+    public static final Supplier<Block> GRETTE_SMOOTH_CRYSTAL_BLOCK =
+            BLOCKS.register("grette_smooth_crystal_block", () -> new Block(GRETTE_BUILDING_PROPS));
+    public static final Supplier<net.minecraft.world.level.block.SlabBlock> GRETTE_SMOOTH_CRYSTAL_SLAB =
+            BLOCKS.register("grette_smooth_crystal_slab",
+                    () -> new net.minecraft.world.level.block.SlabBlock(GRETTE_BUILDING_PROPS));
+    public static final Supplier<net.minecraft.world.level.block.StairBlock> GRETTE_SMOOTH_CRYSTAL_STAIRS =
+            BLOCKS.register("grette_smooth_crystal_stairs", () -> new net.minecraft.world.level.block.StairBlock(
+                    GRETTE_SMOOTH_CRYSTAL_BLOCK.get().defaultBlockState(), GRETTE_BUILDING_PROPS));
+    public static final Supplier<cn.dancingsnow.neoecoprototype.block.grette.GretteWallBlock> GRETTE_SMOOTH_CRYSTAL_WALL =
+            BLOCKS.register("grette_smooth_crystal_wall",
+                    () -> new cn.dancingsnow.neoecoprototype.block.grette.GretteWallBlock(GRETTE_BUILDING_PROPS));
+
     // Declared worst-first: each condition names the one it decays into, and Java reads a static
     // initializer that mentions a later field as a forward reference even inside a lambda.
     public static final Supplier<GretteBuddingBlock> DAMAGED_BUDDING_GRETTE =
@@ -579,6 +658,62 @@ public class ModRegistration {
             () -> new BlockItem(GRETTE_CLUSTER.get(), new Item.Properties()));
     public static final Supplier<BlockItem> GRETTE_CRYSTAL_BLOCK_ITEM = ITEMS.register("grette_crystal_block",
             () -> new BlockItem(GRETTE_CRYSTAL_BLOCK.get(), new Item.Properties()));
+    public static final Supplier<BlockItem> GRETTE_CRYSTAL_SLAB_ITEM = ITEMS.register("grette_crystal_slab",
+            () -> new BlockItem(GRETTE_CRYSTAL_SLAB.get(), new Item.Properties()));
+    public static final Supplier<BlockItem> GRETTE_CRYSTAL_STAIRS_ITEM = ITEMS.register("grette_crystal_stairs",
+            () -> new BlockItem(GRETTE_CRYSTAL_STAIRS.get(), new Item.Properties()));
+    public static final Supplier<BlockItem> GRETTE_CRYSTAL_WALL_ITEM = ITEMS.register("grette_crystal_wall",
+            () -> new BlockItem(GRETTE_CRYSTAL_WALL.get(), new Item.Properties()));
+    public static final Supplier<BlockItem> GRETTE_CUT_CRYSTAL_BLOCK_ITEM = ITEMS.register("grette_cut_crystal_block",
+            () -> new BlockItem(GRETTE_CUT_CRYSTAL_BLOCK.get(), new Item.Properties()));
+    public static final Supplier<BlockItem> GRETTE_CUT_CRYSTAL_SLAB_ITEM = ITEMS.register("grette_cut_crystal_slab",
+            () -> new BlockItem(GRETTE_CUT_CRYSTAL_SLAB.get(), new Item.Properties()));
+    public static final Supplier<BlockItem> GRETTE_CUT_CRYSTAL_STAIRS_ITEM =
+            ITEMS.register("grette_cut_crystal_stairs",
+                    () -> new BlockItem(GRETTE_CUT_CRYSTAL_STAIRS.get(), new Item.Properties()));
+    public static final Supplier<BlockItem> GRETTE_CUT_CRYSTAL_WALL_ITEM = ITEMS.register("grette_cut_crystal_wall",
+            () -> new BlockItem(GRETTE_CUT_CRYSTAL_WALL.get(), new Item.Properties()));
+    public static final Supplier<BlockItem> GRETTE_PILLAR_ITEM = ITEMS.register("grette_pillar",
+            () -> new BlockItem(GRETTE_PILLAR.get(), new Item.Properties()));
+    public static final Supplier<BlockItem> GRETTE_PILLAR_SLAB_ITEM = ITEMS.register("grette_pillar_slab",
+            () -> new BlockItem(GRETTE_PILLAR_SLAB.get(), new Item.Properties()));
+    public static final Supplier<BlockItem> GRETTE_PILLAR_STAIRS_ITEM = ITEMS.register("grette_pillar_stairs",
+            () -> new BlockItem(GRETTE_PILLAR_STAIRS.get(), new Item.Properties()));
+    public static final Supplier<BlockItem> GRETTE_PILLAR_WALL_ITEM = ITEMS.register("grette_pillar_wall",
+            () -> new BlockItem(GRETTE_PILLAR_WALL.get(), new Item.Properties()));
+    public static final Supplier<BlockItem> GRETTE_CRYSTAL_BRICKS_ITEM = ITEMS.register("grette_crystal_bricks",
+            () -> new BlockItem(GRETTE_CRYSTAL_BRICKS.get(), new Item.Properties()));
+    public static final Supplier<BlockItem> GRETTE_CRYSTAL_BRICK_SLAB_ITEM = ITEMS.register("grette_crystal_brick_slab",
+            () -> new BlockItem(GRETTE_CRYSTAL_BRICK_SLAB.get(), new Item.Properties()));
+    public static final Supplier<BlockItem> GRETTE_CRYSTAL_BRICK_STAIRS_ITEM =
+            ITEMS.register("grette_crystal_brick_stairs",
+                    () -> new BlockItem(GRETTE_CRYSTAL_BRICK_STAIRS.get(), new Item.Properties()));
+    public static final Supplier<BlockItem> GRETTE_CRYSTAL_BRICK_WALL_ITEM = ITEMS.register("grette_crystal_brick_wall",
+            () -> new BlockItem(GRETTE_CRYSTAL_BRICK_WALL.get(), new Item.Properties()));
+    public static final Supplier<BlockItem> GRETTE_CHISELED_CRYSTAL_BLOCK_ITEM =
+            ITEMS.register("grette_chiseled_crystal_block",
+                    () -> new BlockItem(GRETTE_CHISELED_CRYSTAL_BLOCK.get(), new Item.Properties()));
+    public static final Supplier<BlockItem> GRETTE_CHISELED_CRYSTAL_SLAB_ITEM =
+            ITEMS.register("grette_chiseled_crystal_slab",
+                    () -> new BlockItem(GRETTE_CHISELED_CRYSTAL_SLAB.get(), new Item.Properties()));
+    public static final Supplier<BlockItem> GRETTE_CHISELED_CRYSTAL_STAIRS_ITEM =
+            ITEMS.register("grette_chiseled_crystal_stairs",
+                    () -> new BlockItem(GRETTE_CHISELED_CRYSTAL_STAIRS.get(), new Item.Properties()));
+    public static final Supplier<BlockItem> GRETTE_CHISELED_CRYSTAL_WALL_ITEM =
+            ITEMS.register("grette_chiseled_crystal_wall",
+                    () -> new BlockItem(GRETTE_CHISELED_CRYSTAL_WALL.get(), new Item.Properties()));
+    public static final Supplier<BlockItem> GRETTE_SMOOTH_CRYSTAL_BLOCK_ITEM =
+            ITEMS.register("grette_smooth_crystal_block",
+                    () -> new BlockItem(GRETTE_SMOOTH_CRYSTAL_BLOCK.get(), new Item.Properties()));
+    public static final Supplier<BlockItem> GRETTE_SMOOTH_CRYSTAL_SLAB_ITEM =
+            ITEMS.register("grette_smooth_crystal_slab",
+                    () -> new BlockItem(GRETTE_SMOOTH_CRYSTAL_SLAB.get(), new Item.Properties()));
+    public static final Supplier<BlockItem> GRETTE_SMOOTH_CRYSTAL_STAIRS_ITEM =
+            ITEMS.register("grette_smooth_crystal_stairs",
+                    () -> new BlockItem(GRETTE_SMOOTH_CRYSTAL_STAIRS.get(), new Item.Properties()));
+    public static final Supplier<BlockItem> GRETTE_SMOOTH_CRYSTAL_WALL_ITEM =
+            ITEMS.register("grette_smooth_crystal_wall",
+                    () -> new BlockItem(GRETTE_SMOOTH_CRYSTAL_WALL.get(), new Item.Properties()));
     public static final Supplier<BlockItem> FLAWLESS_BUDDING_GRETTE_ITEM =
             ITEMS.register("flawless_budding_grette",
                     () -> new BlockItem(FLAWLESS_BUDDING_GRETTE.get(), new Item.Properties()));
@@ -2374,6 +2509,29 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
                         output.accept(GRETTE_CRYSTAL.get());
                         output.accept(GRETTE_CRYSTAL_DUST.get());
                         output.accept(GRETTE_CRYSTAL_BLOCK_ITEM.get());
+                        output.accept(GRETTE_CRYSTAL_SLAB_ITEM.get());
+                        output.accept(GRETTE_CRYSTAL_STAIRS_ITEM.get());
+                        output.accept(GRETTE_CRYSTAL_WALL_ITEM.get());
+                        output.accept(GRETTE_CUT_CRYSTAL_BLOCK_ITEM.get());
+                        output.accept(GRETTE_CUT_CRYSTAL_SLAB_ITEM.get());
+                        output.accept(GRETTE_CUT_CRYSTAL_STAIRS_ITEM.get());
+                        output.accept(GRETTE_CUT_CRYSTAL_WALL_ITEM.get());
+                        output.accept(GRETTE_PILLAR_ITEM.get());
+                        output.accept(GRETTE_PILLAR_SLAB_ITEM.get());
+                        output.accept(GRETTE_PILLAR_STAIRS_ITEM.get());
+                        output.accept(GRETTE_PILLAR_WALL_ITEM.get());
+                        output.accept(GRETTE_CRYSTAL_BRICKS_ITEM.get());
+                        output.accept(GRETTE_CRYSTAL_BRICK_SLAB_ITEM.get());
+                        output.accept(GRETTE_CRYSTAL_BRICK_STAIRS_ITEM.get());
+                        output.accept(GRETTE_CRYSTAL_BRICK_WALL_ITEM.get());
+                        output.accept(GRETTE_CHISELED_CRYSTAL_BLOCK_ITEM.get());
+                        output.accept(GRETTE_CHISELED_CRYSTAL_SLAB_ITEM.get());
+                        output.accept(GRETTE_CHISELED_CRYSTAL_STAIRS_ITEM.get());
+                        output.accept(GRETTE_CHISELED_CRYSTAL_WALL_ITEM.get());
+                        output.accept(GRETTE_SMOOTH_CRYSTAL_BLOCK_ITEM.get());
+                        output.accept(GRETTE_SMOOTH_CRYSTAL_SLAB_ITEM.get());
+                        output.accept(GRETTE_SMOOTH_CRYSTAL_STAIRS_ITEM.get());
+                        output.accept(GRETTE_SMOOTH_CRYSTAL_WALL_ITEM.get());
                         output.accept(SMALL_GRETTE_BUD_ITEM.get());
                         output.accept(MEDIUM_GRETTE_BUD_ITEM.get());
                         output.accept(LARGE_GRETTE_BUD_ITEM.get());

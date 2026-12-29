@@ -283,7 +283,19 @@ dependencies {
 // level: NEBlockEntity and ECOComputationDriveBlockEntity descriptors unchanged. Compile, JUnit and 355/355
 // GameTests green against it. The one GameTest that went red was our own stale assertion (chest terminal
 // used to expose the whole grid); it now asserts the terminal reads only its own cell.
-    implementation files("neoecobeta/neoecoae-21.3.3.jar")
+// ABI target: eco 21.3.3-164f178b0 (moved 2026-12-28; previous line of sight was 21.3.3).
+// Same mod_version with a different build: 8,360,452 B, sha256
+// e3e52f8bcfcbf5692e69d12401b9045cfaa39181cf59072a843bfa97f3c6dd97. Entry count unchanged at 5171:
+// 5 classes added, 5 .cache/ entries dropped, 61 entries changed (50 classes, 10 lang/guide files and
+// neoeco.mixin.json); eco's own AE2 / LDLib2 / ae2lt floors and our [21.3.3,) floor are unchanged, so
+// §2's optional-dependency reading stands. Three-axis audit: all 141 eco types our sources name resolve,
+// audit_eco_abi.py prints the same 210 false-positive lines as 21.3.3, audit_eco_ctors.py 71/71 resolve.
+// Member-wise the only eco types we reference that changed are NeoECOAE (bytecode identical), NEConfig
+// (two fields made volatile + three new setters, nothing removed) and ECOLargeIntegratedWorkingStation-
+// BlockEntity (two new cache fields + one new lambda, no removed public API); none of our Mixin targets
+// moved. The upstream changes are large-workstation settings/planner fixes; compile, JUnit 301/301 and
+// GameTest 411/411 green against it.
+    implementation files("neoecobeta/neoecoae-21.3.3-beta.jar")
     // computatio is jarjar'd inside the eco jar (META-INF/jarjar/), so javac cannot see it there.
     // beta4 moved ExactAmount out of eco's own facade into this library's api package; our
     // infinite-cell handlers implement ExactAmountSource and need the type on the compile classpath.
@@ -427,6 +439,7 @@ tasks.named('processResources', ProcessResources) {
 // mods { sourceSet(sourceSets.main) }, but players never load them: keep the shipped jar clean.
 tasks.named('jar', Jar) {
     exclude 'cn/dancingsnow/neoecoprototype/gametest/**'
+    from('LICENSE', 'THIRD_PARTY_NOTICES.md')
 }
 tasks.named('test', Test) {
     useJUnitPlatform()

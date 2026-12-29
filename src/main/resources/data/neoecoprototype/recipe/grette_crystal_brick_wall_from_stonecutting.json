@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "neoecoprototype:grette_crystal_bricks"
+  },
+  "result": {
+    "count": 1,
+    "id": "neoecoprototype:grette_crystal_brick_wall"
+  }
+}

@@ -74,7 +74,8 @@ side = "BOTH"
 # ECOInfiniteStorageMember.isMember(ItemStack); we follow the moved descriptors and read the legacy
 # marker through Minecraft's data-component API. 21.3.1 is where ECOMultiblockReplacement first ships,
 # and MigrationManager names that class directly in a field type, so a 21.3.0 player would take
-# NoClassDefFoundError opening a migration. 21.3.3 is the current compile baseline and runtime floor:
+# NoClassDefFoundError opening a migration. 21.3.3 (including CI build 21.3.3-164f178b0) is the
+# current compile baseline and runtime floor:
 # the three-axis audit against it lists the same missing members as 21.3.2 (0 new, 0 gone) and the
 # same 0 missing constructors, and every eco type our bytecode names is present, so the floor moves
 # with the compile baseline. 21.3.3 also interpolates LargeWorkstationOverclock.forCoolingTier, so a

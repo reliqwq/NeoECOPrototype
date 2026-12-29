@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "neoecoprototype:block/grette_cut_crystal_block",
+    "side": "neoecoprototype:block/grette_pillar_side"
+  }
+}

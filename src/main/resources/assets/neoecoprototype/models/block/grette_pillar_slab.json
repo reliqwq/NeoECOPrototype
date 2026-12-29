@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "top": "neoecoprototype:block/grette_pillar_top",
+    "bottom": "neoecoprototype:block/grette_pillar_bottom",
+    "side": "neoecoprototype:block/grette_pillar_side"
+  }
+}

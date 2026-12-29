@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "neoecoprototype:block/grette_crystal_brick_slab"
+    },
+    "type=double": {
+      "model": "neoecoprototype:block/grette_crystal_bricks"
+    },
+    "type=top": {
+      "model": "neoecoprototype:block/grette_crystal_brick_slab_top"
+    }
+  }
+}

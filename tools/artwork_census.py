@@ -1,19 +1,9 @@
-"""Classify the addon's shipped PNGs against the two upstream jars it builds against.
+"""Compare one texture tree with the AE2 and eco jars selected in build.gradle.
 
-Run from the repository root:
-    py tools/artwork_census.py
-    py tools/artwork_census.py --textures /path/to/snapshot/textures --eco neoecobeta/neoecoae-21.3.0.jar
-
-A tile's signature is its size, its non-transparent distinct-colour count and its
-per-pixel colour-equality map. Matching signatures at equal size with at least
-three colours mean "same layout, different palette"; an identical index-to-colour
-map means a pixel-identical copy. Tiles with fewer than three colours are refused
-rather than matched by accident.
-
-Double matches follow the published census: grette_crystal_block is counted as
-AE2-derived, the fully transparent energy-cell light sheet as eco-derived. Eight
-further eco tiles are placed by provenance (see PROVENANCE_ECO). The script is a
-local counting tool; THIRD_PARTY_NOTICES.md publishes only the totals.
+Run at the repository root: python tools/artwork_census.py
+Use --textures for a different tree and --ae2 / --eco to override the jars.
+The recorded sources below refer to the current main tree only. A layout hit
+is a lead, not a license; an unmatched or low-colour tile is not proof of authorship.
 """
 
 import argparse
@@ -23,10 +13,15 @@ from pathlib import Path
 
 from PIL import Image
 
-AE2_JAR = "libs/ae2-19.2.17.jar"
-ECO_JAR = "neoecobeta/neoecoae-21.3.0.jar"
+if __package__:
+    from .recipe_overview import gradle_jar
+else:
+    from recipe_overview import gradle_jar
+
 TEXTURES = Path("src/main/resources/assets/neoecoprototype/textures")
 
+# Record the source even when a crop, a changed palette or a one-colour mask
+# defeats the layout test. Never apply these paths to an older pack by name alone.
 PROVENANCE_ECO = {
     "item/storage_recolor/eco_cell_light_1k.png",
     "item/storage_recolor/eco_cell_light_16k.png",
@@ -36,16 +31,38 @@ PROVENANCE_ECO = {
     "gui/workstation/processor_assembly_circuit.png",
     "gui/workstation/processor_assembly_icon.png",
     "item/processor_assembly_workstation_card.png",
+    "block/working_station/screen_off.png",
+    "item/storage_recolor/eco_cell_status_light.png",
 }
-DOUBLE_TO_AE2 = "block/grette_crystal_block.png"
-DOUBLE_TO_ECO = "block/energized_energy_cell/16g_face_0.png"
+PROVENANCE_AE2 = {
+    "item/grette_crystal_dust.png",
+    "block/grette_smooth_crystal_block.png",
+    "block/grette_crystal_bricks.png",
+    "block/grette_pillar_side.png",
+    "block/grette_pillar_top.png",
+    "block/grette_pillar_bottom.png",
+    "block/grette_cut_crystal_block.png",
+    "block/grette_chiseled_crystal_block_side.png",
+    "block/grette_chiseled_crystal_block_side_pulse.png",
+} | {
+    f"block/{chest}/lights_on_{layer}.png"
+    for chest in ("ec1_me_chest", "energized_me_chest")
+    for layer in ("bright", "medium", "dark")
+}
+SOURCES = {
+    "eco": PROVENANCE_ECO,
+    "ae2": PROVENANCE_AE2,
+    "minecraft": {f"particle/migration_spark_{i}.png" for i in range(8)},
+    "skins": {f"block/dolls/{name}.png" for name in ("reliqwq", "yang120", "kouooki", "tedxenon")},
+}
 
 
 def signature(image):
     image = image.convert("RGBA")
     lut = {}
     eq = []
-    for pixel in image.getdata():
+    pixels = image.get_flattened_data() if hasattr(image, "get_flattened_data") else image.getdata()
+    for pixel in pixels:
         if pixel[3] == 0:
             eq.append(0)
         else:
@@ -61,73 +78,71 @@ def index_jar(path):
         for name in jar.namelist():
             if not name.endswith(".png"):
                 continue
-            try:
-                sig = signature(Image.open(io.BytesIO(jar.read(name))))
-            except Exception:
-                continue
+            with Image.open(io.BytesIO(jar.read(name))) as image:
+                sig = signature(image)
             index.setdefault((sig[0], sig[1]), []).append((name, sig[2], sig[3]))
+    if not index:
+        raise ValueError(f"No PNGs indexed in {path}")
     return index
 
 
 def match(sig, index):
     size, colours, eq, inv = sig
-    hits = []
-    for name, eq2, inv2 in index.get((size, colours), []):
-        if eq != eq2:
-            continue
-        exact = all(inv.get(i) == inv2.get(i) for i in set(inv) | set(inv2))
-        hits.append((name, exact))
-    return hits
+    return [(name, inv == inv2) for name, eq2, inv2 in index.get((size, colours), []) if eq == eq2]
+
+
+def classify(rel, sig, ae2, eco, recorded):
+    if recorded:
+        for group, paths in SOURCES.items():
+            if rel in paths:
+                return group, "recorded"
+    if sig[1] < 3:
+        return "low-colour", ""
+    ae2_hits, eco_hits = match(sig, ae2), match(sig, eco)
+    if ae2_hits and eco_hits:
+        return "ambiguous", "both jars"
+    hits = ae2_hits or eco_hits
+    if not hits:
+        return "unmatched", ""
+    exact = next((name for name, same in hits if same), None)
+    reason = f"visible pixels: {exact}" if exact else f"layout: {hits[0][0]}"
+    return ("ae2" if ae2_hits else "eco"), reason
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--textures", type=Path, default=TEXTURES)
-    parser.add_argument("--ae2", default=AE2_JAR)
-    parser.add_argument("--eco", default=ECO_JAR)
+    parser.add_argument("--ae2", type=Path, default=gradle_jar("libs/ae2-"))
+    parser.add_argument("--eco", type=Path, default=gradle_jar("neoecobeta/"))
     args = parser.parse_args()
-
+    if not args.ae2 or not args.eco:
+        parser.error("Specify --ae2 and --eco when build.gradle does not name both jars")
+    files = sorted(args.textures.rglob("*.png"))
+    if not files:
+        parser.error(f"No PNGs under {args.textures}")
+    recorded = args.textures.resolve() == TEXTURES.resolve()
+    if recorded:
+        missing = set.union(*SOURCES.values()) - {p.relative_to(args.textures).as_posix() for p in files}
+        if missing:
+            parser.error(f"Stale artwork records: {sorted(missing)}")
     ae2, eco = index_jar(args.ae2), index_jar(args.eco)
-    buckets = {"eco": [], "ae2": [], "original": [], "refused": []}
-    details = []
-
-    for png in sorted(args.textures.rglob("*.png")):
+    buckets = {key: [] for key in (*SOURCES, "ambiguous", "unmatched", "low-colour")}
+    for png in files:
         rel = png.relative_to(args.textures).as_posix()
-        sig = signature(Image.open(png))
-        if sig[1] < 3:
-            buckets["refused"].append(rel)
-            continue
-        eco_hits, ae2_hits = match(sig, eco), match(sig, ae2)
-        if not eco_hits and not ae2_hits:
-            if rel in PROVENANCE_ECO:
-                buckets["eco"].append(rel)
-                details.append((rel, "eco", "provenance"))
-            else:
-                buckets["original"].append(rel)
-            continue
-        both = bool(eco_hits and ae2_hits)
-        if both and rel == DOUBLE_TO_AE2:
-            group = "ae2"
-        elif both and rel == DOUBLE_TO_ECO:
-            group = "eco"
-        elif ae2_hits:
-            group = "ae2"
-        else:
-            group = "eco"
-        buckets[group].append(rel)
-        kind = "exact" if any(e for _, e in (ae2_hits if group == "ae2" else eco_hits)) else "layout"
-        details.append((rel, group, f"{'both/' if both else ''}{kind}"))
+        with Image.open(png) as image:
+            group, reason = classify(rel, signature(image), ae2, eco, recorded)
+        buckets[group].append((rel, reason))
 
-    print(f"textures: {args.textures}")
+    print(f"textures: {args.textures} (main-tree records: {recorded})")
     print(f"jars: ae2={args.ae2} eco={args.eco}")
-    for group in ("eco", "ae2", "original", "refused"):
-        print(f"  {group:9s} {len(buckets[group])}")
-    print(f"  TOTAL     {sum(len(v) for v in buckets.values())}")
-    print()
-    for group in ("eco", "ae2"):
-        print(f"=== {group} ===")
-        for rel in buckets[group]:
-            print(f"  {rel}")
+    for group, rows in buckets.items():
+        print(f"  {group:11s} {len(rows)}")
+    print(f"  TOTAL       {len(files)}")
+    for group in (*SOURCES, "ambiguous"):
+        if buckets[group]:
+            print(f"=== {group} ===")
+            for rel, reason in buckets[group]:
+                print(f"  {rel} [{reason}]")
 
 
 if __name__ == "__main__":

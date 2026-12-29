@@ -66,6 +66,14 @@ TYPE_LABEL = {
     "ars_nouveau:enchanting_apparatus": "附魔 apparatus（新生魔艺）",
     "ae2:charger": "AE2 充能台",
     "ae2lt:firmament_conversion": "苍穹转换（ae2lt）",
+    "mekanism:crushing": "粉碎机（Mekanism）",
+    "ae2lt:crystal_catalyzer": "水晶催化器（闪电科技）",
+    "minecraft:stonecutting": "切石",
+    "minecraft:smelting": "熔炉",
+    "ae2cs:crystal_pulverizer_recipe_serializer": "晶能粉碎厂（水晶科技）",
+    "advanced_ae:reaction": "反应仓（高级 AE）",
+    "ae2cs:resonating_aggregator_factory_recipe_serializer": "谐振聚合工厂（水晶科技）",
+    "ae2:transform": "世界交互转化（AE2）",
 }
 
 NOTES = {

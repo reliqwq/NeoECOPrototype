@@ -13400,8 +13400,11 @@ public final class NeoECOPrototypeGameTests {
                 }
                 var modelFile = ResourceLocation.fromNamespaceAndPath(model.getNamespace(),
                         "models/" + model.getPath() + ".json");
-                if (readShippedResource(modelFile) == null) {
+                var modelJson = readShippedResource(modelFile);
+                if (modelJson == null) {
                     missing.add(modelFile + " referenced by " + id.getPath());
+                } else {
+                    checkTemplateTextureKeys(modelFile, modelJson, missing);
                 }
             }
             if (BuiltInRegistries.ITEM.get(id) instanceof BlockItem) {
@@ -13414,6 +13417,32 @@ public final class NeoECOPrototypeGameTests {
         }
         helper.assertTrue(missing.isEmpty(), "unreferenced-or-missing block models: " + missing);
         helper.succeed();
+    }
+
+    /** Vanilla cube templates bind fixed texture keys; a missing key renders the missing-texture face. */
+    private static final java.util.Map<String, java.util.Set<String>> VANILLA_TEMPLATE_KEYS = java.util.Map.of(
+            "cube_all", java.util.Set.of("all"),
+            "cube_column", java.util.Set.of("end", "side"),
+            "cube_bottom_top", java.util.Set.of("top", "bottom", "side"));
+
+    private static void checkTemplateTextureKeys(ResourceLocation modelFile, String json,
+                                                 List<String> problems) {
+        var root = com.google.gson.JsonParser.parseString(json).getAsJsonObject();
+        if (!root.has("parent") || !root.get("parent").isJsonPrimitive()) {
+            return;
+        }
+        var parent = root.get("parent").getAsString();
+        var template = parent.substring(parent.lastIndexOf('/') + 1);
+        var required = VANILLA_TEMPLATE_KEYS.get(template);
+        if (required == null || !root.has("textures") || !root.get("textures").isJsonObject()) {
+            return;
+        }
+        var bound = root.getAsJsonObject("textures").keySet();
+        for (var key : required) {
+            if (!bound.contains(key)) {
+                problems.add(modelFile + " uses " + parent + " but does not bind '" + key + "'");
+            }
+        }
     }
 
     private static final Pattern MODEL_REFERENCE = Pattern.compile("\"model\"\\s*:\\s*\"([^\"]+)\"");
@@ -14204,6 +14233,217 @@ public final class NeoECOPrototypeGameTests {
         var result = inscriber.getResultItem();
         if (!result.is(ModRegistration.GRETTE_CRYSTAL_DUST.get()) || result.getCount() != 1) {
             helper.fail("the crush pays out " + result + ", expected 1 grette crystal dust");
+            return;
+        }
+        helper.succeed();
+    }
+
+    // The limited-pillar top/bottom sprites are not the caps of a freestanding cube.
+    @GameTest(template = "empty", batch = "grette_building", templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void gretteChiseledCapsStaySeparateFromSlabs(GameTestHelper helper) {
+        String block = readShippedResource(NeoECOPrototype.id("models/block/grette_chiseled_crystal_block.json"));
+        String single = readShippedResource(NeoECOPrototype.id("models/block/grette_chiseled_crystal_slab.json"));
+        String stacked = readShippedResource(NeoECOPrototype.id("models/block/grette_chiseled_crystal_slab_double.json"));
+        if (block == null || single == null || stacked == null) {
+            helper.fail("missing chiseled Grette block or slab model");
+            return;
+        }
+        var cube = com.google.gson.JsonParser.parseString(block).getAsJsonObject();
+        var faces = cube.getAsJsonObject("textures");
+        if (!"minecraft:block/cube_column".equals(net.minecraft.util.GsonHelper.getAsString(cube, "parent", ""))
+                || faces == null || !NeoECOPrototype.id("block/grette_cut_crystal_block").toString()
+                        .equals(net.minecraft.util.GsonHelper.getAsString(faces, "end", ""))
+                || !NeoECOPrototype.id("block/grette_chiseled_crystal_block_side_pulse").toString()
+                        .equals(net.minecraft.util.GsonHelper.getAsString(faces, "side", ""))) {
+            helper.fail("expected cut Grette caps and pulsing sides, got " + cube);
+            return;
+        }
+        var slab = com.google.gson.JsonParser.parseString(single).getAsJsonObject().getAsJsonObject("textures");
+        var full = com.google.gson.JsonParser.parseString(stacked).getAsJsonObject();
+        helper.assertTrue("minecraft:block/cube_bottom_top".equals(net.minecraft.util.GsonHelper.getAsString(full, "parent", ""))
+                        && slab != null && slab.equals(full.getAsJsonObject("textures")),
+                "double chiseled slab must keep the single slab's static faces, got " + full);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "grette_building", templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void grettePillarTextureFollowsAxis(GameTestHelper helper) {
+        String json = readShippedResource(NeoECOPrototype.id("blockstates/grette_pillar.json"));
+        if (json == null) {
+            helper.fail("missing grette_pillar blockstate");
+            return;
+        }
+        var variants = com.google.gson.JsonParser.parseString(json).getAsJsonObject().getAsJsonObject("variants");
+        for (var axis : Direction.Axis.values()) {
+            String key = "axis=" + axis.getSerializedName();
+            int x = axis == Direction.Axis.Y ? 0 : 90;
+            int y = axis == Direction.Axis.X ? 90 : 0;
+            var variant = variants.getAsJsonObject(key);
+            if (variant == null || !NeoECOPrototype.id("block/grette_pillar").toString().equals(
+                    net.minecraft.util.GsonHelper.getAsString(variant, "model", ""))
+                    || net.minecraft.util.GsonHelper.getAsInt(variant, "x", 0) != x
+                    || net.minecraft.util.GsonHelper.getAsInt(variant, "y", 0) != y
+                    || net.minecraft.util.GsonHelper.getAsBoolean(variant, "uvlock", false)) {
+                helper.fail("grette_pillar " + key + " got " + variant + ", expected x=" + x + ", y=" + y
+                        + " with unlocked UVs");
+                return;
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "grette_building", templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void gretteSlabsReturnEachHalf(GameTestHelper helper) {
+        var problems = new ArrayList<String>();
+        var pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
+        var pos = helper.absolutePos(BlockPos.ZERO);
+        int checked = 0;
+        for (var block : BuiltInRegistries.BLOCK) {
+            var id = BuiltInRegistries.BLOCK.getKey(block);
+            if (!NeoECOPrototype.MOD_ID.equals(id.getNamespace()) || !id.getPath().startsWith("grette_")
+                    || !(block instanceof net.minecraft.world.level.block.SlabBlock)) {
+                continue;
+            }
+            checked++;
+            for (var type : net.minecraft.world.level.block.state.properties.SlabType.values()) {
+                var state = block.defaultBlockState().setValue(BlockStateProperties.SLAB_TYPE, type);
+                int expected = type == net.minecraft.world.level.block.state.properties.SlabType.DOUBLE ? 2 : 1;
+                var drops = Block.getDrops(state, helper.getLevel(), pos, null, null, pickaxe);
+                if (drops.size() != 1 || !drops.getFirst().is(block.asItem()) || drops.getFirst().getCount() != expected) {
+                    problems.add(id.getPath() + " " + type + " dropped " + drops + ", expected " + expected);
+                }
+            }
+        }
+        helper.assertTrue(checked == 6, "expected 6 grette slabs, checked " + checked);
+        helper.assertTrue(problems.isEmpty(), "incorrect slab loot: " + problems);
+        helper.succeed();
+    }
+
+    /**
+     * Grette gets its own AE2-style decorative chain instead of converting into {@code ae2:quartz_block}:
+     * six main blocks (crystal, cut, pillar, bricks, chiseled, smooth), each with slab / stairs / wall,
+     * with stonecutting equivalents and deconstruction back to four crystals. These are our own
+     * registered blocks with vanilla-only models and blockstates mirroring AE2's quartz family, so they
+     * do not require Athena CTM or AE2 quartz at all.
+     */
+    @GameTest(template = "empty", batch = "grette_building", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void grettePillarFamilyHasFullCraftingChain(GameTestHelper helper) {
+        var level = helper.getLevel();
+        record Family(String main, String slab, String stairs, String wall,
+                      java.util.function.Supplier<? extends net.minecraft.world.level.block.Block> mainBlock,
+                      java.util.function.Supplier<? extends net.minecraft.world.item.BlockItem> mainItem,
+                      java.util.function.Supplier<? extends net.minecraft.world.item.BlockItem> slabItem,
+                      java.util.function.Supplier<? extends net.minecraft.world.item.BlockItem> stairsItem,
+                      java.util.function.Supplier<? extends net.minecraft.world.item.BlockItem> wallItem) {}
+        var families = List.of(
+                new Family("grette_crystal_block", "grette_crystal_slab", "grette_crystal_stairs",
+                        "grette_crystal_wall", ModRegistration.GRETTE_CRYSTAL_BLOCK,
+                        ModRegistration.GRETTE_CRYSTAL_BLOCK_ITEM, ModRegistration.GRETTE_CRYSTAL_SLAB_ITEM,
+                        ModRegistration.GRETTE_CRYSTAL_STAIRS_ITEM, ModRegistration.GRETTE_CRYSTAL_WALL_ITEM),
+                new Family("grette_cut_crystal_block", "grette_cut_crystal_slab", "grette_cut_crystal_stairs",
+                        "grette_cut_crystal_wall", ModRegistration.GRETTE_CUT_CRYSTAL_BLOCK,
+                        ModRegistration.GRETTE_CUT_CRYSTAL_BLOCK_ITEM, ModRegistration.GRETTE_CUT_CRYSTAL_SLAB_ITEM,
+                        ModRegistration.GRETTE_CUT_CRYSTAL_STAIRS_ITEM, ModRegistration.GRETTE_CUT_CRYSTAL_WALL_ITEM),
+                new Family("grette_pillar", "grette_pillar_slab", "grette_pillar_stairs", "grette_pillar_wall",
+                        ModRegistration.GRETTE_PILLAR, ModRegistration.GRETTE_PILLAR_ITEM,
+                        ModRegistration.GRETTE_PILLAR_SLAB_ITEM, ModRegistration.GRETTE_PILLAR_STAIRS_ITEM,
+                        ModRegistration.GRETTE_PILLAR_WALL_ITEM),
+                new Family("grette_crystal_bricks", "grette_crystal_brick_slab", "grette_crystal_brick_stairs",
+                        "grette_crystal_brick_wall", ModRegistration.GRETTE_CRYSTAL_BRICKS,
+                        ModRegistration.GRETTE_CRYSTAL_BRICKS_ITEM, ModRegistration.GRETTE_CRYSTAL_BRICK_SLAB_ITEM,
+                        ModRegistration.GRETTE_CRYSTAL_BRICK_STAIRS_ITEM, ModRegistration.GRETTE_CRYSTAL_BRICK_WALL_ITEM),
+                new Family("grette_chiseled_crystal_block", "grette_chiseled_crystal_slab",
+                        "grette_chiseled_crystal_stairs", "grette_chiseled_crystal_wall",
+                        ModRegistration.GRETTE_CHISELED_CRYSTAL_BLOCK, ModRegistration.GRETTE_CHISELED_CRYSTAL_BLOCK_ITEM,
+                        ModRegistration.GRETTE_CHISELED_CRYSTAL_SLAB_ITEM,
+                        ModRegistration.GRETTE_CHISELED_CRYSTAL_STAIRS_ITEM,
+                        ModRegistration.GRETTE_CHISELED_CRYSTAL_WALL_ITEM),
+                new Family("grette_smooth_crystal_block", "grette_smooth_crystal_slab",
+                        "grette_smooth_crystal_stairs", "grette_smooth_crystal_wall",
+                        ModRegistration.GRETTE_SMOOTH_CRYSTAL_BLOCK, ModRegistration.GRETTE_SMOOTH_CRYSTAL_BLOCK_ITEM,
+                        ModRegistration.GRETTE_SMOOTH_CRYSTAL_SLAB_ITEM,
+                        ModRegistration.GRETTE_SMOOTH_CRYSTAL_STAIRS_ITEM,
+                        ModRegistration.GRETTE_SMOOTH_CRYSTAL_WALL_ITEM));
+        record Link(String id, String input, String output, int count) {}
+        var links = new ArrayList<Link>();
+        for (var family : families) {
+            var main = family.main();
+            if (!(family.mainItem().get() instanceof net.minecraft.world.item.BlockItem)
+                    || !(family.slabItem().get() instanceof net.minecraft.world.item.BlockItem)
+                    || !(family.stairsItem().get() instanceof net.minecraft.world.item.BlockItem)
+                    || !(family.wallItem().get() instanceof net.minecraft.world.item.BlockItem)) {
+                helper.fail("a grette building block is missing its BlockItem: " + main);
+                return;
+            }
+            var wallDefault = family.wallItem().get().getBlock().defaultBlockState();
+            if (wallDefault.getValue(net.minecraft.world.level.block.WallBlock.UP)
+                    || wallDefault.getValue(net.minecraft.world.level.block.WallBlock.WATERLOGGED)) {
+                helper.fail("the grette wall " + family.wall() + " must default up=false and waterlogged=false");
+                return;
+            }
+            if ("grette_pillar".equals(main)
+                    && !(family.mainBlock().get() instanceof net.minecraft.world.level.block.RotatedPillarBlock)) {
+                helper.fail("grette_pillar must be a RotatedPillarBlock");
+                return;
+            }
+            if (!(family.wallItem().get().getBlock() instanceof net.minecraft.world.level.block.WallBlock)
+                    || !(family.stairsItem().get().getBlock() instanceof net.minecraft.world.level.block.StairBlock)
+                    || !(family.slabItem().get().getBlock() instanceof net.minecraft.world.level.block.SlabBlock)) {
+                helper.fail("the " + main + " family must be a main / slab / stairs / wall block set");
+                return;
+            }
+            if (!"grette_crystal_block".equals(main)) {
+                links.add(new Link(family.slab(), main, family.slab(), 6));
+                links.add(new Link(family.slab() + "_from_stonecutting", main, family.slab(), 2));
+                links.add(new Link(family.stairs(), main, family.stairs(), 4));
+                links.add(new Link(family.stairs() + "_from_stonecutting", main, family.stairs(), 1));
+                links.add(new Link(family.wall(), main, family.wall(), 6));
+                links.add(new Link(family.wall() + "_from_stonecutting", main, family.wall(), 1));
+            }
+        }
+        links.addAll(List.of(
+                new Link("grette_cut_crystal_block", "grette_crystal_block", "grette_cut_crystal_block", 4),
+                new Link("grette_cut_crystal_block_from_stonecutting", "grette_crystal_block", "grette_cut_crystal_block", 1),
+                new Link("grette_crystal_from_cut_block", "grette_cut_crystal_block", "grette_crystal", 4),
+                new Link("grette_pillar", "grette_cut_crystal_block", "grette_pillar", 2),
+                new Link("grette_pillar_from_stonecutting", "grette_cut_crystal_block", "grette_pillar", 1),
+                new Link("grette_crystal_bricks", "grette_cut_crystal_block", "grette_crystal_bricks", 4),
+                new Link("grette_crystal_bricks_from_stonecutting", "grette_cut_crystal_block", "grette_crystal_bricks", 1),
+                new Link("grette_crystal_from_bricks", "grette_crystal_bricks", "grette_crystal", 4),
+                new Link("grette_chiseled_crystal_block", "grette_cut_crystal_slab", "grette_chiseled_crystal_block", 1),
+                new Link("grette_chiseled_crystal_block_from_stonecutting", "grette_cut_crystal_block", "grette_chiseled_crystal_block", 1),
+                new Link("grette_crystal_from_chiseled_block", "grette_chiseled_crystal_block", "grette_crystal", 4),
+                new Link("grette_smooth_crystal_block", "grette_cut_crystal_block", "grette_smooth_crystal_block", 1),
+                new Link("grette_crystal_from_smooth_block", "grette_smooth_crystal_block", "grette_crystal", 4)));
+        for (var link : links) {
+            var recipe = level.getRecipeManager().byKey(NeoECOPrototype.id(link.id()));
+            if (recipe.isEmpty()) {
+                helper.fail("the grette building recipe did not load: " + link.id());
+                return;
+            }
+            var result = recipe.get().value().getResultItem(level.registryAccess());
+            var resultId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(result.getItem());
+            var expectedOut = "neoecoprototype:" + link.output();
+            if (!resultId.toString().equals(expectedOut) || result.getCount() != link.count()) {
+                helper.fail(link.id() + " pays out " + result.getCount() + " of " + resultId
+                        + ", expected " + link.count() + " of " + expectedOut);
+                return;
+            }
+            var inputs = recipe.get().value().getIngredients().stream()
+                    .flatMap(ing -> java.util.Arrays.stream(ing.getItems()))
+                    .map(stack -> net.minecraft.core.registries.BuiltInRegistries.ITEM
+                            .getKey(stack.getItem()).toString())
+                    .collect(java.util.stream.Collectors.toSet());
+            var expectedIn = "neoecoprototype:" + link.input();
+            if (!inputs.contains(expectedIn) || inputs.size() != 1) {
+                helper.fail(link.id() + " asks for " + inputs + ", expected only " + expectedIn);
+                return;
+            }
+        }
+        // The bridge into AE2 quartz must be gone: this family is ours, not a reskin of AE2's blocks.
+        if (level.getRecipeManager().byKey(NeoECOPrototype.id("ae2_quartz_block_from_grette_block")).isPresent()) {
+            helper.fail("the retired grette-to-AE2 quartz bridge recipe is still loaded");
             return;
         }
         helper.succeed();

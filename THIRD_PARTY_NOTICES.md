@@ -8,8 +8,8 @@ Dependencies this addon builds or runs against:
 
 | Component | Mod ID | Version this addon builds against | License as published upstream |
 |---|---|---|---|
-| Neo ECO AE Extension | `neoecoae` | `21.3.1-beta2` (declared floor `[21.3.0,)`) | GNU GPL-3.0 |
-| Applied Energistics 2 | `ae2` | `19.2.17` | LGPL v3 / GPL v3 for code; **textures and models CC BY-NC-SA 3.0** |
+| Neo ECO AE Extension | `neoecoae` | `21.3.3-164f178b0` (declared floor `[21.3.3,)`) | GNU GPL-3.0 for code; artwork by permission, see below |
+| Applied Energistics 2 | `ae2` | `19.2.17` | MIT for the API; LGPL v3 for the mod; **CC BY-NC-SA 3.0 for textures and models**; CC0 for text and translations |
 | GuideME | `guideme` | `21.1.1` | see upstream |
 | LDLib2 | `ldlib2` | `2.2.40` (hard dependency, inherited from upstream's floor) | LGPL-3.0 per mod metadata |
 | Mega Cells | `megacells` | `4.11.0` (optional) | LGPL-3.0 per mod metadata |
@@ -29,19 +29,39 @@ Facts about the code we distribute:
 - Development JARs are resolved from local files. A fresh clone will not compile until they are placed; the build stops with the exact missing paths. These JARs are published upstream by their authors.
 - The addon's own code is `GPL-3.0-only`; see `LICENSE`.
 
-Upstream metadata lists the Neo ECO AE Extension authors as DancingSnow, ZhuRuoLing and Yang120231. Special thanks to `Yang120` for substantial help from the original Neo ECO AE Extension team.
+Upstream metadata lists the Neo ECO AE Extension authors as DancingSnow, ZhuRuoLing, Yang120231 and y271727uy. Special thanks to `Yang120` for substantial help from the original Neo ECO AE Extension team.
 
 ## Artwork
 
-- Artists: `Neo-TiX` (original lead artist) and `kyln默寒寒冰` (original artwork contributor). Both artists have contributed directly to Neo ECO Prototype and granted explicit authorization for the use of the adapted assets. Attribution retained with permission.
-- Developer: `reliqwq` — code and miscellaneous artwork. Neo ECO Prototype is maintained by `reliqwq`.
-- The addon's own `textures/` tree: **348 PNGs** — **304 original**, **27 adapted from Neo ECO AE Extension**, **17 adapted from Applied Energistics 2**. The original group includes 42 flat or near-flat sheets (fewer than three colours, which the classifier refuses to match by accident).
-- **300 original** — drawn by the artists above, or produced inside this repository from their own files. **All Rights Reserved (ARR)**: not to be extracted, reused or redistributed separately without permission. Permission to use them as part of NeoECOPrototype does not transfer ownership or grant a separate redistribution license.
-- **27 adapted from Neo ECO AE Extension** — copies and palette variants, including the cell-light variants, the workstation panel icons and module card, and the recent working-station front/top tiles. Upstream's GPLv3 covers the project's **code**; its textures are **All Rights Reserved** and are not released under that license. But `Neo-TiX` drew those textures and is also this addon's lead artist (with `kyln默寒寒冰` as the other contributing artist), and he has explicitly said the eco textures may be used freely. That personal grant from the copyright holder — not the GPL — is what covers our use of these adapted images. We keep the attribution out of respect, not because a license term forces it.
-- **17 adapted from Applied Energistics 2** — copies and palette variants, including the pattern-provider faces, part backs, the Grette crystal dust, ME-chest faces, the energized energy-cell face, and the four 4M crafting-storage tiles re-cut from AE2's unit base and ring sprites. AE2's asset notice reads, verbatim: *"Textures and Models (c) 2020, Ridanisaurus Rid, (c) 2013 - 2020 AlgorithmX2 et al / License: CC BY-NC-SA 3.0"*. That license requires attribution, carries a non-commercial term, and requires derivatives to be shared under the same terms. **This addon makes no ARR claim over those seventeen files**; anyone reusing them follows AE2's terms rather than ours. Until 2026-12-27 this group also held the four `*_budding_grette.png` mother-rock tiles, which kept AE2's pixel layout (256/256 light-dark band agreement) and only recoloured it, and `grette_crystal_block.png`, which was a palette variant of AE2's certus block; both were redrawn that day with their own layouts (measured by `tools/artwork_census.py`: the mother-rock tiles agree with AE2's bands on 183–193 of 256 pixels, the crystal block on 55 of 256, versus 234 of 256 for EAEP's untouched lattra re-colour), so they moved to the original ARR group and the AE2 count went 22 → 17. The Grette crystal dust was re-palette onto our Grette board on 2026-12-27; the content classifier no longer flags it by colour (it reads 16), but 83 of its 88 opaque pixels still sit inside AE2's charged-crystal silhouette, so this notice keeps it in the AE2 group by shape provenance and the count stays 17.
-- Classification was checked by file content against `ae2-19.2.17.jar` and `neoecoae-21.3.0.jar` with `tools/artwork_census.py`; the script is local tooling and is not part of the release.
-- The jar ships **496 PNGs** in total. `legacy_art/` is a built-in fallback resource pack of 144 PNGs, re-cut from a released tag by `tools/legacy_pack.py`; every texture in it stays under the same upstream terms as the group it came from. Three GUI tiles live in the AE2 namespace (`assets/ae2/textures/guis/neoecoprototype/{l1_pattern_provider,l1_powered_me_interface,superconductive_interface}.png`) because AE2's screen loader resolves them from there; they are our own drawings.
-- `textures/block/dolls/{reliqwq,yang120,kouooki,tedxenon}.png` are the actual player skins of four named people, shipped so their dolls show the right face without reaching the session service. Each stands on that person's own say-so. **Adding another doll's face requires asking first, not fetching.**
+`Neo-TiX` (lead artist), `kyln默寒寒冰` (contributing artist) and `reliqwq` (developer, maintainer and additional artwork) contributed to Neo ECO Prototype. The artists have authorized use of their work in the addon. **All Rights Reserved** applies to this project's own original artwork unless otherwise stated. It does not override any third-party license or permission below. The GPL in `LICENSE` covers the addon's code, not its artwork.
+
+### Applied Energistics 2
+
+[Applied Energistics 2, Minecraft 1.21.1 branch](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/1.21.1) · [upstream licensing notice](https://github.com/AppliedEnergistics/Applied-Energistics-2/blob/1.21.1/README.md) · source assets from AE2 19.2.17.
+
+**Textures and Models** © 2020 Ridanisaurus Rid; © 2013–2020 AlgorithmX2 et al. The AE2 assets and our adaptations of them are distributed under [Creative Commons Attribution–NonCommercial–ShareAlike 3.0 Unported](https://creativecommons.org/licenses/by-nc-sa/3.0/). Retain the credits, identify changes, use the material non-commercially and share adaptations under the same terms. We claim no ARR rights over these files.
+
+Paths below are relative to `assets/neoecoprototype/textures/`. The 31 main-tree PNGs identified for this notice are:
+
+- `block/grette_crystal_bricks.png` and `block/grette_pillar_{side,top,bottom}.png`: AE2's `quartz_bricks` and `quartz_pillar_*` recoloured in the Grette palette, with staggered brick joints and vertical pillar flutes; the two pillar caps share the adapted cut face described below. The Grette stair and wall blockstate tables under `blockstates/` also adapt AE2's `quartz_stairs.json` and `quartz_pillar_wall.json`, with local model references. We apply the same terms to those adapted tables.
+- `block/grette_smooth_crystal_block.png`: a four-colour Grette remap of AE2's `smooth_quartz_block.png`, rotated and rearranged by hand while keeping the diagonal soft-band layout. The four source tones `#83B1DF`, `#8ABBEF`, `#97CDFB`, `#ACE9FF` become `#1C8CB3` (88 cells), `#2297BE` (104), `#39ACCD` (56) and `#60CBDF` (8); the two brighter tones are softened relative to the first pure remap. `block/grette_cut_crystal_block.png` adds the one-pixel bevel ring over this field; `block/grette_chiseled_crystal_block_side.png` and `_side_pulse.png` composite the contributor's hand-drawn groove, edge and crystal-core overlays over the same field (78 cells change between the two animation frames).
+- `block/{ec1_me_chest,energized_me_chest}/{bottom,top,lights_on_dark,lights_on_medium,lights_on_bright}.png`: copies or recolours of the generic bottom, chest top and three chest light masks. The masks retain AE2's alpha shapes with green or blue highlights.
+- `block/crafting/simplify_crafting_storage_4m_{base,ring_corner,ring_side_hor,ring_side_ver}.png`: recoloured unit base and crafting ring sprites.
+- `block/green_pattern_provider{,_alternate,_alternate_arrow}.png`, `block/powered_me_interface.png`, `part/{green_pattern_provider,powered_me_interface,superconductive_interface}_back.png` and `block/energized_energy_cell/16g_face_0.png`: palette variants of the corresponding provider, interface, part and energy-cell artwork.
+- `item/grette_crystal_dust.png`: reworked in Grette colours from AE2's charged-crystal silhouette.
+
+The earlier newly drawn frosted field was replaced by the AE2-derived smooth field above; the cut bevel and the chiseled groove overlays now build on that field. The old connected-texture strips are not shipped.
+
+### Neo ECO AE Extension
+
+[Neo ECO AE Extension](https://github.com/DancingSnow0517/NeoECOAEExtension) publishes its code under GPLv3. Its textures are ARR by default. `Neo-TiX`, their artist and this addon's lead artist, explicitly permitted free use of the eco textures. That grant from the artist, not the code license, covers the copies, crops and palette variants used here. These include the communication casings, cable and drive sprites, storage-cell layers and lights, controller artwork, workstation faces, panel icons and module card.
+
+### Other sources and scope
+
+- `particle/migration_spark_0.png` through `migration_spark_7.png` are unchanged copies of Minecraft 1.21.1's `assets/minecraft/textures/particle/generic_0.png` through `generic_7.png` (Mojang Studios / Microsoft). No ownership or separate license to these assets is claimed here. See the [Minecraft Usage Guidelines](https://www.minecraft.net/usage-guidelines).
+- `block/dolls/{reliqwq,yang120,kouooki,tedxenon}.png` are player skins supplied or authorized by their respective players. Ask before adding another player's skin.
+- The 1.5.9 build contains 519 PNG entries: 371 in the main texture tree, 143 textures plus `pack.png` in the `legacy_art/` fallback pack, three original GUI images under `assets/ae2/textures/guis/neoecoprototype/` for AE2's screen loader, and `logo.png`. Fallback assets retain their respective source terms, including the AE2 interface and part backs.
+- `tools/artwork_census.py` checks the main tree against the local build dependencies and recorded sources. The 371 entries break down as 34 eco and 31 AE2 matches or source records, eight Minecraft sprites, four player skins, 255 unmatched images and 39 low-colour images without an assigned source. These are audit results, not a declaration that every unmatched image is original.
 
 ## Distribution
 

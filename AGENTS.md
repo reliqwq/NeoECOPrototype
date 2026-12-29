@@ -37,7 +37,7 @@ Applied Energistics 2 的非官方附属模组，以 Neo ECO AE Extension（下�
 | Minecraft | 1.21.1 | `[1.21.1,1.22)` | `neoforge.mods.toml` |
 | NeoForge | 21.1.251 | `[21.1.0,)` | `build.gradle`、`neoforge.mods.toml` |
 | AE2 | 19.2.17 | `[19.2.17,)` | `build.gradle`、`neoforge.mods.toml` |
-| Neo ECO AE Extension | **21.3.3** | `[21.3.3,)` | `build.gradle`、`neoforge.mods.toml` |
+| Neo ECO AE Extension | **21.3.3-164f178b0**（21.3.3 构建） | `[21.3.3,)` | `build.gradle`、`neoforge.mods.toml` |
 | LDLib2 | 2.2.40，硬依赖 | `[2.2.40,)` | `build.gradle`、`neoforge.mods.toml` |
 | 数据能源 | 3.4.0，`compileOnly`；dev 不装 | 可选 | `build.gradle` |
 | ae2lt / thunderbolt | 2.2.0-alpha / 2.1.0-alpha，ae2lt `compileOnly` + `runtimeOnly`、thunderbolt `runtimeOnly`；Java 引用只在 `integration/lightning/LightningKeys` | 可选 | `build.gradle` |

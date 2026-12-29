@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "top": "neoecoprototype:block/grette_smooth_crystal_block",
+    "bottom": "neoecoprototype:block/grette_smooth_crystal_block",
+    "side": "neoecoprototype:block/grette_smooth_crystal_block"
+  }
+}

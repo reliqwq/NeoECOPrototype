@@ -11,8 +11,8 @@ Only the accents: every one of eco's eight module icons keeps its grey chip body
 take the middle of the icon away from that family, which is exactly what the neighbouring columns do
 not do.
 
-The art is eco's, recoloured - not drawn here. These two files therefore sit in the "adapted from Neo
-ECO AE Extension" group of THIRD_PARTY_NOTICES.md (GPL-3.0), unlike the card tile next to them.
+These sprites are recoloured eco artwork. Neo-TiX's permission covers their use, not the GPL
+license for eco's code. See THIRD_PARTY_NOTICES.md.
 Run from the repository root.
 """
 
@@ -20,7 +20,7 @@ import zipfile
 
 from PIL import Image
 
-# Same jar build.gradle compiles against; the sprite rectangles are eco's, read from
+# Pin the original atlas revision for reproducibility. The sprite rectangles come from
 # WorkstationTextures.module/circuit: widget(column*15, 17, 15, 15) and widget(column*28, 34, 28, 28).
 ECO_JAR = "neoecobeta/neoecoae-21.2.16.jar"
 ATLAS = "assets/neoecoae/textures/guis/workstation/integrated_working_station_widget.png"
@@ -45,7 +45,7 @@ def read_atlas():
             with jar.open(ATLAS) as entry:
                 return Image.open(entry).convert("RGBA")
     except FileNotFoundError:
-        raise SystemExit("missing %s - put the eco jar named in build.gradle there first" % ECO_JAR)
+        raise SystemExit("missing source atlas jar: %s" % ECO_JAR)
     except KeyError:
         raise SystemExit("%s has no %s" % (ECO_JAR, ATLAS))
 
