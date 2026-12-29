@@ -33,27 +33,19 @@ PROVENANCE_ECO = {
     "item/processor_assembly_workstation_card.png",
     "block/working_station/screen_off.png",
     "item/storage_recolor/eco_cell_status_light.png",
+    "item/eco_cells/cryotheum_infinite_cell.png",
+    "item/eco_cells/cell_status_light.png",
+    "block/storage_recolor/drive/cryotheum_infinite_cell_housing.png",
 }
 PROVENANCE_AE2 = {
     "item/grette_crystal_dust.png",
     "block/grette_smooth_crystal_block.png",
-    "block/grette_crystal_bricks.png",
     "block/grette_pillar_side.png",
     "block/grette_pillar_top.png",
     "block/grette_pillar_bottom.png",
     "block/grette_cut_crystal_block.png",
     "block/grette_chiseled_crystal_block_side.png",
     "block/grette_chiseled_crystal_block_side_pulse.png",
-} | {
-    f"block/{stem}_tiled.png"
-    for stem in (
-        "grette_crystal_block",
-        "grette_cut_crystal_block",
-        "grette_pillar_side",
-        "grette_crystal_bricks",
-        "grette_chiseled_crystal_block_side",
-        "grette_smooth_crystal_block",
-    )
 } | {
     f"block/{chest}/lights_on_{layer}.png"
     for chest in ("ec1_me_chest", "energized_me_chest")

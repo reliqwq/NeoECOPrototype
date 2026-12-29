@@ -767,10 +767,35 @@ public class ModRegistration {
      * {@code dissociationTableLoadsAndNormalises} fails if this block grows a table of its own again.
      */
     public static final Supplier<Block> METEORITE_CORE = BLOCKS.register("meteorite_core",
-            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(4.0F, 12.0F)
-                    .requiresCorrectToolForDrops()));
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
+                    // 200.0F = 4x obsidian's 50.0F destroyTime, 2400.0F = 2x its 1200.0F blast resistance.
+                    // Diamond-tier gate lives in #minecraft:needs_diamond_tool.
+                    .strength(200.0F, 2400.0F).requiresCorrectToolForDrops()));
     public static final Supplier<BlockItem> METEORITE_CORE_ITEM = ITEMS.register("meteorite_core",
             () -> new BlockItem(METEORITE_CORE.get(), new Item.Properties()));
+
+    /**
+     * The comet-heart supply matrix: an eco infinite-resource cell locked to cryotheum solution, made
+     * on the large integrated working station from three meteorite cores. The fluid is looked up lazily
+     * on first use so registration order never resolves a half-built fluid registry.
+     */
+    public static final Supplier<cn.dancingsnow.neoecoprototype.items.EcoSupplyCellItem>
+            ECO_INFINITE_CRYOTHEUM_SOLUTION_CELL = ITEMS.register("eco_infinite_cryotheum_solution_cell",
+                    () -> new cn.dancingsnow.neoecoprototype.items.EcoSupplyCellItem(
+                            new Item.Properties().stacksTo(1)
+                                    .rarity(net.minecraft.world.item.Rarity.EPIC),
+                            cn.dancingsnow.neoecoae.api.ECOTier.L9,
+                            SimplifyStorageCellItem::getItemCellType,
+                            java.util.List.of(() -> {
+                                var fluid = net.minecraft.core.registries.BuiltInRegistries.FLUID.get(
+                                        ResourceLocation.fromNamespaceAndPath("neoecoae", "cryotheum_solution"));
+                                if (fluid == null) {
+                                    throw new IllegalStateException("neoecoae:cryotheum_solution is not registered");
+                                }
+                                return appeng.api.stacks.AEFluidKey.of(fluid);
+                            }),
+                            "tooltip.neoecoae.infinite_resource",
+                            NeoECOPrototype.MOD_ID + ":eco_infinite_cryotheum_solution_cell"));
 
     /** The machine that runs those tables. Standalone: it joins the ME grid, but no structure does. */
     public static final Supplier<cn.dancingsnow.neoecoprototype.block.dissociation.MeteoriteDissociatorBlock>
@@ -2410,6 +2435,9 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
                         output.accept(PATTERN_GENERATOR.get());
                         output.accept(SIMPLIFY_SINGULARITY_CELL.get());
                         output.accept(SIMPLIFY_SKY_STONE_DUST_CELL.get());
+                        // Crafted in survival on the large integrated working station, but listed here
+                        // beside the other endless supply cells so pack authors can grab it directly.
+                        output.accept(ECO_INFINITE_CRYOTHEUM_SOLUTION_CELL.get());
                         // --- Computation --------------------------------------------------------------
 
                         output.accept(SIMPLIFY_COMPUTATION_SYSTEM_ITEM.get());

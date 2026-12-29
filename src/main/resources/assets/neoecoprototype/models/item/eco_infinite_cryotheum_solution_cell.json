@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "neoecoprototype:item/eco_cells/cryotheum_infinite_cell",
+    "layer1": "neoecoprototype:item/eco_cells/cell_status_light"
+  }
+}

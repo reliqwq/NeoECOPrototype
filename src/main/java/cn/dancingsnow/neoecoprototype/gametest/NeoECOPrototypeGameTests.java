@@ -6546,6 +6546,8 @@ public final class NeoECOPrototypeGameTests {
     private static final List<String> CELL_MODELS_WITHOUT_TYPE =
             List.of("storage_cell_l1_concrete", "storage_cell_l1_all_items",
                     "storage_cell_l1_pigmee", "storage_cell_l1_singularity",
+                    // The cryotheum supply chip carries its cyan band on the housing sprite itself.
+                    "storage_cell_l1_cryotheum_infinite",
                     // The omni families, taken by the artist batch of 2026-10-19: the type band came out and
                     // the housing plate carries the family colour instead. Asked upstream the same day, the
                     // answer was 靠外壳辨认 - read it off the shell.
@@ -7363,6 +7365,36 @@ public final class NeoECOPrototypeGameTests {
                 helper.fail(entry.getKey() + ".png must be a shipped 16x16 tile, got " + java.util.Arrays.toString(size));
                 return;
             }
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The cryotheum supply matrix has a survival recipe, but it also belongs in our creative tab next
+     * to the other endless supply cells: a pack author testing cold-field or drive setups should not
+     * have to run a 1024-block, full-hatch recipe just to get one into their hand.
+     */
+    @GameTest(template = "empty", templateNamespace = NeoECOPrototype.MOD_ID, batch = "cryotheum_matrix_creative_tab")
+    public static void cryotheumMatrixIsListedInCreativeTab(GameTestHelper helper) {
+        var tab = ModRegistration.SIMPLIFY_TAB.get();
+        tab.buildContents(new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
+                net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS, true, helper.getLevel().registryAccess()));
+        var contents = tab.getDisplayItems();
+        java.util.function.Predicate<Item> inTab =
+                item -> contents.stream().anyMatch(stack -> stack.getItem() == item);
+        if (contents.isEmpty() || !inTab.test(ModRegistration.SIMPLIFY_DRIVE_ITEM.get())) {
+            helper.fail("the tab generator returned nothing usable (" + contents.size()
+                    + " stacks), so membership proves nothing");
+            return;
+        }
+        if (inTab.test(ModRegistration.METEORITE_CORE_ITEM.get())) {
+            helper.fail("a withheld item is inside the tab, so the membership test is not the tab");
+            return;
+        }
+        if (!inTab.test(ModRegistration.ECO_INFINITE_CRYOTHEUM_SOLUTION_CELL.get())) {
+            helper.fail("the cryotheum infinite solution matrix is missing from the creative tab ("
+                    + contents.size() + " stacks scanned)");
+            return;
         }
         helper.succeed();
     }
@@ -16350,8 +16382,13 @@ public final class NeoECOPrototypeGameTests {
             "neoecoprototype:simplify_pattern_provider", "neoecoprototype:simplify_powered_me_interface",
             "neoecoprototype:superconductive_interface");
 
+    /** The comet heart is the one block of ours gated above stone, at four times obsidian's mining time. */
+    private static final java.util.Set<String> DIAMOND_GATED_BLOCKS = java.util.Set.of(
+            "neoecoprototype:meteorite_core");
+
     /**
-     * Every block a player can place from us needs a stone pickaxe, and nothing of ours needs iron. eco
+     * Every block a player can place from us needs a stone pickaxe, and nothing of ours needs iron;
+     * the meteorite core alone sits at the diamond rung at four times obsidian's destroy time. eco
      * tables its own members at that rung; until 2026-11-15 ours were spread over three rungs - four sat
      * above it (the three cryotheum ores and the aluminium casing asked for iron), six sat below it (the
      * three grette buds, the cluster, the meteorite core) and three of the newest
@@ -16391,6 +16428,7 @@ public final class NeoECOPrototypeGameTests {
         var expectedStone = new java.util.TreeSet<>(registry);
         expectedStone.removeAll(HAND_MINED_BLOCKS);
         expectedStone.removeAll(AE2_OWNED_PROPS_BLOCKS);
+        expectedStone.removeAll(DIAMOND_GATED_BLOCKS);
         var taggedStone = new java.util.TreeSet<>(stone);
         if (!expectedStone.equals(taggedStone)) {
             var missing = new java.util.TreeSet<>(expectedStone);
@@ -16414,6 +16452,7 @@ public final class NeoECOPrototypeGameTests {
         }
         var expectedPick = new java.util.TreeSet<>(taggedStone);
         expectedPick.addAll(AE2_OWNED_PROPS_BLOCKS);
+        expectedPick.addAll(DIAMOND_GATED_BLOCKS);
         if (!expectedPick.equals(new java.util.TreeSet<>(pick))) {
             helper.fail("mineable/pickaxe should be the stone rung plus the three AE2-family blocks ("
                     + expectedPick.size() + "), got " + pick.size() + " - extra="
@@ -16437,7 +16476,38 @@ public final class NeoECOPrototypeGameTests {
         var aboveStone = new java.util.ArrayList<String>();
         for (var id : registry) {
             if (iron.contains(id)) aboveStone.add(id + " needs iron");
-            if (diamond.contains(id)) aboveStone.add(id + " needs diamond");
+            if (diamond.contains(id) && !DIAMOND_GATED_BLOCKS.contains(id)) {
+                aboveStone.add(id + " needs diamond");
+            }
+        }
+        if (!new java.util.TreeSet<>(diamond).equals(new java.util.TreeSet<>(DIAMOND_GATED_BLOCKS))) {
+            aboveStone.add("needs_diamond_tool should hold exactly " + DIAMOND_GATED_BLOCKS
+                    + ", got " + diamond);
+        }
+        for (var id : DIAMOND_GATED_BLOCKS) {
+            var state = net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                    .get(net.minecraft.resources.ResourceLocation.parse(id)).defaultBlockState();
+            if (!pick.contains(id)) aboveStone.add(id + " is missing from mineable/pickaxe");
+            if (!state.requiresCorrectToolForDrops() || !state.is(net.minecraft.tags.BlockTags.NEEDS_DIAMOND_TOOL)) {
+                aboveStone.add(id + " is tagged at the diamond rung but not gated at runtime");
+            }
+        }
+        var coreState = net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                .get(net.minecraft.resources.ResourceLocation.parse(NeoECOPrototype.MOD_ID + ":meteorite_core"))
+                .defaultBlockState();
+        float coreTime = coreState.getDestroySpeed(helper.getLevel(), net.minecraft.core.BlockPos.ZERO);
+        float obsidianTime = net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState()
+                .getDestroySpeed(helper.getLevel(), net.minecraft.core.BlockPos.ZERO);
+        if (Math.abs(coreTime - obsidianTime * 4.0F) > 0.001F) {
+            aboveStone.add("meteorite_core destroy time " + coreTime + " is not 4x obsidian " + obsidianTime);
+        }
+        @SuppressWarnings("deprecation")
+        float coreResistance = coreState.getBlock().getExplosionResistance();
+        @SuppressWarnings("deprecation")
+        float obsidianResistance = net.minecraft.world.level.block.Blocks.OBSIDIAN.getExplosionResistance();
+        if (Math.abs(coreResistance - obsidianResistance * 2.0F) > 0.001F) {
+            aboveStone.add("meteorite_core blast resistance " + coreResistance
+                    + " is not 2x obsidian " + obsidianResistance);
         }
         for (var id : AE2_OWNED_PROPS_BLOCKS) {
             var state = net.minecraft.core.registries.BuiltInRegistries.BLOCK
@@ -18624,6 +18694,61 @@ public final class NeoECOPrototypeGameTests {
         if (!table.contains("\"neoecoprototype:meteorite_core\"")) {
             helper.fail("the core's loot table does not give the core back, so mining it destroys it: "
                     + table);
+            return;
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The comet-heart supply matrix is a Java-registered eco infinite-resource cell, so the fluid id in its
+     * lazy binder and the recipe's fluid amount both need a real registry and recipe manager to confirm.
+     * A half-hatch amount would load cleanly and simply ask for less cryotheum than the design calls for.
+     */
+    @GameTest(template = "empty", batch = "meteorite_core_at_center", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void cryotheumSupplyMatrixLoadsWithFullHatchRecipe(GameTestHelper helper) {
+        var fluid = net.minecraft.core.registries.BuiltInRegistries.FLUID.get(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("neoecoae", "cryotheum_solution"));
+        if (fluid == null) {
+            helper.fail("neoecoae:cryotheum_solution is not registered");
+            return;
+        }
+        var expected = appeng.api.stacks.AEFluidKey.of(fluid);
+        var item = ModRegistration.ECO_INFINITE_CRYOTHEUM_SOLUTION_CELL.get();
+        if (!item.suppliedKeys().equals(java.util.List.of(expected))) {
+            helper.fail("the cryotheum matrix must supply exactly " + expected + ", got " + item.suppliedKeys());
+            return;
+        }
+        var holder = helper.getLevel().getRecipeManager().byKey(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                        NeoECOPrototype.MOD_ID,
+                        "large_integrated_working_station/eco_infinite_cryotheum_solution_cell")).orElse(null);
+        var recipe = holder == null ? null : holder.value();
+        if (!(recipe instanceof cn.dancingsnow.neoecoae.recipe.LargeIntegratedWorkingStationRecipe large)) {
+            helper.fail("the large integrated recipe for the cryotheum matrix did not load: " + recipe);
+            return;
+        }
+        if (large.display().inputFluid().amount() != 1024000) {
+            helper.fail("expected one full 1024000 mB input hatch of cryotheum solution, got "
+                    + large.display().inputFluid());
+            return;
+        }
+        if (!large.display().itemOutput().is(ModRegistration.ECO_INFINITE_CRYOTHEUM_SOLUTION_CELL.get())) {
+            helper.fail("the recipe output is not the cryotheum supply matrix: "
+                    + large.display().itemOutput());
+            return;
+        }
+        boolean grettePaid = false;
+        for (var sized : large.display().inputItems()) {
+            var choices = sized.ingredient().getItems();
+            if (choices.length == 1 && choices[0].is(ModRegistration.GRETTE_CRYSTAL_BLOCK_ITEM.get())
+                    && sized.count() == 1024) {
+                grettePaid = true;
+            }
+        }
+        if (!grettePaid) {
+            helper.fail("the cryotheum matrix recipe must spend 1024 grette crystal blocks, got "
+                    + large.display().inputItems());
             return;
         }
         helper.succeed();

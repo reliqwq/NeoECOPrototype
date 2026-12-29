@@ -136,7 +136,7 @@ public final class NeoECOPrototypeClient {
             // registrations instead of trusting the sentence above.
             "l1_singularity", "l1_source", "l1r_source",
             "l0_source_1k", "l0_source_16k", "l0_source_64k",
-            "l1_fe", "l1r_fe", "l1_spent_waste", "l1_complex_universal");
+            "l1_fe", "l1r_fe", "l1_spent_waste", "l1_complex_universal", "l1_cryotheum_infinite");
 
     private static ResourceLocation cellModel(String name) {
         return ResourceLocation.fromNamespaceAndPath(NeoECOPrototype.MOD_ID, "block/cell/storage_cell_" + name);
@@ -239,6 +239,8 @@ public final class NeoECOPrototypeClient {
         ECOCellModels.register(ModRegistration.PIGMEE_STORAGE_CELL.get(), cellModel("l1_pigmee"));
         ECOCellModels.register(ModRegistration.SIMPLIFY_CONCRETE_STORAGE_CELL.get(), cellModel("l1_concrete"));
         ECOCellModels.register(ModRegistration.ALL_ITEMS_CREATIVE_CELL.get(), cellModel("l1_all_items"));
+        ECOCellModels.register(ModRegistration.ECO_INFINITE_CRYOTHEUM_SOLUTION_CELL.get(),
+                cellModel("l1_cryotheum_infinite"));
         if (ModRegistration.LIGHTNING_SELF_SUPPLY_MATRIX != null) {
             ECOCellModels.register(ModRegistration.LIGHTNING_SELF_SUPPLY_MATRIX.get(), cellModel("l1_all_items"));
         }
