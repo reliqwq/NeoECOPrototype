@@ -48,7 +48,29 @@ DROP = tuple(f"models/block/cell/{n}.json" for n in (
     # The skin-wearing plushie is gone from the mod entirely (10-23), so the pack must not keep a
     # copy that would come back on the next re-cut from the tag.
     "blockstates/fumo_reliqwq.json", "models/block/fumo_reliqwq.json",
-    "models/item/fumo_reliqwq.json", "textures/block/fumo/placeholder_skin.png")
+    "models/item/fumo_reliqwq.json", "textures/block/fumo/placeholder_skin.png") + (
+    # The fallback pack no longer overrides the L1 powered interface or pattern provider.
+    # Their old models used green_pattern_provider_alternate_front.png, which the main tree
+    # does not carry, so dropping only the textures would leave a missing-texture face; drop
+    # the blockstates, models and textures together and let the current art take over.
+    "blockstates/simplify_pattern_provider.json",
+    "blockstates/simplify_powered_me_interface.json",
+    "models/block/pattern_provider/pattern_provider.json",
+    "models/block/pattern_provider/pattern_provider_oriented.json",
+    "models/block/powered_me_interface.json",
+    "models/item/cable_pattern_provider.json",
+    "models/item/cable_powered_me_interface.json",
+    "models/item/simplify_pattern_provider.json",
+    "models/item/simplify_powered_me_interface.json",
+    "models/part/pattern_provider.json",
+    "models/part/powered_me_interface.json",
+    "textures/block/green_pattern_provider.png",
+    "textures/block/green_pattern_provider_alternate.png",
+    "textures/block/green_pattern_provider_alternate_arrow.png",
+    "textures/block/green_pattern_provider_alternate_front.png",
+    "textures/block/powered_me_interface.png",
+    "textures/part/green_pattern_provider_back.png",
+    "textures/part/powered_me_interface_back.png")
 
 
 def prune_drop():

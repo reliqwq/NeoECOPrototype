@@ -19,7 +19,11 @@
 
 原先九张加工面直接替换了 AE2 的色板。第一回按亮度拉伸，切制块平均亮度 147.7，比原块的 120.0 亮了一截；按原块同坐标取色压到 120.3，灰蓝阴影又连成片。旧切制面有 191/256 格都挤在三个中间色上，把这三档改成邻近的青蓝，比追着平均亮度调有效。
 
-光滑块最后定在用户手改的 AE2 改编底稿上（`贴图工作区/最新内容/平滑花纹.png` 裁左上 16×16）：`#1C8CB3` 81 格、`#2297BE` 121 格、`#39ACCD` 46 格、`#60CBDF` 8 格，斜向双亮带沿用 AE2 19.2.17 `smooth_quartz_block.png` 的节奏。上一轮的 A 版雾面冰晶是空白 16×16 上排的 `#1C8CB3` 34 格、`#2297BE` 189 格、`#2DA5CB` 33 格（`frost_a.py`），已不再进 jar。`贴图工作区/格力特建筑族_2026-12-28/build_final_family.py` 用这张新底稿重算全族：切制面只换最外圈 60 格，左上亮、右下暗，中间 14×14 和光滑块逐格相同；雕纹双帧是把 `雕纹_A雾面冰晶/dark_overlay.png` 和 `bright_overlay.png` 叠到新底稿上。裸底、倒角、刻槽都在出图时合成，模型没叠第二层，所以换底必须整族重跑，只覆盖光滑一张会让切制和雕纹露出旧底。
+光滑块最后定在用户手改的 AE2 改编底稿上（`贴图工作区/最新内容/平滑花纹.png` 裁左上 16×16），斜向双亮带沿用 AE2 19.2.17 `smooth_quartz_block.png` 的节奏。上一轮的 A 版雾面冰晶是空白 16×16 上排的 `#1C8CB3` 34 格、`#2297BE` 189 格、`#2DA5CB` 33 格（`frost_a.py`），已不再进 jar。
+
+实机看着偏暗，回查 `gen_grette_building.py` 的 `PALETTE` 才明白不是色相问题，是明度锚点压太低：AE2 的 `#83B1DF` / `#8ABBEF` / `#97CDFB` 三档（亮度 170 / 180 / 197）被分别映到 `#1C8CB3` / `#2297BE` / `#2DA5CB`（119 / 129 / 142），中间主色一路掉 50 上下；而原格力特晶面中心 36 格里占 16 格的主色是 `#68CEDE`（185.5），还有 6 格 `#AFF0EE`（226.0）和 4 格 `#CAF0F5`（232.3），这套映射整段把它跳过去了。六族平均亮度因此落在 120～135，AE2 对应贴图是 170～182。
+
+用户选了保守微提，只把主色和中亮档往晶面方向抬一格：`#1C8CB3 → #2297BE`、`#2297BE → #2DA5CB`、`#2DA5CB → #39ACCD`，其余五档和倒角、刻槽叠层的颜色都不动。光滑底稿只提前两档（`#1C8CB3 → #2297BE`、`#2297BE → #2DA5CB`），第三档本来就是 `#39ACCD`、高光 `#60CBDF` 是柔化后的结果，均保留。提亮后光滑 / 切制 / 柱 / 砖的平均亮度约 140～142，雕纹因为暗槽占比大是 128，原块仍是 120。改动由 `贴图工作区/格力特建筑族_2026-12-28/build_brightened_family.py` 落在源头，`build_final_family.py` 同步了同一套映射，重跑不会退回旧色；`gen_grette_building.py` 的 `PALETTE` 也一并改过。切制面只换最外圈 60 格，左上亮、右下暗，中间 14×14 和光滑块逐格相同；雕纹双帧是把 `雕纹_A雾面冰晶/dark_overlay.png` 和 `bright_overlay.png` 叠到提亮后的底稿上。裸底、倒角、刻槽都在出图时合成，模型没叠第二层，所以换底必须整族重跑，只覆盖光滑一张会让切制和雕纹露出旧底。
 
 旧雕纹参考面有 79 格暗槽、59 段右缘反光。C 稿按手绘轮廓重新分了 68 格暗槽，亮稿的 `edge.png` 沿右缘放 30 格 `#55C2D9` 和 22 格 `#96E2E9`，不是沿槽四周描一圈。暗稿只有 28 格反光，另外 160 格露出雾面。静态的 `grette_chiseled_crystal_block_side.png` 直接取动画第 0 帧，左三列、右两列跟光滑面完全相同。整块的 `grette_chiseled_crystal_block_side_pulse.png` 为 16×32，上暗下亮。
 
@@ -64,6 +68,14 @@ A 版以后试过的几稿把「光滑」和「高光」的关系摸清了。01 
 雕纹整块的端面错过两次。最初 `cube_column` 只认 `end` 和 `side`，传 `top/bottom/side` 就出品红黑格。换成 `cube_bottom_top` 后有图了，顶面却是一截横纹，底面中间几乎是空的。AE2 19.2.17 在 `blockstates/chiseled_quartz_block.json` 里把 `_top` 和 `_bottom` 分给 `athena:limited_pillar` 的连接纹理槽；常规模型 `models/block/chiseled_quartz_block.json` 的 `end` 实际用的是 `cut_quartz_block`。格里特整块现在用 `cube_column`，`end` 绑 `grette_cut_crystal_block`，`side` 绑独立动画。`everyBlockShipsItsModels` 只查模板需要的键有没有，`gretteChiseledCapsStaySeparateFromSlabs` 才查整块实际绑的是哪张图，以及双台阶有没有跟着单台阶。
 
 墙类统一用 `GretteWallBlock`（原 `GrettePillarWallBlock` 泛化）。原版 `WallBlock` 默认 `up=true`，放置时会先闪一下柱头；覆写默认状态为 `up=false, waterlogged=false` 后既消掉闪柱，也过全模「默认布尔不为 true」的守卫。24 个方块各自补了 `loot_table/blocks/` 掉落表，并进 `#minecraft:mineable/pickaxe` 与 `#minecraft:needs_stone_tool`，否则 `everyBlockShipsItsModels`、`collapsedBlockstatesStillCoverEveryState` 和掉落表守卫会红。
+
+只加挖掘标签不够，墙还会不连。原版 `WallBlock.connectsTo` 判的是 `neighbour.is(BlockTags.WALLS) || (!isExceptionForConnection(neighbour) && neighbour.isFaceSturdy(...))`；墙自身的碰撞形状不是完整面，`isFaceSturdy` 对墙返回 false，所以两堵墙必须都在 `#minecraft:walls` 里才会把 `north/east/south/west` 从 `none` 推成 `low` 或 `tall`。我们最初只给了挖掘标签，六堵墙并排放置时状态全是 `none`，只剩孤立的 `up` 柱头。`data/minecraft/tags/block/walls.json` 补齐后，顺带把六族台阶和楼梯也放进 `slabs.json` / `stairs.json`。`grettePillarFamilyHasFullCraftingChain` 现在除了查三个标签，还会在空模板里真放两堵相邻墙、断言 `EAST_WALL` / `WEST_WALL` 都不是 `none`，光比 JSON 字符串抓不到这类漏标签。
+
+AE2 石英的「连」分两层：`cut_quartz_block` 和 `quartz_pillar` 整块靠 blockstate 里的 `athena:loader`（`athena:ctm` / `athena:pillar`）配 `ctm_textures` 做动态拼角，楼梯和墙都没有 loader，只用 `template_wall_side` / `minecraft:block/stairs` 加同一张 16×16 贴图平铺。AE2 19.2.17 既没声明 Athena 依赖、jar 里也没有 Athena 类，开发环境 `run/mods` 同样没装；那些 `athena:loader` 键在没有 Athena 时会被忽略，不报错也不连接。所以格里特楼梯和墙要连成整片，不能指望照抄这两个键，得从贴图本身的跨块衔接入手。原版楼梯 UV 其实是按方块内世界坐标切的（下阶顶面 `[0,0,16,16]`、上阶顶面 `[8,0,16,16]`、下阶侧面 `[0,8,16,16]`、上阶侧面 `[8,0,16,8]`），同一块内部折角处连续，跨块时接的就是贴图自身的左右/上下边界；`template_wall_side` 则把整张 16×16 压到 6×14×8 的侧板上，水平相邻两块墙接的也是贴图左右边界。实测边界色阶跳变：光滑面横 9 / 竖 7（最大 2 档）、砖横 29 / 竖 62（最大 6 档）、柱身横 10 / 竖 6、雕纹侧纹横 18 / 竖 8。
+
+楼梯和墙要像 AE2 那样接得上，做法是给它们单独换相位而不是重画贴图。`贴图工作区/格力特建筑族_2026-12-28/build_tiled_family.py` 对六张定稿主图各枚举 16×16 种循环平移，挑横竖边界色阶差之和最小的一组，输出 `grette_*_tiled.png`：切制 `(10,4)` 把 156 压到 18，砖 `(4,4)` 把 91 压到 7，光滑 `(1,5)` 把 16 压到 9，柱身 `(0,7)` 16→12，雕纹侧纹 `(1,0)` 26→16，原块 `(0,6)` 55→45。主块、台阶和定稿署名一律不动，六张新图只是定稿图的纯相位平移，同样按 AE2 改编登记进 `THIRD_PARTY_NOTICES.md`（31→37）和 `tools/artwork_census.py` 的 `PROVENANCE_AE2`，普查总数 371→377。
+
+48 个楼梯与墙的模型（每族 3 个楼梯 block + 3 个墙 block + 2 个物品模型）改指 `_tiled`：柱与雕纹楼梯的顶底沿用切制端面对应的 `grette_cut_crystal_block_tiled`，侧面和墙取各族的 `_tiled`；台阶模型不换，仍和主块逐像素一致。`GretteBuildingArtworkTest.stairAndWallPhasesArePureShiftsOfTheApprovedArtwork` 会开打出来的 jar 穷举 256 种平移验证「确实是纯平移、接缝没变差」，再断言 48 个模型的贴图槽都指向存在的 `_tiled` 资源，改回主块图或挪坏相位都会红。
 
 语言键也出过一次错位：生成脚本原先按 `主块名 + _slab` 拼出 `grette_crystal_block_slab`，而注册名是 `grette_crystal_slab`，导致 16 条新配方在总览里显示原始 id。现在语言键按注册的 `main / slab / stairs / wall` 四个名字直接生成，并与 `ModRegistration` 的 `BLOCKS.register` 清单对过一遍。`tools/recipe_overview.py` 的 `TYPE_LABEL` 补齐了 `minecraft:stonecutting`（切石）、`minecraft:smelting`（熔炉）等八个类型中文名，不然重生成总览会把一览表打回原始 recipe type。
 

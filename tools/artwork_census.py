@@ -45,6 +45,16 @@ PROVENANCE_AE2 = {
     "block/grette_chiseled_crystal_block_side.png",
     "block/grette_chiseled_crystal_block_side_pulse.png",
 } | {
+    f"block/{stem}_tiled.png"
+    for stem in (
+        "grette_crystal_block",
+        "grette_cut_crystal_block",
+        "grette_pillar_side",
+        "grette_crystal_bricks",
+        "grette_chiseled_crystal_block_side",
+        "grette_smooth_crystal_block",
+    )
+} | {
     f"block/{chest}/lights_on_{layer}.png"
     for chest in ("ec1_me_chest", "energized_me_chest")
     for layer in ("bright", "medium", "dark")

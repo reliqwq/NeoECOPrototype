@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/template_wall_side",
   "textures": {
-    "wall": "neoecoprototype:block/grette_crystal_block"
+    "wall": "neoecoprototype:block/grette_crystal_block_tiled"
   }
 }

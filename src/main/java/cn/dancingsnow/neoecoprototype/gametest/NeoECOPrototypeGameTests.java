@@ -14393,6 +14393,15 @@ public final class NeoECOPrototypeGameTests {
                 helper.fail("the " + main + " family must be a main / slab / stairs / wall block set");
                 return;
             }
+            if (!family.wallItem().get().getBlock().defaultBlockState()
+                    .is(net.minecraft.tags.BlockTags.WALLS)
+                    || !family.stairsItem().get().getBlock().defaultBlockState()
+                    .is(net.minecraft.tags.BlockTags.STAIRS)
+                    || !family.slabItem().get().getBlock().defaultBlockState()
+                    .is(net.minecraft.tags.BlockTags.SLABS)) {
+                helper.fail("the " + main + " family is missing its vanilla walls / stairs / slabs tag");
+                return;
+            }
             if (!"grette_crystal_block".equals(main)) {
                 links.add(new Link(family.slab(), main, family.slab(), 6));
                 links.add(new Link(family.slab() + "_from_stonecutting", main, family.slab(), 2));
@@ -14440,6 +14449,25 @@ public final class NeoECOPrototypeGameTests {
                 helper.fail(link.id() + " asks for " + inputs + ", expected only " + expectedIn);
                 return;
             }
+        }
+        // WallBlock.connectsTo uses #minecraft:walls; a wall outside that tag never connects to
+        // another wall even though its multipart blockstate and models are correct. Place two real
+        // adjacent walls so a missing tag fails on state, not just on a JSON string comparison.
+        for (var family : families) {
+            var wall = family.wallItem().get().getBlock().defaultBlockState();
+            var first = new net.minecraft.core.BlockPos(2, 1, 2);
+            var second = first.east();
+            helper.setBlock(first, wall);
+            helper.setBlock(second, wall);
+            if (helper.getBlockState(first).getValue(net.minecraft.world.level.block.WallBlock.EAST_WALL)
+                    == net.minecraft.world.level.block.state.properties.WallSide.NONE
+                    || helper.getBlockState(second).getValue(net.minecraft.world.level.block.WallBlock.WEST_WALL)
+                    == net.minecraft.world.level.block.state.properties.WallSide.NONE) {
+                helper.fail("two adjacent " + family.wall() + " blocks did not connect");
+                return;
+            }
+            helper.setBlock(first, net.minecraft.world.level.block.Blocks.AIR);
+            helper.setBlock(second, net.minecraft.world.level.block.Blocks.AIR);
         }
         // The bridge into AE2 quartz must be gone: this family is ours, not a reskin of AE2's blocks.
         if (level.getRecipeManager().byKey(NeoECOPrototype.id("ae2_quartz_block_from_grette_block")).isPresent()) {
