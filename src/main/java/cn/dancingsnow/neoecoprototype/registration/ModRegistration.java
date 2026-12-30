@@ -92,6 +92,7 @@ import cn.dancingsnow.neoecoprototype.blockentity.storage.SimplifyStorageHostBlo
 import cn.dancingsnow.neoecoprototype.blockentity.storage.SimplifyStorageInterfaceBlockEntity;
 import cn.dancingsnow.neoecoprototype.blockentity.storage.SimplifyStorageVentBlockEntity;
 import cn.dancingsnow.neoecoprototype.blockentity.computation.SimplifyComputationDriveBlockEntity;
+import cn.dancingsnow.neoecoprototype.items.AluminumArmor;
 import cn.dancingsnow.neoecoprototype.items.ChargedGreenCrystalMatrixItem;
 import cn.dancingsnow.neoecoprototype.items.CryotheumIceCreamItem;
 import cn.dancingsnow.neoecoprototype.items.PigmeeStorageMatrixHousingItem;
@@ -150,6 +151,9 @@ public class ModRegistration {
 
     public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(Registries.ITEM, NeoECOPrototype.MOD_ID);
+    public static final DeferredRegister<net.minecraft.world.item.ArmorMaterial> ARMOR_MATERIALS =
+            DeferredRegister.create(net.minecraft.core.registries.BuiltInRegistries.ARMOR_MATERIAL,
+                    NeoECOPrototype.MOD_ID);
 
     public static final Supplier<PartItem<PoweredInterfacePart>> POWERED_INTERFACE_PART = ITEMS.register(
             "cable_powered_me_interface",
@@ -778,6 +782,45 @@ public class ModRegistration {
                     .lightLevel(state -> 6)));
     public static final Supplier<BlockItem> METEORITE_CORE_ITEM = ITEMS.register("meteorite_core",
             () -> new BlockItem(METEORITE_CORE.get(), new Item.Properties()));
+
+    /**
+     * Four wearable pieces made from eco's aluminum ingot. The material is registered in our own namespace
+     * so its layer sprites, repair ingredient and attribute modifiers all resolve without touching eco's item
+     * registry, while the ingot itself is still shared through {@code c:ingots/aluminum}.
+     */
+    public static final net.neoforged.neoforge.registries.DeferredHolder<
+            net.minecraft.world.item.ArmorMaterial, net.minecraft.world.item.ArmorMaterial>
+            ALUMINUM_ARMOR_MATERIAL = ARMOR_MATERIALS.register("aluminum",
+                    () -> AluminumArmor.material(AluminumArmor.ALUMINUM));
+    public static final Supplier<net.minecraft.world.item.ArmorItem> ALUMINUM_HELMET = ITEMS.register(
+            "aluminum_helmet", () -> AluminumArmor.piece(ALUMINUM_ARMOR_MATERIAL,
+                    net.minecraft.world.item.ArmorItem.Type.HELMET));
+    public static final Supplier<net.minecraft.world.item.ArmorItem> ALUMINUM_CHESTPLATE = ITEMS.register(
+            "aluminum_chestplate", () -> AluminumArmor.piece(ALUMINUM_ARMOR_MATERIAL,
+                    net.minecraft.world.item.ArmorItem.Type.CHESTPLATE));
+    public static final Supplier<net.minecraft.world.item.ArmorItem> ALUMINUM_LEGGINGS = ITEMS.register(
+            "aluminum_leggings", () -> AluminumArmor.piece(ALUMINUM_ARMOR_MATERIAL,
+                    net.minecraft.world.item.ArmorItem.Type.LEGGINGS));
+    public static final Supplier<net.minecraft.world.item.ArmorItem> ALUMINUM_BOOTS = ITEMS.register(
+            "aluminum_boots", () -> AluminumArmor.piece(ALUMINUM_ARMOR_MATERIAL,
+                    net.minecraft.world.item.ArmorItem.Type.BOOTS));
+
+    public static final net.neoforged.neoforge.registries.DeferredHolder<
+            net.minecraft.world.item.ArmorMaterial, net.minecraft.world.item.ArmorMaterial>
+            ALUMINUM_ALLOY_ARMOR_MATERIAL = ARMOR_MATERIALS.register("aluminum_alloy",
+                    () -> AluminumArmor.material(AluminumArmor.ALUMINUM_ALLOY));
+    public static final Supplier<net.minecraft.world.item.ArmorItem> ALUMINUM_ALLOY_HELMET = ITEMS.register(
+            "aluminum_alloy_helmet", () -> AluminumArmor.piece(AluminumArmor.ALUMINUM_ALLOY,
+                    ALUMINUM_ALLOY_ARMOR_MATERIAL, net.minecraft.world.item.ArmorItem.Type.HELMET));
+    public static final Supplier<net.minecraft.world.item.ArmorItem> ALUMINUM_ALLOY_CHESTPLATE = ITEMS.register(
+            "aluminum_alloy_chestplate", () -> AluminumArmor.piece(AluminumArmor.ALUMINUM_ALLOY,
+                    ALUMINUM_ALLOY_ARMOR_MATERIAL, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE));
+    public static final Supplier<net.minecraft.world.item.ArmorItem> ALUMINUM_ALLOY_LEGGINGS = ITEMS.register(
+            "aluminum_alloy_leggings", () -> AluminumArmor.piece(AluminumArmor.ALUMINUM_ALLOY,
+                    ALUMINUM_ALLOY_ARMOR_MATERIAL, net.minecraft.world.item.ArmorItem.Type.LEGGINGS));
+    public static final Supplier<net.minecraft.world.item.ArmorItem> ALUMINUM_ALLOY_BOOTS = ITEMS.register(
+            "aluminum_alloy_boots", () -> AluminumArmor.piece(AluminumArmor.ALUMINUM_ALLOY,
+                    ALUMINUM_ALLOY_ARMOR_MATERIAL, net.minecraft.world.item.ArmorItem.Type.BOOTS));
 
     /**
      * The comet-heart supply matrix: an eco infinite-resource cell locked to cryotheum solution, made
@@ -2575,6 +2618,15 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
                         output.accept(FLAWED_BUDDING_GRETTE_ITEM.get());
                         output.accept(CHIPPED_BUDDING_GRETTE_ITEM.get());
                         output.accept(DAMAGED_BUDDING_GRETTE_ITEM.get());
+                        // --- Aluminum and aluminum-alloy armor --------------------------------------
+                        output.accept(ALUMINUM_HELMET.get());
+                        output.accept(ALUMINUM_CHESTPLATE.get());
+                        output.accept(ALUMINUM_LEGGINGS.get());
+                        output.accept(ALUMINUM_BOOTS.get());
+                        output.accept(ALUMINUM_ALLOY_HELMET.get());
+                        output.accept(ALUMINUM_ALLOY_CHESTPLATE.get());
+                        output.accept(ALUMINUM_ALLOY_LEGGINGS.get());
+                        output.accept(ALUMINUM_ALLOY_BOOTS.get());
                         // --- Withheld families (registrations stay, tab entries do not) --------------
 
                         // The music family is registered but withheld: the Data Energistics half it feeds

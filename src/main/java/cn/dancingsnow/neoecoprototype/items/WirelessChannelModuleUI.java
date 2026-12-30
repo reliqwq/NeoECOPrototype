@@ -23,9 +23,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
 import com.lowdragmc.lowdraglib2.gui.ui.event.HoverTooltips;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 import dev.vfyjxf.taffy.style.TaffyPosition;
-import guideme.GuidesCommon;
-import guideme.PageAnchor;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -643,6 +640,12 @@ public final class WirelessChannelModuleUI {
      * The guide chip's client half: when the counter moves, this client opens our module page in AE2's
      * guidebook. Same shape as {@link OutlinePulse} - opening a page is a client action while every panel
      * click arrives on the server, and the counter is the value so a second press still fires.
+     *
+     * <p>The actual {@code Minecraft.getInstance().player} and {@code GuidesCommon.openGuide} calls live in
+     * {@link cn.dancingsnow.neoecoprototype.client.ChannelModuleGuideBridge}, reached behind a physical-side
+     * check and a fully qualified name. This class is instantiated on the dedicated server when the panel
+     * is built, so a client-only field descriptor such as {@code Minecraft.player : LocalPlayer} here would
+     * make JVM verification load {@code LocalPlayer} on {@code DEDICATED_SERVER} and kill the server.
      */
     private static final class GuidePulse extends UIElement implements IBindable<String> {
         private String last = "";
@@ -664,9 +667,8 @@ public final class WirelessChannelModuleUI {
                 return this;
             }
             last = value;
-            Player viewer = Minecraft.getInstance().player;
-            if (viewer != null) {
-                GuidesCommon.openGuide(viewer, AE2_GUIDE_ID, PageAnchor.page(GUIDE_PAGE));
+            if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
+                cn.dancingsnow.neoecoprototype.client.ChannelModuleGuideBridge.openGuide(AE2_GUIDE_ID, GUIDE_PAGE);
             }
             return this;
         }

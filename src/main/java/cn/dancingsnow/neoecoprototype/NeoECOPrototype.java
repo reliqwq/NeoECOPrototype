@@ -55,6 +55,7 @@ public class NeoECOPrototype {
         ModRegistration.FLUID_TYPES.register(modBus);
         ModRegistration.FLUIDS.register(modBus);
         ModRegistration.BLOCKS.register(modBus);
+        ModRegistration.ARMOR_MATERIALS.register(modBus);
         if (ModList.get().isLoaded("mekanism") && ModList.get().isLoaded("appmek")) {
             cn.dancingsnow.neoecoprototype.integration.mekanism.MekanismIntegration.register(ModRegistration.ITEMS);
         }

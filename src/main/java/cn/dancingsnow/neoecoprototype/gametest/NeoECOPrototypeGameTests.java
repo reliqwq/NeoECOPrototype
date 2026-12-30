@@ -33639,4 +33639,356 @@ public final class NeoECOPrototypeGameTests {
         }
         helper.succeed();
     }
+
+    /**
+     * The four aluminum armour pieces share one material in our namespace, take eco's aluminum ingot through
+     * {@code c:ingots/aluminum} as both crafting and repair input, and carry iron-rung protection with the
+     * eco aluminum tool tier's enchantment value. 1.21.1 stores durability on the item's MAX_DAMAGE component,
+     * so the properties have to set it explicitly from the type's multiplier.
+     */
+    @GameTest(template = "empty", batch = "aluminum_armor", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void aluminumArmorMatchesEcoIngotTier(GameTestHelper helper) {
+        var ingot = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                ResourceLocation.fromNamespaceAndPath("neoecoae", "aluminum_ingot"));
+        if (ingot == null) {
+            helper.fail("eco's aluminum_ingot is not registered");
+            return;
+        }
+        var pieces = new net.minecraft.world.item.ArmorItem[]{
+                ModRegistration.ALUMINUM_HELMET.get(),
+                ModRegistration.ALUMINUM_CHESTPLATE.get(),
+                ModRegistration.ALUMINUM_LEGGINGS.get(),
+                ModRegistration.ALUMINUM_BOOTS.get()};
+        int[] defenses = {2, 6, 5, 2};
+        int[] durabilities = {165, 240, 225, 195};
+        var slots = new net.minecraft.world.entity.EquipmentSlot[]{
+                net.minecraft.world.entity.EquipmentSlot.HEAD,
+                net.minecraft.world.entity.EquipmentSlot.CHEST,
+                net.minecraft.world.entity.EquipmentSlot.LEGS,
+                net.minecraft.world.entity.EquipmentSlot.FEET};
+        for (int i = 0; i < pieces.length; i++) {
+            var piece = pieces[i];
+            if (piece.getMaterial() != ModRegistration.ALUMINUM_ARMOR_MATERIAL) {
+                helper.fail("aluminum piece " + i + " does not point at our aluminum material");
+                return;
+            }
+            var stack = new net.minecraft.world.item.ItemStack(piece);
+            if (piece.getDefense() != defenses[i] || stack.getMaxDamage() != durabilities[i]
+                    || piece.getEnchantmentValue() != 14 || piece.getToughness() != 0.0F
+                    || piece.getEquipmentSlot() != slots[i]) {
+                helper.fail("aluminum piece " + i + " has unexpected protection: defense="
+                        + piece.getDefense() + " maxDamage=" + stack.getMaxDamage()
+                        + " enchant=" + piece.getEnchantmentValue() + " toughness=" + piece.getToughness()
+                        + " slot=" + piece.getEquipmentSlot());
+                return;
+            }
+            if (!piece.isValidRepairItem(stack, new net.minecraft.world.item.ItemStack(ingot))) {
+                helper.fail("aluminum piece " + i + " cannot be repaired with eco's aluminum ingot");
+                return;
+            }
+        }
+        var material = ModRegistration.ALUMINUM_ARMOR_MATERIAL.value();
+        if (material.layers().size() != 1
+                || !material.layers().getFirst().texture(false).equals(
+                        ResourceLocation.fromNamespaceAndPath(NeoECOPrototype.MOD_ID,
+                                "textures/models/armor/aluminum_layer_1.png"))
+                || !material.layers().getFirst().texture(true).equals(
+                        ResourceLocation.fromNamespaceAndPath(NeoECOPrototype.MOD_ID,
+                                "textures/models/armor/aluminum_layer_2.png"))) {
+            helper.fail("the aluminum material layers do not resolve to our own armor sheet: "
+                    + material.layers());
+            return;
+        }
+        var recipes = helper.getLevel().getRecipeManager();
+        for (int i = 0; i < pieces.length; i++) {
+            String piece = new String[]{"helmet", "chestplate", "leggings", "boots"}[i];
+            var holder = recipes.byKey(ResourceLocation.fromNamespaceAndPath(
+                    NeoECOPrototype.MOD_ID, "aluminum_" + piece)).orElse(null);
+            if (holder == null || !holder.value().getResultItem(helper.getLevel().registryAccess()).is(pieces[i])) {
+                helper.fail("the shaped recipe for aluminum_" + piece + " did not load");
+                return;
+            }
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Eco's aluminum alloy is the durability upgrade of its aluminum tool tier (500 uses vs 250, same iron
+     * mining tier and enchantment value 14). Its armour adds one defence per piece over plain aluminum
+     * (3/7/6/3), doubles the durability multiplier to 30, repairs with {@code c:ingots/aluminum_alloy},
+     * and resolves its own {@code aluminum_alloy_layer_{1,2}.png} wear sheets. The four pieces are
+     * smithing upgrades of the aluminum set using eco's alloy upgrade template, exactly like eco's alloy
+     * tools.
+     */
+    @GameTest(template = "empty", batch = "aluminum_armor", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void aluminumAlloyArmorMatchesEcoIngotTier(GameTestHelper helper) {
+        var ingot = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                ResourceLocation.fromNamespaceAndPath("neoecoae", "aluminum_alloy_ingot"));
+        if (ingot == null) {
+            helper.fail("eco's aluminum_alloy_ingot is not registered");
+            return;
+        }
+        var template = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                ResourceLocation.fromNamespaceAndPath("neoecoae", "aluminum_alloy_upgrade_smithing_template"));
+        if (template == null) {
+            helper.fail("eco's aluminum_alloy_upgrade_smithing_template is not registered");
+            return;
+        }
+        var aluminumPieces = new net.minecraft.world.item.Item[]{
+                ModRegistration.ALUMINUM_HELMET.get(),
+                ModRegistration.ALUMINUM_CHESTPLATE.get(),
+                ModRegistration.ALUMINUM_LEGGINGS.get(),
+                ModRegistration.ALUMINUM_BOOTS.get()};
+        var pieces = new net.minecraft.world.item.ArmorItem[]{
+                ModRegistration.ALUMINUM_ALLOY_HELMET.get(),
+                ModRegistration.ALUMINUM_ALLOY_CHESTPLATE.get(),
+                ModRegistration.ALUMINUM_ALLOY_LEGGINGS.get(),
+                ModRegistration.ALUMINUM_ALLOY_BOOTS.get()};
+        int[] defenses = {3, 7, 6, 3};
+        int[] durabilities = {330, 480, 450, 390};
+        var slots = new net.minecraft.world.entity.EquipmentSlot[]{
+                net.minecraft.world.entity.EquipmentSlot.HEAD,
+                net.minecraft.world.entity.EquipmentSlot.CHEST,
+                net.minecraft.world.entity.EquipmentSlot.LEGS,
+                net.minecraft.world.entity.EquipmentSlot.FEET};
+        for (int i = 0; i < pieces.length; i++) {
+            var piece = pieces[i];
+            if (piece.getMaterial() != ModRegistration.ALUMINUM_ALLOY_ARMOR_MATERIAL) {
+                helper.fail("aluminum alloy piece " + i + " does not point at our aluminum alloy material");
+                return;
+            }
+            var stack = new net.minecraft.world.item.ItemStack(piece);
+            if (piece.getDefense() != defenses[i] || stack.getMaxDamage() != durabilities[i]
+                    || piece.getEnchantmentValue() != 14 || piece.getToughness() != 0.0F
+                    || piece.getEquipmentSlot() != slots[i]) {
+                helper.fail("aluminum alloy piece " + i + " has unexpected protection: defense="
+                        + piece.getDefense() + " maxDamage=" + stack.getMaxDamage()
+                        + " enchant=" + piece.getEnchantmentValue() + " toughness=" + piece.getToughness()
+                        + " slot=" + piece.getEquipmentSlot());
+                return;
+            }
+            if (!piece.isValidRepairItem(stack, new net.minecraft.world.item.ItemStack(ingot))) {
+                helper.fail("aluminum alloy piece " + i + " cannot be repaired with eco's alloy ingot");
+                return;
+            }
+        }
+        var material = ModRegistration.ALUMINUM_ALLOY_ARMOR_MATERIAL.value();
+        if (material.layers().size() != 1
+                || !material.layers().getFirst().texture(false).equals(
+                        ResourceLocation.fromNamespaceAndPath(NeoECOPrototype.MOD_ID,
+                                "textures/models/armor/aluminum_alloy_layer_1.png"))
+                || !material.layers().getFirst().texture(true).equals(
+                        ResourceLocation.fromNamespaceAndPath(NeoECOPrototype.MOD_ID,
+                                "textures/models/armor/aluminum_alloy_layer_2.png"))) {
+            helper.fail("the aluminum alloy material layers do not resolve to our own armor sheet: "
+                    + material.layers());
+            return;
+        }
+        var recipes = helper.getLevel().getRecipeManager();
+        for (int i = 0; i < pieces.length; i++) {
+            String piece = new String[]{"helmet", "chestplate", "leggings", "boots"}[i];
+            var holder = recipes.byKey(ResourceLocation.fromNamespaceAndPath(
+                    NeoECOPrototype.MOD_ID, "aluminum_alloy_" + piece)).orElse(null);
+            if (holder == null
+                    || !(holder.value() instanceof net.minecraft.world.item.crafting.SmithingTransformRecipe smithing)) {
+                helper.fail("the smithing upgrade recipe for aluminum_alloy_" + piece + " did not load");
+                return;
+            }
+            if (!smithing.getResultItem(helper.getLevel().registryAccess()).is(pieces[i])
+                    || !smithing.isTemplateIngredient(new net.minecraft.world.item.ItemStack(template))
+                    || !smithing.isBaseIngredient(new net.minecraft.world.item.ItemStack(aluminumPieces[i]))
+                    || !smithing.isAdditionIngredient(new net.minecraft.world.item.ItemStack(ingot))) {
+                helper.fail("the smithing upgrade recipe for aluminum_alloy_" + piece
+                        + " has unexpected template, base or addition");
+                return;
+            }
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Vanilla armor trims work on our aluminum and alloy sets once the four static slot tags are
+     * appended with our eight items. {@code minecraft:trimmable_armor} then includes them, so all 18
+     * vanilla trim patterns and 10 trim materials apply on the smithing table. Neither of our armor
+     * materials appears in any trim material's {@code override_armor_materials}, so the client uses
+     * the shared vanilla trim atlas sheets.
+     */
+    @GameTest(template = "empty", batch = "aluminum_armor", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void aluminumArmorAcceptsVanillaTrimPatterns(GameTestHelper helper) {
+        var holder = helper.getLevel().getRecipeManager().byKey(ResourceLocation.withDefaultNamespace(
+                "dune_armor_trim_smithing_template_smithing_trim")).orElse(null);
+        if (holder == null
+                || !(holder.value() instanceof net.minecraft.world.item.crafting.SmithingTrimRecipe trimRecipe)) {
+            helper.fail("vanilla dune armor trim recipe did not load");
+            return;
+        }
+        var template = new net.minecraft.world.item.ItemStack(
+                net.minecraft.world.item.Items.DUNE_ARMOR_TRIM_SMITHING_TEMPLATE);
+        var addition = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT);
+        var expectedOuter = ResourceLocation.fromNamespaceAndPath("minecraft", "trims/models/armor/dune_iron");
+        var expectedInner = ResourceLocation.fromNamespaceAndPath(
+                "minecraft", "trims/models/armor/dune_leggings_iron");
+        var pieces = new net.minecraft.world.item.ArmorItem[]{
+                ModRegistration.ALUMINUM_HELMET.get(),
+                ModRegistration.ALUMINUM_CHESTPLATE.get(),
+                ModRegistration.ALUMINUM_LEGGINGS.get(),
+                ModRegistration.ALUMINUM_BOOTS.get(),
+                ModRegistration.ALUMINUM_ALLOY_HELMET.get(),
+                ModRegistration.ALUMINUM_ALLOY_CHESTPLATE.get(),
+                ModRegistration.ALUMINUM_ALLOY_LEGGINGS.get(),
+                ModRegistration.ALUMINUM_ALLOY_BOOTS.get()};
+        for (var piece : pieces) {
+            var base = new net.minecraft.world.item.ItemStack(piece);
+            var input = new net.minecraft.world.item.crafting.SmithingRecipeInput(template, base, addition);
+            if (!trimRecipe.matches(input, helper.getLevel())) {
+                helper.fail("vanilla trim recipe rejects " + piece);
+                return;
+            }
+            var applied = trimRecipe.assemble(input, helper.getLevel().registryAccess())
+                    .get(net.minecraft.core.component.DataComponents.TRIM);
+            if (applied == null
+                    || !applied.pattern().value().assetId().equals(ResourceLocation.withDefaultNamespace("dune"))
+                    || !applied.material().value().assetName().equals("iron")) {
+                helper.fail("trim component missing on " + piece);
+                return;
+            }
+            if (!applied.outerTexture(piece.getMaterial()).equals(expectedOuter)
+                    || !applied.innerTexture(piece.getMaterial()).equals(expectedInner)) {
+                helper.fail("unexpected trim atlas path on " + piece + ": "
+                        + applied.outerTexture(piece.getMaterial()) + " / "
+                        + applied.innerTexture(piece.getMaterial()));
+                return;
+            }
+        }
+        var ironTrim = helper.getLevel().registryAccess()
+                .lookupOrThrow(net.minecraft.core.registries.Registries.TRIM_MATERIAL)
+                .get(net.minecraft.world.item.armortrim.TrimMaterials.IRON).orElse(null);
+        if (ironTrim == null) {
+            helper.fail("vanilla iron trim material did not load");
+            return;
+        }
+        for (var material : java.util.List.of(
+                ModRegistration.ALUMINUM_ARMOR_MATERIAL, ModRegistration.ALUMINUM_ALLOY_ARMOR_MATERIAL)) {
+            if (ironTrim.value().overrideArmorMaterials().containsKey(material)) {
+                helper.fail("our armor material unexpectedly overrides the iron trim palette: "
+                        + material.value());
+                return;
+            }
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Issue #23: the channel module's panel is built on the server by LDLib2, and its guide chip's pulse
+     * used to read {@code Minecraft.getInstance().player} directly. Dev's runGameTestServer launches with
+     * {@code forgeserverdev} and {@code RuntimeDistCleaner} active, so unlike a client run it really does
+     * remove {@code net.minecraft.client.Minecraft}; this test first proves that cleaner is active, then
+     * builds the panel on the server and drives the guide pulse the way the S2C binding does. With the old
+     * code the pulse fails with {@code NoClassDefFoundError} on a client-only class; with the client bridge
+     * behind the dist check the server links and answers cleanly.
+     */
+    @GameTest(template = "empty", batch = "dedicated_server_guide", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void channelModuleGuidePulseLinksOnDedicatedServer(GameTestHelper helper) {
+        if (net.neoforged.fml.loading.FMLEnvironment.dist != net.neoforged.api.distmarker.Dist.DEDICATED_SERVER) {
+            helper.fail("this guard needs the dedicated-server dist to be meaningful");
+            return;
+        }
+        try {
+            Class.forName("net.minecraft.client.Minecraft");
+            helper.fail("RuntimeDistCleaner did not strip net.minecraft.client.Minecraft on this server,"
+                    + " so this test cannot stand in for a dedicated server");
+            return;
+        } catch (Throwable expected) {
+            if (!String.valueOf(expected.getMessage()).contains("invalid dist DEDICATED_SERVER")) {
+                helper.fail("expected RuntimeDistCleaner to reject net.minecraft.client.Minecraft but got "
+                        + expected);
+                return;
+            }
+        }
+        var pos = new net.minecraft.core.BlockPos(0, 1, 0);
+        helper.setBlock(pos, ModRegistration.SUBSYSTEM_CHANNEL_MODULE_BLOCK.get());
+        if (!(helper.getBlockEntity(pos) instanceof WirelessChannelModuleBlockEntity module)) {
+            helper.fail("the channel module block did not provide a block entity");
+            return;
+        }
+        var player = cardPlayer(helper);
+        var ui = cn.dancingsnow.neoecoprototype.items.WirelessChannelModuleUI.create(module, player);
+        if (ui == null) {
+            helper.fail("the server could not build the channel module panel");
+            return;
+        }
+        var guide = ui.ui.rootElement.getChildren().stream()
+                .filter(element -> element.getClass().getSimpleName().equals("GuidePulse"))
+                .findFirst().orElse(null);
+        if (!(guide instanceof com.lowdragmc.lowdraglib2.gui.sync.bindings.IBindable<?> bindable)) {
+            helper.fail("the channel module panel no longer carries a GuidePulse binding");
+            return;
+        }
+        @SuppressWarnings("unchecked")
+        var counter = (com.lowdragmc.lowdraglib2.gui.sync.bindings.IBindable<String>) bindable;
+        counter.setValue("42");
+        if (!"42".equals(counter.getValue())) {
+            helper.fail("the guide pulse lost its counter value on the server");
+            return;
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Same dedicated-server class-linking hazard as issue #23, now across every shared panel that is
+     * built on the server by LDLib2 and has no dedicated-server test of its own: the music recorder's
+     * arrow flow and progress bar read {@code GUIContext.graphics} / {@code GUIContext.mc.level}, and
+     * the communication core's base block builds the same channel module panel as the subsystem
+     * channel module but through a different block entity. RuntimeDistCleaner is active here, so a
+     * client-only field descriptor that the cleaner does not rewrite fails the panel at construction.
+     */
+    @GameTest(template = "empty", batch = "dedicated_server_guide", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void sharedPanelsLinkOnDedicatedServer(GameTestHelper helper) {
+        if (net.neoforged.fml.loading.FMLEnvironment.dist != net.neoforged.api.distmarker.Dist.DEDICATED_SERVER) {
+            helper.fail("this guard needs the dedicated-server dist to be meaningful");
+            return;
+        }
+        try {
+            Class.forName("net.minecraft.client.Minecraft");
+            helper.fail("RuntimeDistCleaner did not strip net.minecraft.client.Minecraft on this server");
+            return;
+        } catch (Throwable expected) {
+            if (!String.valueOf(expected.getMessage()).contains("invalid dist DEDICATED_SERVER")) {
+                helper.fail("expected RuntimeDistCleaner to reject net.minecraft.client.Minecraft but got "
+                        + expected);
+                return;
+            }
+        }
+        var player = cardPlayer(helper);
+        var blocks = new net.minecraft.world.level.block.Block[] {
+                ModRegistration.MUSIC_RECORDER_BLOCK.get(),
+                ModRegistration.COMMUNICATION_BASE_BLOCK.get(),
+                ModRegistration.SUBSYSTEM_CHANNEL_MODULE_BLOCK.get()
+        };
+        for (int index = 0; index < blocks.length; index++) {
+            var pos = new net.minecraft.core.BlockPos(index, 1, 0);
+            helper.setBlock(pos, blocks[index]);
+            var absolute = helper.absolutePos(pos);
+            var state = helper.getLevel().getBlockState(absolute);
+            if (!(state.getBlock() instanceof com.lowdragmc.lowdraglib2.gui.factory.BlockUIMenuType.BlockUI blockUI)) {
+                helper.fail("shared panel " + blocks[index] + " no longer implements BlockUI: placed="
+                        + state.getBlock());
+                return;
+            }
+            var holder = new com.lowdragmc.lowdraglib2.gui.factory.BlockUIMenuType.BlockUIHolder(
+                    blockUI, player, absolute, state);
+            var ui = blockUI.createUI(holder);
+            if (ui == null) {
+                helper.fail("the server could not build the panel for " + blocks[index]);
+                return;
+            }
+        }
+        helper.succeed();
+    }
+
 }

@@ -37,6 +37,9 @@
 | `ecosWorkbenchLocatorAcceptsOurInstalledCell` | #156 元件工作台定位（§15.2） | 只到 locator；真实窗口仍需客户端读数 |
 | `onlyFourWirelessBoostersFillTheBoosterColumn` | 频道核心升级槽过滤（§15.2） | 必须走 `module.boosterSlot(index)` 让 `mayPlace` 委托 `boosters.isItemValid`；把 `mayPlace` 改成 `return true` ⇒ GameTest 红在“accepted an arbitrary stone” |
 | `WirelessModuleBoosterDeckTest` | 升级槽列容量（§15.2） | 同上，普通 `Slot` 包 `toContainer()` 绕过过滤器即红 |
+| `DedicatedServerGuideBridgeTest` | 共享类不携带 `LocalPlayer` / guideme 客户端引用（§6，issue #23） | ASM 扫 `WirelessChannelModuleUI*.class` 的全部客户端字段描述符，再递归扫主源码全部非 `client/` 类禁 `LocalPlayer` 与 `guideme/`；往 `GuidePulse.setValue` 或 `MusicRecorderUI.create` 塞一行 `LocalPlayer` 变量即红在 `Lnet/minecraft/client/player/LocalPlayer;`；撤销条件是去掉 dist 守卫或把 `Minecraft.getInstance().player` 搬回共享类 |
+| `channelModuleGuidePulseLinksOnDedicatedServer` | `RuntimeDistCleaner` 下的真实面板链接（§6，issue #23） | 先钉 `DEDICATED_SERVER` dist 且 `Minecraft` 已被剥离，再在服务端建面板并调 `GuidePulse.setValue`；把旧 `setValue` 放回即红在 `Attempted to load class net/minecraft/client/player/LocalPlayer for invalid dist DEDICATED_SERVER` |
+| `sharedPanelsLinkOnDedicatedServer` | 其余共享面板在 `RuntimeDistCleaner` 下可构造（§6，issue #23 全仓排查） | 先钉 `DEDICATED_SERVER` dist 且 `Minecraft` 已被剥离，再在服务端依次构造音乐录制器、通讯核心、频道通讯核心三块面板；任一共享面板引入无法剥离的客户端字段描述符即红 |
 | `clientUpdateCarriesInstalledCellItem` | 盈能 ME 箱子矩阵渲染（§15.2） | 更新包不同步矩阵物品 ID 即红 |
 | `networkChannelPriorityAndUnreadyMountWork` | 离线供电判定（§15.2） | 按节点或缓存判定失效即红；节点销毁后不再改初始化数据 |
 | `clientCellRenderingReadsTheSyncedCellEveryFrame` | 动态 BER 每帧读 synced cell（§15.2） | 改回靠邻块更新 / 资源重载即红 |

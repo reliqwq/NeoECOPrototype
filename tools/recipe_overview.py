@@ -53,6 +53,7 @@ MATS_SUFFIX = {
 TYPE_LABEL = {
     "minecraft:crafting_shaped": "工作台 · 成形",
     "minecraft:crafting_shapeless": "工作台 · 无序",
+    "minecraft:smithing_transform": "锻造台 · 升级",
     "neoecoae:integrated_working_station": "集成工作站",
     "neoecoae:large_integrated_working_station": "大型集成工作站（多方块）",
     "neoecoprototype:processor_assembler": "处理器装配室",
@@ -77,6 +78,7 @@ TYPE_LABEL = {
 }
 
 NOTES = {
+    "minecraft:smithing_transform": "模板 + 基础装备 + 升级材料，在锻造台改造；铝合金盔甲沿用 eco 铝合金工具的升级模板。",
     "ae2:inscriber": "槽位名沿用配方 JSON 里的字段名（`top` / `bottom` 是上下压印，`middle` 是放中间的料）。",
     "ae2:storage_cell_upgrade": "在 AE2 工作台里做：旧盘 + 升格卡 → 新盘，并返还上一档的组件。",
     "ae2:storage_cell_disassembly": "在 AE2 工作台里做：把整盘拆回外壳与组件，盘内已有内容不在这条配方里。",
@@ -293,6 +295,9 @@ def render(d):
         counted = Counter(ing(i) for i in d.get("ingredients", []))
         mats = " + ".join(n if counted[n] == 1 else "%s x%s" % (n, counted[n])
                           for n in sorted(counted, key=lambda k: -counted[k]))
+        out = qty(d.get("result"))
+    elif t == "minecraft:smithing_transform":
+        mats = " + ".join(ing(d.get(slot)) for slot in ("template", "base", "addition") if slot in d)
         out = qty(d.get("result"))
     elif t == "ae2:storage_cell_upgrade":
         mats = "%s + %s" % (ing(d["input_cell"]), ing(d["input_component"]))

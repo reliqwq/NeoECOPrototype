@@ -221,6 +221,14 @@
 
   "item.neoecoprototype.processor_assembly_workstation_card": "L1装配室集成工作站升级卡",
 
+  "item.neoecoprototype.aluminum_helmet": "铝头盔",
+  "item.neoecoprototype.aluminum_chestplate": "铝胸甲",
+  "item.neoecoprototype.aluminum_leggings": "铝护腿",
+  "item.neoecoprototype.aluminum_boots": "铝靴子",
+  "item.neoecoprototype.aluminum_alloy_helmet": "铝合金头盔",
+  "item.neoecoprototype.aluminum_alloy_chestplate": "铝合金胸甲",
+  "item.neoecoprototype.aluminum_alloy_leggings": "铝合金护腿",
+  "item.neoecoprototype.aluminum_alloy_boots": "铝合金靴子",
   "item.neoecoprototype.ae2_pattern_provider_to_l1_card": "L1 样板供应器升级卡",
 
   "item.neoecoprototype.ae2_interface_to_l1_powered_card": "L1 供能接口升级卡",

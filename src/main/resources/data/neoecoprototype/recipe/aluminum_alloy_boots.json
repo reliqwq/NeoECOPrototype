@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "neoecoae:aluminum_alloy_upgrade_smithing_template"
+  },
+  "base": {
+    "item": "neoecoprototype:aluminum_boots"
+  },
+  "addition": {
+    "tag": "c:ingots/aluminum_alloy"
+  },
+  "result": {
+    "count": 1,
+    "id": "neoecoprototype:aluminum_alloy_boots"
+  }
+}

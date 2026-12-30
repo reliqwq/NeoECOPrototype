@@ -54,7 +54,12 @@ PROVENANCE_AE2 = {
 SOURCES = {
     "eco": PROVENANCE_ECO,
     "ae2": PROVENANCE_AE2,
-    "minecraft": {f"particle/migration_spark_{i}.png" for i in range(8)},
+    # The armor geometry is vanilla iron; both sets' tones (and wear-layer interpolations) come from eco's aluminum and aluminum-alloy ingots (see notices).
+    "minecraft": {f"particle/migration_spark_{i}.png" for i in range(8)}
+    | {f"item/{prefix}_{piece}.png" for prefix in ("aluminum", "aluminum_alloy")
+       for piece in ("helmet", "chestplate", "leggings", "boots")}
+    | {f"models/armor/{prefix}_layer_{layer}.png" for prefix in ("aluminum", "aluminum_alloy")
+       for layer in (1, 2)},
     "skins": {f"block/dolls/{name}.png" for name in ("reliqwq", "yang120", "kouooki", "tedxenon")},
 }
 
