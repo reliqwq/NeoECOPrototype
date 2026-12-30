@@ -59,13 +59,17 @@ final class SelfGrowYieldJeiTest {
         assertEquals(cell, yield.matrix());
         assertEquals(List.of(new SelfGrowYield.Product(iron, 7L, 100L)), yield.products());
 
-        var lines = yield.lines(yield.products().getFirst());
-        assertEquals(2, lines.size());
+        var product = yield.products().getFirst();
+        var lines = yield.lines(product);
+        assertEquals(1, lines.size());
         var output = ((TranslatableContents) lines.getFirst().getContents());
         assertEquals("jei.neoecoprototype.self_grow_yield.output", output.getKey());
         assertEquals(List.of(appeng.core.localization.Tooltips.ofNumber(7L)), List.of(output.getArgs()));
-        assertEquals("5s", lines.get(1).getString(),
-                "the second line must be the concrete time without a 'Time interval:' prefix");
+        var duration = ((TranslatableContents) SelfGrowYield.duration(product).getContents());
+        assertEquals("gui.jei.category.smelting.time.seconds", duration.getKey(),
+                "the interval must use JEI's furnace time wording under the arrow");
+        assertEquals(5L, duration.getArgs()[0]);
+        assertTrue(yield.hasUniformInterval());
 
         var stack = SelfGrowYieldCategory.displayStack(iron, 7L);
         assertEquals(7, stack.getCount());
@@ -146,6 +150,8 @@ final class SelfGrowYieldJeiTest {
         int lastBottom = SelfGrowYieldCategory.rowY(8) + 22;
         assertTrue(lastBottom <= SelfGrowYieldCategory.CARD_HEIGHT,
                 "the last product's second line must stay inside the card");
+        assertEquals(SelfGrowYieldCategory.rowY(0) + 3, SelfGrowYieldCategory.arrowY(),
+                "the matrix slot and arrow must line up with the first product row");
     }
 
     @Test
@@ -225,8 +231,11 @@ final class SelfGrowYieldJeiTest {
         String category = Files.readString(SOURCES.resolve("integration/jei/SelfGrowYieldCategory.java"));
         assertTrue(category.contains("builder.addSlot(RecipeIngredientRole.INPUT, MATRIX_X, rowY)")
                         && category.contains("columnX(index), rowY(index) + (ROW_HEIGHT - SLOT_SIZE) / 2")
-                        && category.contains("extras.addRecipeArrowWidget().setPosition(ARROW_X"),
+                        && category.contains("extras.addRecipeArrowWidget().setPosition(ARROW_X, arrowY())"),
                 "the slot-and-arrow layout must use the 3x3 grid coordinates");
+        assertTrue(category.contains("SelfGrowYield.duration(recipe.products().getFirst())")
+                        && category.contains(".setPosition(ARROW_X - 8, arrowY() + SLOT_SIZE + 2)"),
+                "the interval must sit below the arrow like a furnace cook time");
         assertTrue(category.contains("extras.addText(List.of(line), TEXT_WIDTH, LINE_HEIGHT)")
                         && category.contains(".setPosition(x, y)")
                         && category.contains(".setTextAlignment(HorizontalAlignment.CENTER)"),

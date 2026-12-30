@@ -22,6 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.ModList;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -30,7 +31,9 @@ import java.util.List;
  * chemicals — and each product's own two centred lines spell out amount and concrete interval.
  *
  * <p>Products fill a 3×3 grid by column: the first three go down the first column, the next three down
- * the second, and so on, matching the nine-key ceiling of {@link SimplifySingularityCellItem}.
+ * the second, and so on, matching the nine-key ceiling of {@link SimplifySingularityCellItem}. The batch
+ * interval sits below the arrow in JEI's own cooking-time wording, like a furnace recipe; only when
+ * products run at different paces does each product carry its own duration line.
  *
  * <p>An {@link RecipeIngredientRole#INPUT} slot holds the matrix rather than a catalyst slot: JEI's
  * recipe lookup indexes INPUT and OUTPUT, so searching either the cell or the item it grows finds this
@@ -113,9 +116,14 @@ public final class SelfGrowYieldCategory implements IRecipeCategory<SelfGrowYiel
         return GRID_TOP + (index % ROWS_PER_COLUMN) * (ROW_HEIGHT + ROW_GAP);
     }
 
+    /** The matrix slot and arrow line up with the first product row, as in a furnace recipe. */
+    static int arrowY() {
+        return GRID_TOP + (ROW_HEIGHT - SLOT_SIZE) / 2;
+    }
+
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, SelfGrowYield recipe, IFocusGroup focuses) {
-        int rowY = (CARD_HEIGHT - SLOT_SIZE) / 2;
+        int rowY = arrowY();
         builder.addSlot(RecipeIngredientRole.INPUT, MATRIX_X, rowY)
                 .addItemStack(new ItemStack(recipe.matrix()))
                 .addRichTooltipCallback((view, tooltip) -> tooltip.add(
@@ -156,8 +164,15 @@ public final class SelfGrowYieldCategory implements IRecipeCategory<SelfGrowYiel
 
     @Override
     public void createRecipeExtras(IRecipeExtrasBuilder extras, SelfGrowYield recipe, IFocusGroup focuses) {
+        boolean uniform = recipe.hasUniformInterval();
         if (recipe.products().stream().anyMatch(p -> isRenderable(p.key()))) {
-            extras.addRecipeArrowWidget().setPosition(ARROW_X, (CARD_HEIGHT - SLOT_SIZE) / 2);
+            extras.addRecipeArrowWidget().setPosition(ARROW_X, arrowY());
+            if (uniform) {
+                extras.addText(List.of(SelfGrowYield.duration(recipe.products().getFirst())),
+                        ARROW_WIDTH + 16, LINE_HEIGHT)
+                        .setPosition(ARROW_X - 8, arrowY() + SLOT_SIZE + 2)
+                        .setTextAlignment(HorizontalAlignment.CENTER);
+            }
         }
         int index = 0;
         for (SelfGrowYield.Product product : recipe.products()) {
@@ -166,7 +181,14 @@ public final class SelfGrowYieldCategory implements IRecipeCategory<SelfGrowYiel
             }
             int x = columnX(index) + SLOT_SIZE + 4;
             int y = rowY(index);
-            for (Component line : recipe.lines(product)) {
+            List<Component> lines = recipe.lines(product);
+            if (uniform) {
+                y += (ROW_HEIGHT - LINE_HEIGHT) / 2;
+            } else {
+                lines = new ArrayList<>(lines);
+                lines.add(SelfGrowYield.duration(product));
+            }
+            for (Component line : lines) {
                 // The two-argument addText takes maxWidth and maxHeight, placing the widget at (0, 0).
                 // Give it the product's text width, position it explicitly and centre it in that column.
                 extras.addText(List.of(line), TEXT_WIDTH, LINE_HEIGHT)

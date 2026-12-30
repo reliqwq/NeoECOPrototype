@@ -4,6 +4,7 @@ import appeng.api.stacks.AEKey;
 import appeng.core.localization.Tooltips;
 import cn.dancingsnow.neoecoprototype.NeoECOPrototype;
 import cn.dancingsnow.neoecoprototype.items.SimplifySingularityCellItem;
+import net.minecraft.ChatFormatting;
 import mezz.jei.api.recipe.RecipeType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -54,11 +55,21 @@ public record SelfGrowYield(Item matrix, List<Product> products) {
                 .toList());
     }
 
-    /** The two centred figure lines on the JEI page: batch amount and the concrete time interval. */
+    /** The centred yield figure beside a product slot; the interval sits under the arrow like a furnace. */
     public List<Component> lines(Product product) {
-        return List.of(
-                Component.translatable("jei.neoecoprototype.self_grow_yield.output",
-                        Tooltips.ofNumber(product.perBatch())),
-                Component.literal(SimplifySingularityCellItem.formatTicks(product.ticksPerBatch())));
+        return List.of(Component.translatable("jei.neoecoprototype.self_grow_yield.output",
+                Tooltips.ofNumber(product.perBatch())));
+    }
+
+    /** Furnace-style cook time under the arrow, using JEI's own translated duration key. */
+    public static Component duration(Product product) {
+        return Component.translatable("gui.jei.category.smelting.time.seconds",
+                product.ticksPerBatch() / 20L).withStyle(ChatFormatting.GRAY);
+    }
+
+    /** When every product shares one interval, a single arrow duration describes the whole card. */
+    public boolean hasUniformInterval() {
+        long first = products.getFirst().ticksPerBatch();
+        return products.stream().allMatch(product -> product.ticksPerBatch() == first);
     }
 }
