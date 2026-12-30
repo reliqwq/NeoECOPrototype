@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/outer_stairs",
   "textures": {
-    "top": "neoecoprototype:block/grette_cut_crystal_block",
-    "bottom": "neoecoprototype:block/grette_cut_crystal_block",
+    "top": "neoecoprototype:block/grette_chiseled_crystal_block_side",
+    "bottom": "neoecoprototype:block/grette_chiseled_crystal_block_side",
     "side": "neoecoprototype:block/grette_chiseled_crystal_block_side"
   }
 }

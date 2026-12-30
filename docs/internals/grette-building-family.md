@@ -13,7 +13,7 @@
 | 雕纹 | `grette_chiseled_crystal_block` | `grette_chiseled_crystal_slab` / `_stairs` / `_wall` | `chiseled_quartz_block` 族 |
 | 光滑 | `grette_smooth_crystal_block` | `grette_smooth_crystal_slab` / `_stairs` / `_wall` | `smooth_quartz_block` 族 |
 
-49 条配方里，普通水晶块切成切制块，切制块再切出柱、砖或雕纹块，进熔炉则烧成光滑块。工作台上，3 块做 6 个台阶，6 块做 4 个楼梯或 6 堵墙；切石机每块出 2 个台阶、1 个楼梯或 1 堵墙。砖、雕纹、光滑块都能拆回 4 颗格里特水晶。楼梯的 40 个状态和墙的 9 个 multipart 分支来自 AE2 19.2.17 的 `quartz_stairs` / `quartz_pillar_wall`，模型路径换成了本模组的，运行时只用原版模板，不需要 Athena。
+52 条配方里，普通水晶块切成切制块，切制块再切出柱、砖或雕纹块，进熔炉则烧成光滑块。工作台上，3 块做 6 个台阶，6 块做 4 个楼梯或 6 堵墙；切石机每块出 2 个台阶、1 个楼梯或 1 堵墙。六族主块都能拆回 4 颗格里特水晶，竖棱柱那条按 AE2 的 `deconstruction_certus_quartz_pillar.json` 在 2026-12-30 补齐。楼梯的 40 个状态和墙的 9 个 multipart 分支来自 AE2 19.2.17 的 `quartz_stairs` / `quartz_pillar_wall`，模型路径换成了本模组的，运行时只用原版模板，不需要 Athena。
 
 ## 光滑、切制和雕纹共用一张底稿
 
@@ -37,11 +37,13 @@
 
 00:23 用户要求单独压暗平滑面的最亮档。光滑四档里 `#AFF0EE` 只有 8 格，亮度 226，比次高档 `#2DA5CB`（145）高出 81，斜向连铺后在暗青墙面上拉出一条发白的亮带。只把 `grette_smooth_crystal_block.png` 这 8 格换成原块晶面自己的主色 `#68CEDE`（104,206,222，亮度 185.5），落差缩到 40，高光仍看得见但不再发白，光滑 meanL 从 132.0 落到 130.8。切制、雕纹、砖、柱的倒角、刻槽和砖缝高光仍留 `#AFF0EE`，重跑 `build_crystal_aligned_family.py` 时只有光滑这一张变化 8 格、其余七张 `changed 0`；四个生成脚本都在 `group` 里单独给光滑面换高光，不牵动共用底稿。此时原块尚未同步（meanL 120.0）。守卫 `midTonesStayAlignedWithTheCrystalFace` 对光滑面钉 `#68CEDE`、禁 `#AFF0EE`；`cutAndCarvedFacesKeepTheFrostedField` 在逐格比对光滑与切制/雕纹时把光滑的 `#68CEDE` 对应到未压暗的 `#AFF0EE`，其余格子仍严格相等，防有人把整族底稿一起改掉。
 
+2026-12-30 用户从双选里挑了 B 清透作新底稿，整族换底重跑。B 清透原稿是 7 色插值，落在原块 13 色之外，不能直接喂 `build_crystal_aligned_family.py`（`align()` 会拒掉未映射色），所以先量化到平滑四档。先试过 RGB 最近邻，高光 8 格定成 `#AFF0EE`（最亮 7 格 `#56C1D8` 加紧邻的 1 格次亮），其余按最近色分档，结果切制面 meanL 冲到 136.33，被 `midTonesStayAlignedWithTheCrystalFace` 的 135 上限挡下——B 清透的中亮格比手绘底稿多，整段色板没破但整体亮了 1.7 点。改成按亮度分位数量化：最亮 8 格仍是那 7 格 `#56C1D8` 加最贴近的 1 格 `#40B2D1`，定成 `#AFF0EE`；剩下 248 格按亮度排序，依次分 81 格 `#168BB4`、121 格 `#1E9CC2`、46 格 `#2DA5CB`，占比与旧底稿一致，外圈 60 格与 `ring` 倒角色 0 撞色。这样保留的是 B 清透的折光位置和走势，不是原底稿的构图，色阶亮度却仍贴着原块。量化稿存 `平滑_B清透_底稿.png`，旧的 32×32 手绘 `最新内容/平滑花纹.png` 备份为 `最新内容/平滑花纹_B清透换底前.png`，四格都换成新底稿的 2×2 平铺，四份生成脚本不用改路径，重跑也不会退回旧底。重跑 `build_crystal_aligned_family.py` 的输出：光滑 43 格变化、meanL 130.8，切制 32 格、134.7，雕纹静态侧纹 30 格、115.4，脉动两帧 53 格、120.7，柱端面跟切制同步变 32 格；砖面和柱身用独立定稿，一格没动。配方侧同轮按 AE2 补了 `grette_crystal_from_pillar.json`，`grettePillarFamilyHasFullCraftingChain` 的 `links` 跟着加一条，`tools/recipe_overview.py` 重生成总览。
+
 旧雕纹参考面有 79 格暗槽、59 段右缘反光。C 稿按手绘轮廓重新分了 68 格暗槽，亮稿的 `edge.png` 沿右缘放 30 格 `#55C2D9` 和 22 格 `#96E2E9`，不是沿槽四周描一圈。暗稿只有 28 格反光，另外 160 格露出雾面。静态的 `grette_chiseled_crystal_block_side.png` 直接取动画第 0 帧，左三列、右两列跟光滑面完全相同。整块的 `grette_chiseled_crystal_block_side_pulse.png` 为 16×32，上暗下亮。
 
 两帧都沿用 C 稿的 68 格刻槽。暗帧直接叠 `C_overlay.png`；亮帧叠 `groove.png` 和 `edge.png`，再补《新的.png》手调的 6 格晶核。坐标从左上角 0 起算，最亮一格在 (8, 7)。这 6 格是亮稿相对双色亮边试稿的差异，不能拿双色亮边试稿作暗帧，否则只有晶核在动。换底前后，明暗两帧之间发生变化的仍是同一组 78 格。`.png.mcmeta` 开 `interpolate`，32 刻一帧，64 刻往返。
 
-整块、上下半台阶、双台阶和三种楼梯模型（直、内角、外角，共五种形状）都用切制端面。台阶和楼梯的八份方块、物品模型只改 `top` 和 `bottom`，`side` 仍指向静态侧纹；墙的四个模板只有 `wall` 一个槽，连柱头都取这张静态图。`grette_chiseled_crystal_slab_double` 单独用 `cube_bottom_top`，不继承会动的整块。原来拿来做端面的两张连接侧纹已移回贴图工作区。
+整块、上下半台阶、双台阶和三种楼梯模型（直、内角、外角，共五种形状）现在六个面都带回纹：整块 `cube_column` 的 `end` 绑脉动侧纹，跟四侧同步亮暗；台阶和楼梯的八份方块、物品模型把 `top` / `bottom` 从切制端面改指静态侧纹，`side` 不变；墙的四个模板只有 `wall` 一个槽，连柱头都取这张静态图。`grette_chiseled_crystal_slab_double` 单独用 `cube_bottom_top`，不继承会动的整块。原来拿来做端面的两张连接侧纹已移回贴图工作区。
 
 `GretteBuildingArtworkTest` 直接开打出来的 jar，逐像素比切制的内外圈、静态侧纹和动画暗帧，再读动画节奏、12 份变体模型及两份许可文件。换图前的三项失败分别指向 (0, 0) 仍是旧底、变体顶底仍绑连接侧纹、jar 缺 `LICENSE`。光查源文件无法发现第三种错误。
 
@@ -77,7 +79,7 @@ A 版以后试过的几稿把「光滑」和「高光」的关系摸清了。01 
 
 第一版柱族只换了 `models/block/`，没改 blockstate 里的 `"model": "ae2:block/quartz_pillar*"`，结果注册、配方、测试全绿，进游戏却是白色赛特斯石英。`everyBlockShipsItsModels` 只校验 `"neoecoprototype:"` 命名空间的模型引用，上游模型的引用直接跳过，所以这类错它抓不到。现在全套 blockstate 都指向自己的模型，改完用 `grep -rn "ae2:" src/main/resources/assets/neoecoprototype/blockstates/` 自查必须为空；以后复制上游 blockstate 一律全文替换模型名。
 
-雕纹整块的端面错过两次。最初 `cube_column` 只认 `end` 和 `side`，传 `top/bottom/side` 就出品红黑格。换成 `cube_bottom_top` 后有图了，顶面却是一截横纹，底面中间几乎是空的。AE2 19.2.17 在 `blockstates/chiseled_quartz_block.json` 里把 `_top` 和 `_bottom` 分给 `athena:limited_pillar` 的连接纹理槽；常规模型 `models/block/chiseled_quartz_block.json` 的 `end` 实际用的是 `cut_quartz_block`。格里特整块现在用 `cube_column`，`end` 绑 `grette_cut_crystal_block`，`side` 绑独立动画。`everyBlockShipsItsModels` 只查模板需要的键有没有，`gretteChiseledCapsStaySeparateFromSlabs` 才查整块实际绑的是哪张图，以及双台阶有没有跟着单台阶。
+雕纹整块的端面错过两次。最初 `cube_column` 只认 `end` 和 `side`，传 `top/bottom/side` 就出品红黑格。换成 `cube_bottom_top` 后有图了，顶面却是一截横纹，底面中间几乎是空的。AE2 19.2.17 在 `blockstates/chiseled_quartz_block.json` 里把 `_top` 和 `_bottom` 分给 `athena:limited_pillar` 的连接纹理槽；常规模型 `models/block/chiseled_quartz_block.json` 的 `end` 实际用的是 `cut_quartz_block`。格里特整块一直用 `cube_column`，`end` 最初也照 AE2 绑 `grette_cut_crystal_block`，2026-12-30 改绑脉动的 `grette_chiseled_crystal_block_side_pulse`，跟四侧同步动画。`everyBlockShipsItsModels` 只查模板需要的键有没有，`slabAndStairCapsCarryTheCarvedPatternAndWallsStayStatic` 才查整块端面与台阶、楼梯、墙各槽实际绑的是哪张图，GameTest `gretteChiseledCapsStaySeparateFromSlabs` 也跟着钉整块脉动端面与双台阶静态回纹，防止双台阶继承会动的整块。
 
 墙类统一用 `GretteWallBlock`（原 `GrettePillarWallBlock` 泛化）。原版 `WallBlock` 默认 `up=true`，放置时会先闪一下柱头；覆写默认状态为 `up=false, waterlogged=false` 后既消掉闪柱，也过全模「默认布尔不为 true」的守卫。24 个方块各自补了 `loot_table/blocks/` 掉落表，并进 `#minecraft:mineable/pickaxe` 与 `#minecraft:needs_stone_tool`，否则 `everyBlockShipsItsModels`、`collapsedBlockstatesStillCoverEveryState` 和掉落表守卫会红。
 
@@ -88,6 +90,8 @@ AE2 石英的「连」分两层：`cut_quartz_block` 和 `quartz_pillar` 整块�
 曾经给楼梯和墙另做过循环相位平移：`build_tiled_family.py` 枚举 16×16 种偏移挑边界色阶差最小的一组，输出六张 `grette_*_tiled.png`（原块 `(0,6)`、切制 `(8,6)`、砖 `(4,4)` 等），48 个楼梯/墙模型改指这些图。这个做法在 `2026-12-29_23.04.53.png` 里露了馅：原块本身是「中心亮晶 + 四周暗框」的定心构图，往下平移 6 行就把顶部那条亮带挪到了纹理下缘，而原版 `minecraft:block/stairs` 的踏面读整张 16×16、侧面读上下半，于是每级踏面边上被切出一个假的白色 L 形角，跟手里物品看到的完整方框完全对不上。接缝分数只能量边界跳变，量不出定心构图被平移切开后的观感。
 
 回查 AE2 19.2.17，`quartz_stairs`、`cut_quartz_stairs`、`quartz_brick_stairs`、`smooth_quartz_stairs` 的 top/bottom/side 全都直接绑对应主块贴图，`chiseled_quartz_stairs` 和 `quartz_pillar_stairs` 才把 top/bottom 绑各自的 `_top`、side 绑 `_side`，`quartz_wall_*` 也直接绑主块或侧纹；AE2 是靠 `athena:loader` 给主块做连角，楼梯和墙本身从不做相位平移。我们没装 Athena，但照 AE2 的逐面绑法才不会把图案切反。`贴图工作区/格力特建筑族_2026-12-28/restore_ae2_stair_wall_bindings.py` 据此把 48 个楼梯与墙模型（每族 3 个楼梯 block + 3 个墙 block + 2 个物品模型）恢复成直接绑主块贴图：柱楼梯顶底取 `grette_pillar_top`、侧面取 `grette_pillar_side`，雕纹楼梯顶底取 `grette_cut_crystal_block`、侧面取 `grette_chiseled_crystal_block_side`，其余各族三面同图；六张 `_tiled.png` 和旧脚本一并删掉，`THIRD_PARTY_NOTICES.md` 与 `tools/artwork_census.py` 的 AE2 登记回到 31 张。守卫换为 `GretteBuildingArtworkTest.stairAndWallFacesBindTheMainBlockArtworkLikeAE2`：开打出来的 jar 逐一核对 48 个模型每个贴图槽的主块目标，并断言包里没有残留 `_tiled.png`。
+
+2026-12-30 `run/screenshots/2026-12-30_10.17.37.png` 里雕纹楼梯并排摆开，侧面是黑回纹，踏面却是 `grette_cut_crystal_block` 那套带白点的切面，实机读成两种材质拼在一起。按用户要求把雕纹族的端面也换成回纹：整块 `end` 绑 `grette_chiseled_crystal_block_side_pulse`，上下半台阶、双台阶、三种楼梯的方块与物品模型共八份加上整块共九份，`top`/`bottom` 或 `end` 改指回纹，没有另画顶面图。这里有意偏离 AE2 `chiseled_quartz_stairs` 用切制端面那一半绑法，因为 AE2 的 `_top` 本身是雕纹顶面，我们没有独立顶面图，复用侧纹才能让六个面连成一套。守卫 `stairAndWallFacesBindTheMainBlockArtworkLikeAE2` 的雕纹项与 `slabAndStairCapsCarryTheCarvedPatternAndWallsStayStatic` 同步换期望，仍逐一核对 48 个楼梯/墙模型和 12 份台阶/楼梯/墙模型的每个贴图槽。
 
 语言键也出过一次错位：生成脚本原先按 `主块名 + _slab` 拼出 `grette_crystal_block_slab`，而注册名是 `grette_crystal_slab`，导致 16 条新配方在总览里显示原始 id。现在语言键按注册的 `main / slab / stairs / wall` 四个名字直接生成，并与 `ModRegistration` 的 `BLOCKS.register` 清单对过一遍。`tools/recipe_overview.py` 的 `TYPE_LABEL` 补齐了 `minecraft:stonecutting`（切石）、`minecraft:smelting`（熔炉）等八个类型中文名，不然重生成总览会把一览表打回原始 recipe type。
 

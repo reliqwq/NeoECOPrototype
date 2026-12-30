@@ -1,10 +1,5 @@
 {
   "values": [
-    "neoecoprototype:grette_crystal_wall",
-    "neoecoprototype:grette_cut_crystal_wall",
-    "neoecoprototype:grette_pillar_wall",
-    "neoecoprototype:grette_crystal_brick_wall",
-    "neoecoprototype:grette_chiseled_crystal_wall",
-    "neoecoprototype:grette_smooth_crystal_wall"
+    "neoecoprototype:grette_crystal_wall"
   ]
 }

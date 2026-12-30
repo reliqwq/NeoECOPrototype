@@ -14270,7 +14270,8 @@ public final class NeoECOPrototypeGameTests {
         helper.succeed();
     }
 
-    // The limited-pillar top/bottom sprites are not the caps of a freestanding cube.
+    // The whole cube pulses on all six faces; slab and double slab stay static and carry the same
+    // carved pattern on their caps, so a double slab must not inherit the pulsing whole block.
     @GameTest(template = "empty", batch = "grette_building", templateNamespace = NeoECOPrototype.MOD_ID)
     public static void gretteChiseledCapsStaySeparateFromSlabs(GameTestHelper helper) {
         String block = readShippedResource(NeoECOPrototype.id("models/block/grette_chiseled_crystal_block.json"));
@@ -14282,19 +14283,21 @@ public final class NeoECOPrototypeGameTests {
         }
         var cube = com.google.gson.JsonParser.parseString(block).getAsJsonObject();
         var faces = cube.getAsJsonObject("textures");
+        String pulse = NeoECOPrototype.id("block/grette_chiseled_crystal_block_side_pulse").toString();
+        String side = NeoECOPrototype.id("block/grette_chiseled_crystal_block_side").toString();
         if (!"minecraft:block/cube_column".equals(net.minecraft.util.GsonHelper.getAsString(cube, "parent", ""))
-                || faces == null || !NeoECOPrototype.id("block/grette_cut_crystal_block").toString()
-                        .equals(net.minecraft.util.GsonHelper.getAsString(faces, "end", ""))
-                || !NeoECOPrototype.id("block/grette_chiseled_crystal_block_side_pulse").toString()
-                        .equals(net.minecraft.util.GsonHelper.getAsString(faces, "side", ""))) {
-            helper.fail("expected cut Grette caps and pulsing sides, got " + cube);
+                || faces == null || !pulse.equals(net.minecraft.util.GsonHelper.getAsString(faces, "end", ""))
+                || !pulse.equals(net.minecraft.util.GsonHelper.getAsString(faces, "side", ""))) {
+            helper.fail("expected pulsing carved Grette caps and sides, got " + cube);
             return;
         }
         var slab = com.google.gson.JsonParser.parseString(single).getAsJsonObject().getAsJsonObject("textures");
         var full = com.google.gson.JsonParser.parseString(stacked).getAsJsonObject();
         helper.assertTrue("minecraft:block/cube_bottom_top".equals(net.minecraft.util.GsonHelper.getAsString(full, "parent", ""))
-                        && slab != null && slab.equals(full.getAsJsonObject("textures")),
-                "double chiseled slab must keep the single slab's static faces, got " + full);
+                        && slab != null && slab.equals(full.getAsJsonObject("textures"))
+                        && side.equals(net.minecraft.util.GsonHelper.getAsString(slab, "top", ""))
+                        && side.equals(net.minecraft.util.GsonHelper.getAsString(slab, "bottom", "")),
+                "double chiseled slab must keep the single slab's static carved faces, got " + full);
         helper.succeed();
     }
 
@@ -14346,7 +14349,8 @@ public final class NeoECOPrototypeGameTests {
                 }
             }
         }
-        helper.assertTrue(checked == 6, "expected 6 grette slabs, checked " + checked);
+        helper.assertTrue(checked == (ModRegistration.GRETTE_FULL_BUILDING_FAMILY ? 6 : 1),
+                "expected 6 grette slabs (1 while the other five families are staged out), checked " + checked);
         helper.assertTrue(problems.isEmpty(), "incorrect slab loot: " + problems);
         helper.succeed();
     }
@@ -14397,6 +14401,10 @@ public final class NeoECOPrototypeGameTests {
                         ModRegistration.GRETTE_SMOOTH_CRYSTAL_SLAB_ITEM,
                         ModRegistration.GRETTE_SMOOTH_CRYSTAL_STAIRS_ITEM,
                         ModRegistration.GRETTE_SMOOTH_CRYSTAL_WALL_ITEM));
+        boolean fullFamily = ModRegistration.GRETTE_FULL_BUILDING_FAMILY;
+        if (!fullFamily) {
+            families = families.subList(0, 1);
+        }
         record Link(String id, String input, String output, int count) {}
         var links = new ArrayList<Link>();
         for (var family : families) {
@@ -14443,12 +14451,14 @@ public final class NeoECOPrototypeGameTests {
                 links.add(new Link(family.wall() + "_from_stonecutting", main, family.wall(), 1));
             }
         }
-        links.addAll(List.of(
+        if (fullFamily) {
+            links.addAll(List.of(
                 new Link("grette_cut_crystal_block", "grette_crystal_block", "grette_cut_crystal_block", 4),
                 new Link("grette_cut_crystal_block_from_stonecutting", "grette_crystal_block", "grette_cut_crystal_block", 1),
                 new Link("grette_crystal_from_cut_block", "grette_cut_crystal_block", "grette_crystal", 4),
                 new Link("grette_pillar", "grette_cut_crystal_block", "grette_pillar", 2),
                 new Link("grette_pillar_from_stonecutting", "grette_cut_crystal_block", "grette_pillar", 1),
+                new Link("grette_crystal_from_pillar", "grette_pillar", "grette_crystal", 4),
                 new Link("grette_crystal_bricks", "grette_cut_crystal_block", "grette_crystal_bricks", 4),
                 new Link("grette_crystal_bricks_from_stonecutting", "grette_cut_crystal_block", "grette_crystal_bricks", 1),
                 new Link("grette_crystal_from_bricks", "grette_crystal_bricks", "grette_crystal", 4),
@@ -14457,6 +14467,21 @@ public final class NeoECOPrototypeGameTests {
                 new Link("grette_crystal_from_chiseled_block", "grette_chiseled_crystal_block", "grette_crystal", 4),
                 new Link("grette_smooth_crystal_block", "grette_cut_crystal_block", "grette_smooth_crystal_block", 1),
                 new Link("grette_crystal_from_smooth_block", "grette_smooth_crystal_block", "grette_crystal", 4)));
+        } else {
+            links.addAll(List.of(
+                    new Link("grette_crystal_block", "grette_crystal", "grette_crystal_block", 1),
+                    new Link("grette_crystal_from_block", "grette_crystal_block", "grette_crystal", 4),
+                    new Link("grette_crystal_slab", "grette_crystal_block", "grette_crystal_slab", 6),
+                    new Link("grette_crystal_slab_from_stonecutting", "grette_crystal_block", "grette_crystal_slab", 2),
+                    new Link("grette_crystal_stairs", "grette_crystal_block", "grette_crystal_stairs", 4),
+                    new Link("grette_crystal_stairs_from_stonecutting", "grette_crystal_block", "grette_crystal_stairs", 1),
+                    new Link("grette_crystal_wall", "grette_crystal_block", "grette_crystal_wall", 6),
+                    new Link("grette_crystal_wall_from_stonecutting", "grette_crystal_block", "grette_crystal_wall", 1)));
+            if (level.getRecipeManager().byKey(NeoECOPrototype.id("grette_cut_crystal_block")).isPresent()) {
+                helper.fail("hidden Grette variant recipe must not load: grette_cut_crystal_block");
+                return;
+            }
+        }
         for (var link : links) {
             var recipe = level.getRecipeManager().byKey(NeoECOPrototype.id(link.id()));
             if (recipe.isEmpty()) {

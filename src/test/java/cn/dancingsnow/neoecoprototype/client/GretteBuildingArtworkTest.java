@@ -88,9 +88,14 @@ final class GretteBuildingArtworkTest {
     }
 
     @Test
-    void slabAndStairCapsUseCutFacesAndWallsStayStatic() throws IOException {
+    void slabAndStairCapsCarryTheCarvedPatternAndWallsStayStatic() throws IOException {
         try (var jar = release()) {
             String prefix = ROOT + "models/";
+            var whole = JsonParser.parseString(new String(
+                    read(jar, prefix + "block/grette_chiseled_crystal_block.json"), java.nio.charset.StandardCharsets.UTF_8));
+            assertEquals(BLOCK + SIDE + "_pulse",
+                    whole.getAsJsonObject().getAsJsonObject("textures").get("end").getAsString(),
+                    "chiseled block end pulses with its side");
             var models = jar.stream().map(entry -> entry.getName())
                     .filter(path -> path.startsWith(prefix) && path.contains("/grette_chiseled_crystal_")
                             && path.endsWith(".json") && !path.endsWith("_block.json"))
@@ -101,13 +106,11 @@ final class GretteBuildingArtworkTest {
                 var textures = model.getAsJsonObject().getAsJsonObject("textures");
                 assertNotNull(textures, name);
                 boolean wall = name.contains("_wall");
-                boolean slab = name.contains("_slab");
                 String expectedSide = BLOCK + SIDE;
                 assertEquals(expectedSide, textures.get(wall ? "wall" : "side").getAsString(), name);
                 if (!wall) {
-                    String expectedCap = BLOCK + "grette_cut_crystal_block";
                     for (String face : List.of("top", "bottom")) {
-                        assertEquals(expectedCap, textures.get(face).getAsString(), name);
+                        assertEquals(expectedSide, textures.get(face).getAsString(), name);
                     }
                 }
             }
@@ -129,7 +132,7 @@ final class GretteBuildingArtworkTest {
                 "grette_pillar_", List.of("grette_pillar_side", "grette_pillar_top", "grette_pillar_side"),
                 "grette_crystal_brick_", List.of("grette_crystal_bricks", "grette_crystal_bricks",
                         "grette_crystal_bricks"),
-                "grette_chiseled_crystal_", List.of(SIDE, "grette_cut_crystal_block", SIDE),
+                "grette_chiseled_crystal_", List.of(SIDE, SIDE, SIDE),
                 "grette_smooth_crystal_", List.of("grette_smooth_crystal_block", "grette_smooth_crystal_block",
                         "grette_smooth_crystal_block"));
         try (var jar = release()) {
