@@ -67,10 +67,19 @@ jar：`neoecobeta/neoecoae-21.3.3.jar`，SHA-256 `37c6dc944a33a5f16da7cf478702f5
 
 三把尺：类级——源码点名的 141 个 eco 类型全在；成员级——`audit_eco_abi.py` 的 210 条缺失与 21.3.2 逐行相同（父类成员、接口默认方法、构造子三类 javap 假阳性）；构造子级——`audit_eco_ctors.py` 71 个描述符 0 缺。重编（main + test）通过，JUnit 299/299、GameTest 405/405，服务端 mod 列表确认 `Neo ECO AE Extension 21.3.3`。
 
-唯一影响我们设计判断的行为变化在冷却：`LargeWorkstationOverclock.forCoolingTier` 的 `default` 分支从 `aconst_null` 改成 `new LargeWorkstationOverclock(tier, (int) interpolate(tier, 256.0, TIER_2.maxParallelism, TIER_6.max, TIER_9.max), 1)`，并在入口加了 `tier <= 0 -> null`。也就是说 2/6/9 仍是硬编码锚点，其余 tier 现在会插值出一个并行数而不是退回 NORMAL。2026-12-09 我们把某个档位从 8 挪到 9 来绕开「只认 2/6/9」的限制（见 `NeoECOPrototypeGameTests` 里那条注释），这层绕法在 21.3.3 之后不再必要——是否回退属于设计选择，不是兼容性要求。
+唯一影响我们设计判断的行为变化在冷却：`LargeWorkstationOverclock.forCoolingTier` 的 `default` 分支从 `aconst_null` 改成 `new LargeWorkstationOverclock(tier, (int) interpolate(tier, 256.0, TIER_2.maxParallelism, TIER_6.max, TIER_9.max), 1)`，并在入口加了 `tier <= 0 -> null`。也就是说 2/6/9 仍是硬编码锚点，其余 tier 现在会插值出一个并行数而不是退回 NORMAL。2026-12-09 我们把某个档位从 8 挪到 9 来绕开「只认 2/6/9」的限制（见 `NeoECOPrototypeGameTests` 里那条注释），这层绕法在 21.3.3 之后不再必要——是否回退属于设计选择，不是兼容性要求。用户已在 2026-12-30 拍板回退：冰淇淋 9→8、细雪 6→4，守卫改为反射调用 `forCoolingTier` 验证插值，见 `_internal/implementation/cooling-rung-legality.md`。
 
 ## 21.3.3 -> 21.3.3-164f178b0（2026-12-28）
 
 同版本号的后续 CI 构建，不能靠版本号分辨（见附录「同版本号 ≠ 同一颗 jar」）：`neoecobeta/neoecoae-21.3.3-beta.jar`，8,360,452 B，SHA-256 `e3e52f8bcfcbf5692e69d12401b9045cfaa39181cf59072a843bfa97f3c6dd97`；旧基线 `37c6dc94…8b5209` 保留作对照。条目数 5171 不变：**新增 5 个 class**（`ECOProviderStateSnapshot$PrioritySource`、`JointRouteOptimizer$Tier`、`ECOItemSlotSimulation`、`ItemHandlerFacadeMixin`、`ECOWorkstationSettingsS2CPacket`），**删掉 5 条 `.cache/` 条目**，**61 条内容变化**（50 个 class、10 个语言/指南文件、`neoeco.mixin.json`）；eco 自身的 AE2 / LDLib2 / ae2lt 地板未变，我们的 `[21.3.3,)` 地板也不动，GameTest 服务端日志确认实际加载 `21.3.3-164f178b0`。
 
 三把尺：类级——源码点名的 141 个 eco 类型全在；成员级——`audit_eco_abi.py` 的 210 条缺失与 21.3.3 逐行相同（仅文件名一行不同，全是假阳性）；构造子级——`audit_eco_ctors.py` 71 个描述符 0 缺。我们引用的 eco 类中只有 `NeoECOAE`（字节码未变）、`NEConfig`（两个字段加 `volatile`、新增三个 setter）与 `ECOLargeIntegratedWorkingStationBlockEntity`（新增两个缓存字段和一个 lambda、公开 API 未减）落入变更集；13 个 Mixin 目标无一命中。上游内容集中在大集成工作站运行时设置与合成规划修复，新增两条工作站设置指令反馈文案；与我们无 ABI 或玩法交集。重编（main + test）通过，JUnit 301/301、GameTest 411/411 全绿。
+## 21.3.3-164f178b0 -> 21.3.3-0920014d（2026-12-30）
+
+同版本号的第三颗构建：用户提供的 `E:/software E/neoecoae-21.3.3.jar`，8,369,419 B，SHA-256 `0920014df159b40c137ba970394591853dcc7fad57bdb9b995671187109124a4`，存为 `neoecobeta/neoecoae-21.3.3-0920014d.jar`。仓库里原有的 `neoecobeta/neoecoae-21.3.3.jar`（8,361,700 B，SHA-256 `37c6dc94…8b5209`）同样声明 `21.3.3`，却和这颗有 1275 条不同；三颗 21.3.3 里只有 beta 构建在 `mods.toml` 写了 `21.3.3-164f178b0`，文件名带哈希仍是唯一可靠的辨认方式（见附录「同版本号 ≠ 同一颗 jar」）。
+
+逐条目 `name + CRC + length`：5171 条总数不变，**新增 7 个 class**（`ECOLinearBatchDispatch$Offer` / `$Request`、`ECOProcessingPatternDispatcher$ExternalRequest`、`ECOAdvancedAeCpuStatus`、`ECOPackagedPatternBatch` / `$Session`、`ECONativeCpuStatus`），0 删除，49 个 class 内容变化；资源侧 675 个 assets JSON、169 个 data、79 个其他 assets、263 个其他条目变化。eco 自身的 AE2 / LDLib2 / ae2lt 地板未变，我们的 `[21.3.3,)` 地板也不动。
+
+三把尺：类级——编译字节码点名的 167 个 eco 类型 0 缺失；成员级——`audit_eco_abi.py` 的输出与 `21.3.3-beta.jar` 逐行相同（只差 jar 名一行，全是父类成员、接口默认方法与 `<init>` 的 javap 假阳性）；构造子级——`audit_eco_ctors.py` 71 个描述符 0 缺。源码点名且落入变更集的 5 个类（`ECOLargeIntegratedWorkingStationBlockEntity`、`ECOExternalCpuFastPath`、`ECOExternalCpuSupport`、`ComputationCpuEntry`、`Ae2CraftingCpuFastPathMixin`）没有删掉我们引用的成员；唯一 eco Mixin 目标 `ECOComputationDriveRenderer` 字节码逐字节一致（CRC 1612385902），`ECOComputationCellFlipMixin` 的版本锁不动。
+
+实测：按新 jar 重编、JUnit 329/329、GameTest 423/423 全绿，服务端日志确认加载 `Neo ECO AE Extension 21.3.3`；客户端带 `-Dmixin.debug.verbose=true` 启动，11 个 Mixin 类各命中 1 次、0 apply failed，进入渲染阶段。上游这次新增的大型集成工作站冷却液等级 / 降温速率 / 单批并行上限设置、`/neoecoae workstation` 在线调参、原版 AE2 CPU 与 AdvancedAE 量子 CPU 智能翻倍及量子任务暂停恢复、批量发料与深度规划调整，都落在新类和改动的内部调度类上；我们没有直接引用这些新类，4M 合成 CPU 与玩偶 120 并行的口径照旧。

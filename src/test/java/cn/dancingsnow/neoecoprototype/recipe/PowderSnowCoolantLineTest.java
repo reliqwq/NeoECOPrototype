@@ -31,10 +31,12 @@ import org.junit.jupiter.api.Test;
  * 2026-11-18 - "我们这个是特殊的冰淇淋" - so do not "unify" the two files: the dessert is one of ours and no
  * other pack's equivalent is meant to be able to drive a bath.</p>
  *
- * <p>max_overclock is not a free number: eco 21.3.1's LargeWorkstationOverclock.forCoolingTier only maps
- * 2/6/9 (to 8x/32x/64x) and returns null for anything else, which pauses the large workstation with
- * COOLANT_TIER_LOW and never consumes the coolant. The ice cream rung shipped at 8 and silently did nothing
- * until this was caught; the last test below nails every rung to the set upstream actually accepts.</p>
+ * <p>max_overclock has to be a positive integer that eco's
+ * {@code LargeWorkstationOverclock.forCoolingTier} resolves. Eco 21.3.1 only mapped 2/6/9 (to
+ * 8x/32x/64x) and returned null for anything else, so the ice cream's original 8 and powder snow's 4
+ * silently did nothing; we moved them to 9/6 on 2026-12-09. Eco 21.3.3 kept 2/6/9 as anchors and
+ * interpolates between them for any other positive tier, so 8/4 were restored on 2026-12-30. The last
+ * test resolves our rungs through the real upstream method rather than quoting a list of magic numbers.</p>
  */
 class PowderSnowCoolantLineTest {
     private static final Path OUR_COOLING = Path.of("src/main/resources/data/neoecoprototype/recipe/cooling");
@@ -61,10 +63,12 @@ class PowderSnowCoolantLineTest {
         // The output is not decoration - eco's getMaxDrainByOutput (ECOCraftingCoolingController, 21.2.17
         // L212-227) caps the drain by the controller's output hatch, refuses a hatch holding another fluid,
         // and stalls when that hatch is full.
-        // The rung moved 4 -> 6 on 2026-12-09: eco 21.3.1's forCoolingTier only maps 2/6/9, and 4 paused
-        // the large workstation with COOLANT_TIER_LOW instead of draining the snow.
-        assertEquals(6, rung.get("max_overclock").getAsInt(),
-                RUNG + " is the ×32 rung: 6000 coolant buys endurance, and 6 is the lowest rung upstream maps");
+        // The rung moved 4 -> 6 on 2026-12-09 because eco 21.3.1's forCoolingTier only mapped 2/6/9 and
+        // paused the large workstation with COOLANT_TIER_LOW on 4. Eco 21.3.3 interpolates between those
+        // anchors, so 4 is back: 6000 coolant buys endurance, not sodium's parallelism.
+        assertEquals(4, rung.get("max_overclock").getAsInt(),
+                RUNG + " is the interpolated rung between water (2) and sodium (6): 6000 coolant buys"
+                        + " endurance, not an anchor tier");
         var output = rung.getAsJsonObject("output");
         assertTrue(output.has("id"), RUNG + " has no fluid output at all, so the snow is destroyed rather"
                 + " than melted - and the controller would need no output hatch, which is the other half of"
@@ -107,8 +111,8 @@ class PowderSnowCoolantLineTest {
         assertTrue(ourOverclock <= above.get("max_overclock").getAsInt(),
                 "our rung overclocks " + ourOverclock + " while the rung above it only reaches "
                         + above.get("max_overclock").getAsInt() + ". Ladder: " + String.join(" | ", table));
-        assertEquals(6000, ourCoolant, RUNG + " moved off the tuned 6000-coolant, ×32 rung - if the"
-                + " ladder was retuned, fix this line and the release notes");
+        assertEquals(6000, ourCoolant, RUNG + " moved off the tuned 6000-coolant, rung-4 endurance"
+                + " position - if the ladder was retuned, fix this line and the release notes");
     }
 
     /**
@@ -187,24 +191,36 @@ class PowderSnowCoolantLineTest {
     }
 
     /**
-     * A coolant rung that upstream's forCoolingTier does not recognise is worse than no rung: the large
-     * workstation marks it, then pauses on COOLANT_TIER_LOW and never drains a drop. Read the legal set
-     * off the recipes eco itself ships instead of hard-coding 2/6/9 here, so an upstream retune turns this
-     * red and forces us to re-check our two rungs rather than shipping a silent no-op again.
+     * A coolant rung that upstream's forCoolingTier rejects is worse than no rung: the large workstation
+     * marks it, then pauses on COOLANT_TIER_LOW and never drains a drop. Eco 21.3.3 resolves any positive
+     * tier by interpolating between its 2/6/9 anchors instead of restricting us to the tiers its own
+     * recipes use, so call the real method on each of our rungs and check the resolved profile kept both
+     * the tier and a positive parallelism. If a future eco clamps or rejects intermediate tiers again,
+     * this goes red instead of shipping a silent no-op.
      */
     @Test
-    void everyCoolingRungIsOneUpstreamActuallyAccepts() throws IOException {
-        var legal = new TreeSet<Integer>();
-        for (var foreign : listForeignCoolingRungs()) {
-            legal.add(foreign.get("max_overclock").getAsInt());
-        }
-        assertTrue(!legal.isEmpty(), "eco jar carries cooling recipes but none declared a rung");
+    void everyCoolingRungIsOneUpstreamActuallyAccepts() throws Exception {
+        var profile = Class.forName("cn.dancingsnow.neoecoae.blocks.entity.LargeWorkstationOverclock");
+        var forCoolingTier = profile.getMethod("forCoolingTier", int.class);
+        var coolingTier = profile.getMethod("coolingTier");
+        var maxParallelism = profile.getMethod("maxParallelism");
         for (Path path : listOurs()) {
             int rung = read(path).get("max_overclock").getAsInt();
-            assertTrue(legal.contains(rung), path.getFileName() + " uses rung " + rung
-                    + ", which upstream's forCoolingTier does not map - the large workstation will pause"
-                    + " with COOLANT_TIER_LOW and never consume this coolant. Legal rungs: " + legal);
+            Object resolved = forCoolingTier.invoke(null, rung);
+            assertNotNull(resolved, path.getFileName() + " uses rung " + rung
+                    + ", which eco's LargeWorkstationOverclock.forCoolingTier rejects - the large"
+                    + " workstation will pause with COOLANT_TIER_LOW and never consume this coolant");
+            assertEquals(rung, coolingTier.invoke(resolved), path.getFileName()
+                    + " resolved to a different tier than it declared - upstream clamps intermediate"
+                    + " tiers instead of interpolating them");
+            assertTrue((Integer) maxParallelism.invoke(resolved) > 0, path.getFileName()
+                    + " resolved to zero parallelism - the coolant cannot run any batch");
         }
+        int lower = (Integer) maxParallelism.invoke(forCoolingTier.invoke(null, 6));
+        int upper = (Integer) maxParallelism.invoke(forCoolingTier.invoke(null, 9));
+        int middle = (Integer) maxParallelism.invoke(forCoolingTier.invoke(null, 8));
+        assertTrue(lower < middle && middle < upper, "intermediate rung 8 no longer interpolates"
+                + " between eco's 6 and 9 anchors: " + lower + " / " + middle + " / " + upper);
     }
 
     private static List<Path> listOurs() throws IOException {

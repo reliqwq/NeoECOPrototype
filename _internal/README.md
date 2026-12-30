@@ -30,7 +30,7 @@
 - [eco 合成执行链](implementation/eco-crafting-execution.md) — 批量探测状态机、64↔32 震荡、布尔反馈缺口与吞吐口径。
 - [牛奶灌注彩蛋](implementation/milk-infusion-easter-egg.md) — 2i 彩蛋的配方、机器兼容与功能归属。
 - [充能绿晶晶格的放电分支](implementation/charged-lattice-discharge.md) — 直伤 / 闪电两条路径的配置口径、老档默认值不跟改。
-- [冷却液超频档的合法性](implementation/cooling-rung-legality.md) — eco 只映射 2/6/9，标记成功却不消耗的原因与守卫。
+- [冷却液超频档](implementation/cooling-rung-legality.md) — 2/6/9 是锚点、中间档在 21.3.3 靠插值生效，8/4 为什么能恢复与守卫。
 - [CPU 线程与并行](implementation/crafting-cpu-extensions.md) — 三家上游怎么做、自建执行链为什么没做、最终停在哪。
 - [性能基准](implementation/performance-benchmarks.md) — CPU 执行、Jade 悬停、无线唤醒 burst 的实测数据与测法。
 - [玩偶 CPU 快速规划路由](implementation/fast-planner-route.md) — 三把旗子的真实落点、用 fallback 计数证路由。

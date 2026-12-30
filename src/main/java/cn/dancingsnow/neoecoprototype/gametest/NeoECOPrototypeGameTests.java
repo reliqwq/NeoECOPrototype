@@ -23289,11 +23289,12 @@ public final class NeoECOPrototypeGameTests {
      * hard-codes {@code Items.POWDER_SNOW_BUCKET}, so without our override a plain bucket could empty
      * itself here but nothing could ever take the dessert back out.</p>
      *
-     * <p><b>It cools at rung 9.</b> A coolant's rung is not a field in our code - it is a
+     * <p><b>It cools at rung 8.</b> A coolant's rung is not a field in our code - it is a
      * {@code neoecoae:cooling} data recipe's {@code max_overclock} - so the number is read off the loaded
      * recipe and compared against eco's own two anchors on the same scale, water at 2 and its cryotheum
-     * solution at 9. The dessert sat at 8 until 2026-12-09, but eco 21.3.1 only maps 2/6/9, so rung 8
-     * made the large workstation pause with COOLANT_TIER_LOW and never drain the fluid. If eco ever moves
+     * solution at 9. The dessert sat at 8 until 2026-12-09, when eco 21.3.1 only mapped 2/6/9 and rung 8
+     * made the large workstation pause with COOLANT_TIER_LOW; eco 21.3.3 interpolates between those
+     * anchors, so 8 is back and sits between sodium (6) and cryotheum solution (9). If eco ever moves
      * those anchors, the comparison says so instead of quietly agreeing.</p>
      *
      * <p><b>The bottles and the bucket come back.</b> That is the honey-bottle rule, and it lives on the
@@ -23304,7 +23305,7 @@ public final class NeoECOPrototypeGameTests {
      */
     @GameTest(template = "empty", batch = "ice_cream_fluid", timeoutTicks = 400,
             templateNamespace = NeoECOPrototype.MOD_ID)
-    public static void iceCreamPoursASnowBlockAndCoolsAtRungNine(GameTestHelper helper) {
+    public static void iceCreamPoursASnowBlockAndCoolsAtRungEight(GameTestHelper helper) {
         var level = helper.getLevel();
         var fluidId = cn.dancingsnow.neoecoprototype.NeoECOPrototype.id("cryotheum_ice_cream");
         var fluid = net.minecraft.core.registries.BuiltInRegistries.FLUID.getOptional(fluidId);
@@ -23363,9 +23364,9 @@ public final class NeoECOPrototypeGameTests {
 
         // --- the coolant rung, read off the loaded table and not off a file name: eco gates two of its own
         // cooling recipes on whether Mekanism is installed, so a hard-coded path would go red for the wrong
-        // reason. Every loaded cooling recipe is walked, and 9 is then compared against its neighbours.
-        // The rung moved 8 -> 9 on 2026-12-09: eco 21.3.1's forCoolingTier only maps 2/6/9 and returns null
-        // for 8, which paused the large workstation with COOLANT_TIER_LOW before it drained a drop.
+        // reason. Every loaded cooling recipe is walked, and 8 is then compared against its neighbours.
+        // The rung moved 8 -> 9 on 2026-12-09 because eco 21.3.1 only mapped 2/6/9; eco 21.3.3
+        // interpolates between those anchors, so 8 is restored between sodium (6) and cryotheum (9).
         var rungs = new java.util.TreeMap<Integer, java.util.List<String>>();
         for (var holder : level.getRecipeManager().getRecipes()) {
             if (holder.value() instanceof cn.dancingsnow.neoecoae.recipe.CoolingRecipe cooling) {
@@ -23374,16 +23375,20 @@ public final class NeoECOPrototypeGameTests {
                                 .getKey(cooling.input().getFluids()[0].getFluid()).toString());
             }
         }
-        NeoECOPrototype.LOGGER.info("ice cream cooling: the loaded rungs are {}, dessert asked for 9 -> {}",
-                rungs, rungs.get(9));
-        if (rungs.get(9) == null || !rungs.get(9).contains(fluidId.toString())) {
-            helper.fail("no cooling recipe grants rung 9 to " + fluidId + " - the loaded table is " + rungs
+        NeoECOPrototype.LOGGER.info("ice cream cooling: the loaded rungs are {}, dessert asked for 8 -> {}",
+                rungs, rungs.get(8));
+        if (rungs.get(8) == null || !rungs.get(8).contains(fluidId.toString())) {
+            helper.fail("no cooling recipe grants rung 8 to " + fluidId + " - the loaded table is " + rungs
                     + ", so the large workstation would pause with COOLANT_TIER_LOW");
             return;
         }
         if (rungs.lastKey() != 9 || !rungs.get(9).contains("neoecoae:cryotheum_solution")) {
-            helper.fail("rung 9 is not the top rung alongside eco's cryotheum solution: the loaded rungs are "
-                    + rungs + " - the dessert should match the strongest coolant upstream ships");
+            helper.fail("rung 9 is not the top rung with eco's cryotheum solution: the loaded rungs are "
+                    + rungs + " - the dessert should sit one interpolated step below the strongest coolant");
+            return;
+        }
+        if (rungs.floorKey(8) == null || rungs.higherKey(8) == null) {
+            helper.fail("rung 8 does not sit between two upstream anchors: the loaded rungs are " + rungs);
             return;
         }
 
@@ -23676,7 +23681,8 @@ public final class NeoECOPrototypeGameTests {
     /**
      * The rung itself, read off the recipe the game loaded rather than off our JSON: the bath has to accept a
      * fluid the {@code c:} tag names and refuse one it does not, and it has to load at the tuned rung's pair
-     * of numbers (6 since 2026-12-09; 4 was not one eco 21.3.1 accepts).
+     * of numbers (4 restored on 2026-12-30; eco 21.3.1 rejected it with COOLANT_TIER_LOW, 21.3.3
+     * interpolates between its 2/6/9 anchors).
      */
     @GameTest(template = "empty", batch = "powder_snow_fluid", timeoutTicks = 200,
             templateNamespace = NeoECOPrototype.MOD_ID)
@@ -23704,10 +23710,17 @@ public final class NeoECOPrototypeGameTests {
         }
         NeoECOPrototype.LOGGER.info("powder snow rung: coolant {}, overclock {}, output {} x{}", rung.coolant(),
                 rung.maxOverclock(), rung.output().getFluid(), rung.outputAmount());
-        if (rung.coolant() != 6000 || rung.maxOverclock() != 6) {
+        if (rung.coolant() != 6000 || rung.maxOverclock() != 4) {
             helper.fail("the rung loaded as coolant " + rung.coolant() + " and overclock "
-                    + rung.maxOverclock() + ", not the 6000 and 6 set on 2026-12-09 (rung 4 was illegal"
-                    + " under eco 21.3.1's forCoolingTier and paused the workstation)");
+                    + rung.maxOverclock() + ", not the 6000 and 4 restored under eco 21.3.3's"
+                    + " interpolated forCoolingTier");
+            return;
+        }
+        if (!java.util.Objects.equals(
+                cn.dancingsnow.neoecoae.blocks.entity.LargeWorkstationOverclock.forCoolingTier(
+                        rung.maxOverclock()).coolingTier(), rung.maxOverclock())) {
+            helper.fail("eco's forCoolingTier no longer resolves rung " + rung.maxOverclock()
+                    + " - the large workstation would pause with COOLANT_TIER_LOW");
             return;
         }
         if (!rung.output().is(net.minecraft.world.level.material.Fluids.WATER) || rung.outputAmount() != 100) {

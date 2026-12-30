@@ -295,7 +295,19 @@ dependencies {
 // BlockEntity (two new cache fields + one new lambda, no removed public API); none of our Mixin targets
 // moved. The upstream changes are large-workstation settings/planner fixes; compile, JUnit 301/301 and
 // GameTest 411/411 green against it.
-    implementation files("neoecobeta/neoecoae-21.3.3-beta.jar")
+// 2026-12-30: baseline moves to the supplied eco 21.3.3 release build (8,369,419 B, sha256
+// 0920014df159b40c137ba970394591853dcc7fad57bdb9b995671187109124a4), kept as
+// neoecobeta/neoecoae-21.3.3-0920014d.jar. That version string was reused for an older build
+// already on disk (neoecobeta/neoecoae-21.3.3.jar, 8,361,700 B), so the filename carries the hash.
+// Against 21.3.3-164f178b0: 5171 entries unchanged, 7 classes added, 0 removed, 49 classes changed.
+// Three-axis audit: all 167 eco types our bytecode names resolve; audit_eco_abi.py prints the same
+// 210 false-positive lines as the beta baseline; audit_eco_ctors.py 71/71 resolve.
+// ECOComputationDriveRenderer, our only eco Mixin target, is byte-identical (CRC 1612385902), so
+// ECOComputationCellFlipMixin's version lock still holds. Upstream's added workstation settings,
+// /neoecoae workstation command, smart CPU doubling and batch dispatch classes are additive;
+// compile, JUnit 329/329 and GameTest 423/423 green against it; client launch hit all 11 Mixin
+// classes once with 0 apply failed and reached the render stage.
+    implementation files("neoecobeta/neoecoae-21.3.3-0920014d.jar")
     // computatio is jarjar'd inside the eco jar (META-INF/jarjar/), so javac cannot see it there.
     // beta4 moved ExactAmount out of eco's own facade into this library's api package; our
     // infinite-cell handlers implement ExactAmountSource and need the type on the compile classpath.
