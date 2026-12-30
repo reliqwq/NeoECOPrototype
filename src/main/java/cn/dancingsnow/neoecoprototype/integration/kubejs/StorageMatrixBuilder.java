@@ -18,6 +18,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -35,10 +37,10 @@ public final class StorageMatrixBuilder extends ItemBuilder {
     private ResourceLocation boundChemical;
     private ResourceLocation inventoryModel;
     private ResourceLocation driveModel;
-    /** Set by {@link #grows}: the cell makes its bound key instead of storing what the network pushes. */
-    private boolean growing;
-    private long growPerBatch;
-    private long growTicksPerBatch;
+    /** Set by {@link #grows}: the cell makes its bound keys instead of storing what the network pushes. */
+    private final List<BoundGrowth> growths = new ArrayList<>();
+    /** The last typed binder's identity, so two scripts cannot bind the same key twice by accident. */
+    private String lastBoundId;
     private MatrixMaterials.Kind material;
     private Long customBytes;
     private Integer customTotalTypes;
@@ -80,7 +82,7 @@ public final class StorageMatrixBuilder extends ItemBuilder {
         if (material != null) {
             return material;
         }
-        return growing ? MatrixMaterials.Kind.INFINITE : MatrixMaterials.of(type, size);
+        return !growths.isEmpty() ? MatrixMaterials.Kind.INFINITE : MatrixMaterials.of(type, size);
     }
 
     private ResourceLocation inventoryModelOrDefault() {
@@ -141,6 +143,7 @@ public final class StorageMatrixBuilder extends ItemBuilder {
             return resolved;
         };
         this.arbitraryKey = true;
+        this.lastBoundId = null;
         return this;
     }
 
@@ -153,6 +156,7 @@ public final class StorageMatrixBuilder extends ItemBuilder {
     public StorageMatrixBuilder itemType(ResourceLocation id) {
         this.type = StorageMatrixDefinition.MatrixType.ITEM;
         this.arbitraryKey = false;
+        this.lastBoundId = "item:" + id;
         this.key = () -> {
             var item = BuiltInRegistries.ITEM.get(id);
             var key = item == null ? null : AEItemKey.of(item);
@@ -170,6 +174,7 @@ public final class StorageMatrixBuilder extends ItemBuilder {
     public StorageMatrixBuilder fluidType(ResourceLocation id) {
         this.type = StorageMatrixDefinition.MatrixType.FLUID;
         this.arbitraryKey = false;
+        this.lastBoundId = "fluid:" + id;
         this.key = () -> {
             var fluid = BuiltInRegistries.FLUID.get(id);
             var key = fluid == null ? null : AEFluidKey.of(fluid);
@@ -186,6 +191,7 @@ public final class StorageMatrixBuilder extends ItemBuilder {
         this.type = StorageMatrixDefinition.MatrixType.CHEMICAL;
         this.arbitraryKey = false;
         this.boundChemical = id;
+        this.lastBoundId = "chemical:" + id;
         // The body that names Mekanism lives in ChemicalMatrixSupport: KubeJS resolves this class when the
         // builder type is registered, and that happens in packs that never installed Mekanism.
         this.key = () -> ChemicalMatrixSupport.resolve(id, this.id);
@@ -241,21 +247,50 @@ public final class StorageMatrixBuilder extends ItemBuilder {
     }
 
     /**
-     * Turn this matrix into a self-growing one: it hands out {@code perBatch} of whatever
-     * {@code itemType}/{@code fluidType}/{@code chemicalType} bound, jumping once every {@code ticksPerBatch}
-     * world ticks, and it refuses everything pushed into it. Both numbers are required - a cell that took its
-     * speed from the server config would change under a pack that never asked for that.
+     * Bind the last {@code itemType}/{@code fluidType}/{@code chemicalType}/{@code keyType} as one self-growing
+     * product with its own batch and interval. Call a binder then {@code grows(...)} again for up to
+     * {@link cn.dancingsnow.neoecoprototype.items.SimplifySingularityCellItem#MAX_TYPES} products; all bound
+     * keys have to belong to one medium (all items, all fluids, and so on) because the cell mounts in one
+     * row of a drive. Everything pushed into the cell is refused.
      */
-    @Info("让它自产：每 ticksPerBatch 世界刻跳一次，每次 perBatch 个；内容就用 itemType/fluidType/chemicalType 指定")
+    @Info("把最近绑定的 key 加为自产产物：每 ticksPerBatch 世界刻跳一次，每次 perBatch 个；可重复「绑定 + grows」最多 9 种")
     public StorageMatrixBuilder grows(long perBatch, long ticksPerBatch) {
         if (perBatch < 1L || ticksPerBatch < 1L) {
             throw new IllegalArgumentException("grows() needs positive batch and interval: "
                     + perBatch + "/" + ticksPerBatch);
         }
-        this.growing = true;
-        this.growPerBatch = perBatch;
-        this.growTicksPerBatch = ticksPerBatch;
+        if (key == null) {
+            throw new IllegalStateException("Growing matrix '" + this.id
+                    + "' calls grows(...) before binding a key; call itemType(...), fluidType(...),"
+                    + " chemicalType(...) or keyType(() => key) first");
+        }
+        if (growths.size() >= cn.dancingsnow.neoecoprototype.items.SimplifySingularityCellItem.MAX_TYPES) {
+            throw new IllegalStateException("Growing matrix '" + this.id + "' binds more than "
+                    + cn.dancingsnow.neoecoprototype.items.SimplifySingularityCellItem.MAX_TYPES
+                    + " products");
+        }
+        if (lastBoundId != null && growths.stream().anyMatch(g -> lastBoundId.equals(g.id()))) {
+            throw new IllegalStateException("Growing matrix '" + this.id + "' binds " + lastBoundId
+                    + " more than once");
+        }
+        if (lastBoundId != null) {
+            String medium = lastBoundId.substring(0, lastBoundId.indexOf(':'));
+            for (BoundGrowth existing : growths) {
+                if (existing.id() != null && !existing.id().startsWith(medium + ":")) {
+                    throw new IllegalStateException("Growing matrix '" + this.id + "' mixes media "
+                            + existing.id() + " and " + lastBoundId
+                            + "; all products must be of one kind (all items or all fluids, for example)");
+                }
+            }
+        }
+        this.growths.add(new BoundGrowth(key, lastBoundId, perBatch, ticksPerBatch,
+                type != StorageMatrixDefinition.MatrixType.CHEMICAL && !arbitraryKey));
         return this;
+    }
+
+    /** One bound key with its own pace, plus its startup identity when the binder was a typed id. */
+    private record BoundGrowth(Supplier<AEKey> key, String id, long perBatch, long ticksPerBatch,
+                               boolean eager) {
     }
 
     @Info("设置驱动器内格子模型")
@@ -326,14 +361,9 @@ public final class StorageMatrixBuilder extends ItemBuilder {
                     "Matrix '%s' needs Mekanism and Applied Mekanistics for the chemical backend"
                             .formatted(id));
         }
-        if (growing) {
+        if (!growths.isEmpty()) {
             // It answers for itself where its stock is concerned; it still joins the matrix registry, because
             // that is the list the in-drive model pass reads, and a script-made item is only reachable there.
-            if (key == null) {
-                throw new IllegalStateException("Growing matrix '" + id
-                        + "' must bind what it grows with itemType(...), fluidType(...), chemicalType(...)"
-                        + " or keyType(() => key)");
-            }
             if (material == MatrixMaterials.Kind.UNIVERSAL || material == MatrixMaterials.Kind.QUANTUM) {
                 throw new IllegalStateException("Growing matrix '" + id
                         + "' cannot borrow an omni family: that backend stores what the network pushes");
@@ -350,15 +380,21 @@ public final class StorageMatrixBuilder extends ItemBuilder {
             // Resolve what we can while the script is still running, so a wrong item or fluid id is a startup
             // sentence naming the id rather than a crash the first time somebody mounts the cell. The chemical
             // registry is the one that cannot be read yet at this moment (see ChemicalMatrixSupport), so a
-            // chemical growth stays a supplier and resolves on the cell's first runtime read.
-            // Typed shorthand resolves here so a bad id is a startup sentence; an arbitrary supplier stays
-            // lazy, because the mod that owns the key may not have published it by the time scripts run.
-            appeng.api.stacks.AEKey eagerContent =
-                    type == StorageMatrixDefinition.MatrixType.CHEMICAL || arbitraryKey ? null : key.get();
+            // chemical growth stays a supplier and resolves on the cell's first runtime read. An arbitrary
+            // supplier stays lazy for the same reason: its mod may not have published the key yet.
+            List<cn.dancingsnow.neoecoprototype.items.SimplifySingularityCellItem.Entry> entries =
+                    new ArrayList<>();
+            for (BoundGrowth growth : growths) {
+                Supplier<AEKey> bound = growth.key();
+                if (growth.eager()) {
+                    AEKey resolved = bound.get();
+                    bound = () -> resolved;
+                }
+                entries.add(new cn.dancingsnow.neoecoprototype.items.SimplifySingularityCellItem.Entry(
+                        bound, growth.perBatch(), growth.ticksPerBatch()));
+            }
             var grown = new cn.dancingsnow.neoecoprototype.items.SimplifySingularityCellItem(
-                    createItemProperties().stacksTo(1),
-                    eagerContent != null ? () -> eagerContent : key,
-                    growPerBatch, growTicksPerBatch);
+                    createItemProperties().stacksTo(1), entries);
             StorageMatrixRegistry.register(StorageMatrixDefinition.infinite(id, type, SimplifyTier.L1,
                     cn.dancingsnow.neoecoprototype.items.SimplifySingularityCellItem.IDLE_DRAIN,
                     inventoryModelOrDefault(), driveModelOrDefault()), grown);

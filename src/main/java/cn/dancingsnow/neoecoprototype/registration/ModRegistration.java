@@ -774,7 +774,8 @@ public class ModRegistration {
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
                     // 200.0F = 4x obsidian's 50.0F destroyTime, 2400.0F = 2x its 1200.0F blast resistance.
                     // Diamond-tier gate lives in #minecraft:needs_diamond_tool.
-                    .strength(200.0F, 2400.0F).requiresCorrectToolForDrops()));
+                    .strength(200.0F, 2400.0F).requiresCorrectToolForDrops()
+                    .lightLevel(state -> 6)));
     public static final Supplier<BlockItem> METEORITE_CORE_ITEM = ITEMS.register("meteorite_core",
             () -> new BlockItem(METEORITE_CORE.get(), new Item.Properties()));
 

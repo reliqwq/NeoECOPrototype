@@ -338,6 +338,7 @@
   "tooltip.neoecoprototype.singularity_total": "累计产出：%2$s × %1$s",
 
   "tooltip.neoecoprototype.singularity_rate": "效率：每 %2$s %1$s",
+  "tooltip.neoecoprototype.singularity_rate_named": "%3$s 效率：每 %2$s %1$s",
 
   "tooltip.neoecoprototype.singularity_elapsed": "累计时长：%1$s",
 
@@ -496,6 +497,12 @@
   "jei.neoecoprototype.cell_upgrade": "存储单元升格",
 
   "jei.neoecoprototype.processor_assembler.no_match": "这张配方有一种原料当前匹配不到任何物品，无法编码样板。",
+
+  "jei.neoecoprototype.self_grow_yield": "自产矩阵产出",
+
+  "jei.neoecoprototype.self_grow_yield.output": "单次产出：%1$s",
+
+  "jei.neoecoprototype.self_grow_yield.matrix": "矩阵不会消耗；装进驱动器后按世界时间自行产出。",
 
   "block.neoecoprototype.energized_computation_threading_core": "盈能强化线程核心",
 

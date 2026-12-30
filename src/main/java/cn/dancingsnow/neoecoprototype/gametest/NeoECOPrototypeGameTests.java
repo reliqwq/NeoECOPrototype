@@ -15904,6 +15904,112 @@ public final class NeoECOPrototypeGameTests {
     }
 
     /**
+     * A self-growing matrix can bind up to nine keys of one medium, each at its own pace, and drawing one
+     * key's stock must not touch the others. The legacy one-drawn bank has to keep its withdrawals on the
+     * first key so existing stacks do not hand out free stock on load. Like the existing Growth test, this
+     * asserts on Growth rather than on a scripted Item, because the registry is frozen when a GameTest runs.
+     */
+    @GameTest(template = "empty", batch = "singularity_cell_yield", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void selfGrowingCellPaysNineKeysAtTheirOwnPaces(GameTestHelper helper) {
+        var items = java.util.List.of(net.minecraft.world.item.Items.IRON_INGOT,
+                net.minecraft.world.item.Items.GOLD_INGOT, net.minecraft.world.item.Items.COPPER_INGOT,
+                net.minecraft.world.item.Items.DIAMOND, net.minecraft.world.item.Items.EMERALD,
+                net.minecraft.world.item.Items.QUARTZ, net.minecraft.world.item.Items.AMETHYST_SHARD,
+                net.minecraft.world.item.Items.REDSTONE, net.minecraft.world.item.Items.COAL);
+        var entries = new java.util.ArrayList<cn.dancingsnow.neoecoprototype.items.SimplifySingularityCellItem.Entry>();
+        for (int i = 0; i < items.size(); i++) {
+            var key = appeng.api.stacks.AEItemKey.of(items.get(i));
+            entries.add(new cn.dancingsnow.neoecoprototype.items.SimplifySingularityCellItem.Entry(
+                    () -> key, i + 1L, 60L * (i + 1L)));
+        }
+        var growth = new cn.dancingsnow.neoecoprototype.items.SimplifySingularityCellItem.Growth(entries);
+        if (growth.entries().size() != 9 || growth.keyType() != appeng.api.stacks.AEKeyType.items()) {
+            helper.fail("nine item keys should report nine entries of the item medium");
+            return;
+        }
+        // The tenth key and a mixed medium are both refused.
+        var tenth = new java.util.ArrayList<>(entries);
+        tenth.add(new cn.dancingsnow.neoecoprototype.items.SimplifySingularityCellItem.Entry(
+                () -> appeng.api.stacks.AEFluidKey.of(net.minecraft.world.level.material.Fluids.WATER),
+                1L, 60L));
+        try {
+            new cn.dancingsnow.neoecoprototype.items.SimplifySingularityCellItem.Growth(tenth);
+            helper.fail("a cell accepted ten bound keys");
+            return;
+        } catch (IllegalArgumentException expected) {
+            // expected
+        }
+        var mixed = java.util.List.of(entries.getFirst(),
+                new cn.dancingsnow.neoecoprototype.items.SimplifySingularityCellItem.Entry(
+                        () -> appeng.api.stacks.AEFluidKey.of(net.minecraft.world.level.material.Fluids.WATER),
+                        1L, 60L));
+        try {
+            new cn.dancingsnow.neoecoprototype.items.SimplifySingularityCellItem.Growth(mixed).keyType();
+            helper.fail("a cell mixed items and fluids without complaining");
+            return;
+        } catch (IllegalStateException expected) {
+            // expected
+        }
+
+        // The registry is frozen during a GameTest, so a new Item cannot be built here: the nine-key
+        // arithmetic is asserted on Growth, while the stack and bank path stays covered by the existing
+        // registered-cell test.
+        var bank = cn.dancingsnow.neoecoprototype.items.SimplifySingularityCellItem.Bank.fresh(0L);
+        long expectedTotal = 0L;
+        for (int i = 0; i < entries.size(); i++) {
+            var entry = entries.get(i);
+            long expected = 3600L / entry.ticksPerBatch() * entry.perBatch();
+            long ready = growth.readyAt(bank, entry.content(), 3600L);
+            if (ready != expected) {
+                helper.fail("product " + i + " should have " + expected + " ready at " + entry.ticksPerBatch()
+                        + " ticks per " + entry.perBatch() + ", got " + ready);
+                return;
+            }
+            expectedTotal += expected;
+        }
+        if (growth.readyAt(bank, 3600L) != expectedTotal) {
+            helper.fail("the cell's total stock does not sum its nine products");
+            return;
+        }
+        var first = entries.getFirst().content();
+        var second = entries.get(1).content();
+        var drawnFirst = bank.withDrawn(first, 2L, first);
+        long firstExpected = 3600L / entries.getFirst().ticksPerBatch() * entries.getFirst().perBatch() - 2L;
+        long secondExpected = 3600L / entries.get(1).ticksPerBatch() * entries.get(1).perBatch();
+        if (growth.readyAt(drawnFirst, first, 3600L) != firstExpected
+                || growth.readyAt(drawnFirst, second, 3600L) != secondExpected) {
+            helper.fail("drawing two of the first key left "
+                    + growth.readyAt(drawnFirst, first, 3600L) + " instead of " + firstExpected
+                    + " and moved the second key to " + growth.readyAt(drawnFirst, second, 3600L));
+            return;
+        }
+        // Legacy single-drawn banks keep their withdrawals on the first key and migrate on the next write.
+        var legacy = new cn.dancingsnow.neoecoprototype.items.SimplifySingularityCellItem.Bank(0L, 3L);
+        if (legacy.drawnFor(first, first) != 3L || legacy.drawnFor(second, first) != 0L) {
+            helper.fail("a legacy bank did not map its drawn counter onto the first key");
+            return;
+        }
+        var migrated = legacy.withDrawn(second, 5L, first);
+        if (migrated.drawn() != 0L || migrated.drawnFor(first, first) != 3L
+                || migrated.drawnFor(second, first) != 5L) {
+            helper.fail("migrating a legacy bank lost the old counter or kept the legacy field");
+            return;
+        }
+        var registered = ModRegistration.SIMPLIFY_SINGULARITY_CELL.get();
+        long interval = cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig
+                .singularityCellTicksPerBatch();
+        long batch = cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig
+                .singularityCellAmountPerBatch();
+        if (registered.growth().readyAt(legacy, registered.content(), 3L * interval)
+                != 3L * batch - 3L) {
+            helper.fail("the registered cell ignored a legacy bank's drawn counter");
+            return;
+        }
+        helper.succeed();
+    }
+
+    /**
      * The brackets around the host icon on the computation and crafting panels are the one panel cell eco
      * asks the <em>tier</em> about rather than the block - {@code HostPanelTier.drawMarker} reads
      * {@code IECOTier.getHostMarkerTexture()}. Both facts matter: eco's own tiers leave that method alone, so
@@ -18715,6 +18821,11 @@ public final class NeoECOPrototypeGameTests {
                     + " instead of the meteorite core");
             return;
         }
+        int emission = level.getBlockState(centre).getLightEmission();
+        if (emission != 6) {
+            helper.fail("the meteorite core should emit light 6, got " + emission);
+            return;
+        }
         var table = readResource("/data/neoecoprototype/loot_table/blocks/meteorite_core.json", helper);
         if (!table.contains("\"neoecoprototype:meteorite_core\"")) {
             helper.fail("the core's loot table does not give the core back, so mining it destroys it: "
@@ -18763,17 +18874,28 @@ public final class NeoECOPrototypeGameTests {
                     + large.display().itemOutput());
             return;
         }
+        boolean corePaid = false;
+        boolean cryotheumPaid = false;
         boolean grettePaid = false;
         for (var sized : large.display().inputItems()) {
             var choices = sized.ingredient().getItems();
-            if (choices.length == 1 && choices[0].is(ModRegistration.GRETTE_CRYSTAL_BLOCK_ITEM.get())
+            if (choices.length != 1) continue;
+            if (choices[0].is(ModRegistration.METEORITE_CORE_ITEM.get()) && sized.count() == 3) {
+                corePaid = true;
+            }
+            if (choices[0].is(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                            "neoecoae", "cryotheum_crystal"))) && sized.count() == 256) {
+                cryotheumPaid = true;
+            }
+            if (choices[0].is(ModRegistration.GRETTE_CRYSTAL_BLOCK_ITEM.get())
                     && sized.count() == 1024) {
                 grettePaid = true;
             }
         }
-        if (!grettePaid) {
-            helper.fail("the cryotheum matrix recipe must spend 1024 grette crystal blocks, got "
-                    + large.display().inputItems());
+        if (!corePaid || !cryotheumPaid || !grettePaid) {
+            helper.fail("the cryotheum matrix recipe must spend 3 meteorite cores, 256 cryotheum crystals"
+                    + " and 1024 grette crystal blocks, got " + large.display().inputItems());
             return;
         }
         helper.succeed();
@@ -19540,9 +19662,9 @@ public final class NeoECOPrototypeGameTests {
             return;
         }
         var afterPay = stack.get(ModRegistration.SINGULARITY_CELL_BANK.get());
-        if (afterPay == null || afterPay.drawn() != 3L * batch) {
-            helper.fail("paying out should have written drawn=" + (3L * batch) + " onto the stack,"
-                    + " but the stack holds " + afterPay);
+        if (afterPay == null || afterPay.drawnFor(singularity, singularity) != 3L * batch) {
+            helper.fail("paying out should have written drawn=" + (3L * batch)
+                    + " for the singularity onto the stack, but the stack holds " + afterPay);
             return;
         }
         var drained = new appeng.api.stacks.KeyCounter();

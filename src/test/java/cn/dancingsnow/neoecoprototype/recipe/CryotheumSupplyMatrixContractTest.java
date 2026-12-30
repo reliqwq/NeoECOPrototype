@@ -18,9 +18,9 @@ import org.junit.jupiter.api.Test;
  * The comet-heart supply matrix is a Java-registered twin of eco's infinite resource cell, locked to
  * cryotheum solution and crafted on the large integrated working station. Its recipe spends the full
  * 1024000 mB capacity of one non-smart-cooling input hatch
- * ({@code ECOLargeIntegratedWorkingStationInputHatchBlockEntity.CAPACITY}), spends 1024 grette crystal
- * blocks, and its icon and drive chip housing are cyan remaps of eco's infinite-resource sprites under
- * the artist's permission.
+ * ({@code ECOLargeIntegratedWorkingStationInputHatchBlockEntity.CAPACITY}), spends 3 meteorite cores,
+ * 256 cryotheum crystals and 1024 grette crystal blocks, and its icon and drive chip housing are cyan
+ * remaps of eco's infinite-resource sprites under the artist's permission.
  */
 final class CryotheumSupplyMatrixContractTest {
 
@@ -34,15 +34,17 @@ final class CryotheumSupplyMatrixContractTest {
         var recipe = JsonParser.parseString(Files.readString(RECIPE)).getAsJsonObject();
         assertEquals("neoecoae:large_integrated_working_station", recipe.get("type").getAsString());
         var items = recipe.getAsJsonArray("inputItems");
-        assertEquals(4, items.size(), "four item ingredients expected");
+        assertEquals(5, items.size(), "five item ingredients expected");
         assertEquals("neoecoprototype:meteorite_core", items.get(0).getAsJsonObject().get("item").getAsString());
         assertEquals(3, items.get(0).getAsJsonObject().get("count").getAsInt());
-        assertEquals("neoecoae:eco_infinite_item_cell", items.get(1).getAsJsonObject().get("item").getAsString());
-        assertEquals(1, items.get(1).getAsJsonObject().get("count").getAsInt());
-        assertEquals("neoecoae:eco_infinite_cell_component", items.get(2).getAsJsonObject().get("item").getAsString());
-        assertEquals(16, items.get(2).getAsJsonObject().get("count").getAsInt());
-        assertEquals("neoecoprototype:grette_crystal_block", items.get(3).getAsJsonObject().get("item").getAsString());
-        assertEquals(1024, items.get(3).getAsJsonObject().get("count").getAsInt());
+        assertEquals("neoecoae:cryotheum_crystal", items.get(1).getAsJsonObject().get("item").getAsString());
+        assertEquals(256, items.get(1).getAsJsonObject().get("count").getAsInt());
+        assertEquals("neoecoae:eco_infinite_item_cell", items.get(2).getAsJsonObject().get("item").getAsString());
+        assertEquals(1, items.get(2).getAsJsonObject().get("count").getAsInt());
+        assertEquals("neoecoae:eco_infinite_cell_component", items.get(3).getAsJsonObject().get("item").getAsString());
+        assertEquals(16, items.get(3).getAsJsonObject().get("count").getAsInt());
+        assertEquals("neoecoprototype:grette_crystal_block", items.get(4).getAsJsonObject().get("item").getAsString());
+        assertEquals(1024, items.get(4).getAsJsonObject().get("count").getAsInt());
         var fluid = recipe.getAsJsonObject("inputFluid");
         assertEquals("neoecoae:cryotheum_solution", fluid.get("fluid").getAsString());
         assertEquals(1024000, fluid.get("amount").getAsInt(),

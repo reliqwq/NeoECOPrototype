@@ -370,6 +370,7 @@
   "tooltip.neoecoprototype.singularity_total": "Total grown: %2$s × %1$s",
 
   "tooltip.neoecoprototype.singularity_rate": "Rate: %1$s per %2$s",
+  "tooltip.neoecoprototype.singularity_rate_named": "%3$s: %1$s per %2$s",
 
   "tooltip.neoecoprototype.singularity_elapsed": "Counting for: %1$s",
 
@@ -496,6 +497,12 @@
   "jei.neoecoprototype.cell_upgrade": "Storage Cell Upgrade",
 
   "jei.neoecoprototype.processor_assembler.no_match": "One ingredient of this recipe currently matches no item, so no pattern can be encoded.",
+
+  "jei.neoecoprototype.self_grow_yield": "Self-Growing Matrix Yield",
+
+  "jei.neoecoprototype.self_grow_yield.output": "Yield per batch: %1$s",
+
+  "jei.neoecoprototype.self_grow_yield.matrix": "The matrix is not consumed; mount it in a drive to grow on world time.",
 
   "block.neoecoprototype.energized_computation_threading_core": "Energized Reinforced Threading Core",
 

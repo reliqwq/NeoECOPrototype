@@ -60,6 +60,19 @@ StartupEvents.registry('item', event => {
 
 两个参数必须为正，这是脚本自己的数字，不读服务端配置。产量按绑定 key 的计量单位算：物品按个，流体按 mB；128 桶岩浆对应 128000。往里推东西一律拒收；放背包里不算进度。库存没有上限，长到 `long` 顶就饱和、不回绕。它没有字节预算，`bytes(...)` / `size(...)` / `totalTypes(...)` 都会被拒绝；不写 `material` 时默认穿无限家族的银灰外壳。
 
+`.grows(...)` 把最近一次 `itemType(...)` / `fluidType(...)` / `chemicalType(...)` / `keyType(() => key)` 绑定的 key 加为一条自产产物，带自己的产量与间隔；再写一次「绑定 + `.grows(...)`」就追加下一种，**最多 9 种**，且所有 key 必须同属一种介质（全是物品、全是流体……），不能重复绑同一个 key：
+
+```js
+StartupEvents.registry('item', event => {
+  event.create('ore_grower', 'neoecoprototype:storage_matrix')
+       .itemType('minecraft:iron_ingot').grows(4, 600)
+       .itemType('minecraft:gold_ingot').grows(2, 1200)
+       .itemType('minecraft:copper_ingot').grows(8, 300)
+})
+```
+
+`chemicalType(...)` 要 Mekanism + Applied Mekanistics，`keyType(() => key)` 给魔源、闪电这类任意 AEKey（键对象自己从对应模组 API 拿），这两类在脚本阶段还读不到注册表，所以留到首次运行时解析。`eco_supply_cell` 是另一套东西：它按网络需求无限供给，允许混绑跨介质，不是按世界刻自产。
+
 ### 无限供给矩阵
 
 `neoecoprototype:eco_supply_cell` 用的是 eco 的 `ECOInfiniteResourceCell` 引擎，跟上面的无限盘不是一回事：它不存东西，网络需要时直接刷出来，推进来的同类资源直接销毁，别的键不收。

@@ -39,6 +39,8 @@
 
 `ModRegistration.METEORITE_CORE` 的 `strength` 从 4.0 / 12.0 改到 200.0 / 2400.0：200.0 是黑曜石 50.0 的四倍，用同一把镐挖就是四倍时间；2400.0 是黑曜石 1200.0 的两倍，所以陨石核心既挖得慢也炸不掉（原先 12.0 连石头都不如，末地水晶或凋灵一炸就没，配方唯一输入会被顺手清掉）。`everyPlacedBlockIsStonePickaxeGated` 原先断言「本模组没有任何方块高于石镐」，现在加了 `DIAMOND_GATED_BLOCKS` 例外并把断言收紧成：钻石档恰好只有陨石核心，运行时 `BlockTags.NEEDS_DIAMOND_TOOL` 与 `requiresCorrectToolForDrops()` 都为真，`getDestroySpeed` 对黑曜石之比是 4.0、`getExplosionResistance` 是 2.0。
 
+核心默认发光 6（`lightLevel(state -> 6)`），让它在末地空腔里能直接被看见。这个数刻意压在下面两条方块光判据之下：原版结冰要方块光 `< 10`，普通冰 `randomTick` 化水要方块光 `> 11 - lightBlock`（冰的 lightBlock 为 1，即 `> 10`），所以核心自身和紧邻的 5 格光都不会把极寒场的冰化掉。`meteoriteCoreLandsAtTheCometCentre` 里钉住 `getLightEmission() == 6`。
+
 ## 陨石核心的极寒场
 
 按设定陨石核心是极寒的，靠近就该冻伤、旁边的水就该结冰。原版这两件事都不是「温度场」，`MeteoriteColdField` 照着真实机制绕开了它们在末地不生效的原因。

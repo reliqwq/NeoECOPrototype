@@ -6,7 +6,7 @@
 
 ## 大集成配方的数字从哪来
 
-`data/neoecoprototype/recipe/large_integrated_working_station/eco_infinite_cryotheum_solution_cell.json` 用 `neoecoae:large_integrated_working_station`：3 个 `neoecoprototype:meteorite_core`、1 个 `neoecoae:eco_infinite_item_cell`、16 个 `neoecoae:eco_infinite_cell_component`、1024 个 `neoecoprototype:grette_crystal_block`，加满一舱凛冰溶液，出 1 张矩阵，能耗 16384000。格力特水晶块是 1024 整（和 1024000 mB 一样按 1024 的档位取数），把彗星尾巴上采到的建筑水晶一并吃进这条终局配方。
+`data/neoecoprototype/recipe/large_integrated_working_station/eco_infinite_cryotheum_solution_cell.json` 用 `neoecoae:large_integrated_working_station`：3 个 `neoecoprototype:meteorite_core`、256 个 `neoecoae:cryotheum_crystal`（天外寒冰）、1 个 `neoecoae:eco_infinite_item_cell`、16 个 `neoecoae:eco_infinite_cell_component`、1024 个 `neoecoprototype:grette_crystal_block`，加满一舱凛冰溶液，出 1 张矩阵，能耗 16384000。陨石核心仍是最难拿的 3 个，天外寒冰和格力特水晶块按 256 / 1024 的档位把矿线收进这条终局配方；`LargeIntegratedWorkingStationRecipe.MAX_ITEM_INPUTS` 是 12，五项输入远没触顶。
 
 流体量 **1024000 mB** 不是拍的：`ECOLargeIntegratedWorkingStationInputHatchBlockEntity.CAPACITY` 就是 1024000（1024 桶），智能冷却模块另算 `SMART_COOLING_CAPACITY = 16384000`。eco 自带 `large_integrated_working_station_smart_cooling_module.json` 写的 512000 只用了半舱，别把它当成大集成上限照抄。能量 16384000 对齐 eco 的 `integrated_working_station_module_empty.json`，同属大集成高档配方。
 

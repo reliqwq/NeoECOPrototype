@@ -84,6 +84,13 @@ StartupEvents.registry('item', event => {
     .grows(1, 1200)
     .displayName('氢气自产矩阵 | 每 1200 刻 1')
 
+  // 一只自产矩阵最多 9 种同介质产物，每种各有自己的产量与间隔
+  event.create('ore_grower', 'neoecoprototype:storage_matrix')
+    .itemType('minecraft:iron_ingot').grows(4, 600)
+    .itemType('minecraft:gold_ingot').grows(2, 1200)
+    .itemType('minecraft:copper_ingot').grows(8, 300)
+    .displayName('矿石自产矩阵')
+
   // eco 引擎的供给矩阵：不存东西，网络要就刷，推入的同类直接销毁。可绑多个，顺序就是 tooltip 里的顺序
   event.create('infinite_base_resources', 'neoecoprototype:eco_supply_cell')
     .suppliesFluid('minecraft:water')

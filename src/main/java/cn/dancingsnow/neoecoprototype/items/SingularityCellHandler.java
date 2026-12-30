@@ -153,6 +153,17 @@ public final class SingularityCellHandler implements IECOCellHandler {
             return bank == null ? 0L : item.readyAt(bank, now);
         }
 
+        /** Ready stock of one bound key; the key's own pace decides, not the first key's. */
+        private long readyFor(AEKey what) {
+            SimplifySingularityCellItem item = cellItem();
+            long now = serverGameTime();
+            if (item == null || now < 0L) {
+                return 0L;
+            }
+            var bank = SimplifySingularityCellItem.stampIfNeeded(stack, now, mayStamp());
+            return bank == null ? 0L : item.growth().readyAt(bank, what, now);
+        }
+
         @Override
         public long insert(AEKey what, long amount, Actionable mode, IActionSource source) {
             // It grows its own stock; anything pushed at it is refused outright.
@@ -162,10 +173,10 @@ public final class SingularityCellHandler implements IECOCellHandler {
         @Override
         public long extract(AEKey what, long amount, Actionable mode, IActionSource source) {
             SimplifySingularityCellItem item = cellItem();
-            if (item == null || !item.content().equals(what)) {
+            if (item == null || !item.growth().pays(what)) {
                 return 0L;
             }
-            long ready = ready();
+            long ready = readyFor(what);
             long taken = Math.min(amount, ready);
             if (taken <= 0L) {
                 return 0L;
@@ -173,8 +184,10 @@ public final class SingularityCellHandler implements IECOCellHandler {
             if (mode == Actionable.MODULATE) {
                 var bank = stack.get(SimplifySingularityCellItem.bankComponent());
                 if (bank != null) {
+                    AEKey legacyKey = item.content();
+                    long drawn = bank.drawnFor(what, legacyKey) + taken;
                     stack.set(SimplifySingularityCellItem.bankComponent(),
-                            new SimplifySingularityCellItem.Bank(bank.startGameTime(), bank.drawn() + taken));
+                            bank.withDrawn(what, drawn, legacyKey));
                 }
                 // Both our drive and eco's LD drive refresh their LED and persist the stack in
                 // saveChanges(); without this a cell taken down to zero keeps its blue light.
@@ -185,9 +198,21 @@ public final class SingularityCellHandler implements IECOCellHandler {
 
         @Override
         public void getAvailableStacks(KeyCounter out) {
-            long ready = ready();
-            if (ready > 0L) {
-                out.add(cellItem().content(), ready);
+            SimplifySingularityCellItem item = cellItem();
+            long now = serverGameTime();
+            if (item == null || now < 0L) {
+                return;
+            }
+            var bank = SimplifySingularityCellItem.stampIfNeeded(stack, now, mayStamp());
+            if (bank == null) {
+                return;
+            }
+            AEKey legacyKey = item.content();
+            for (SimplifySingularityCellItem.Entry entry : item.growth().entries()) {
+                long ready = entry.readyAt(bank, now, legacyKey);
+                if (ready > 0L) {
+                    out.add(entry.content(), ready);
+                }
             }
         }
 
@@ -250,12 +275,23 @@ public final class SingularityCellHandler implements IECOCellHandler {
 
         @Override
         public long getStoredItemTypes() {
-            return ready() > 0L ? 1L : 0L;
+            SimplifySingularityCellItem item = cellItem();
+            if (item == null) {
+                return 0L;
+            }
+            long count = 0L;
+            for (SimplifySingularityCellItem.Entry entry : item.growth().entries()) {
+                if (readyFor(entry.content()) > 0L) {
+                    count++;
+                }
+            }
+            return count;
         }
 
         @Override
         public long getTotalItemTypes() {
-            return SimplifySingularityCellItem.TYPES;
+            SimplifySingularityCellItem item = cellItem();
+            return item == null ? 0L : item.growth().entries().size();
         }
 
         @Override

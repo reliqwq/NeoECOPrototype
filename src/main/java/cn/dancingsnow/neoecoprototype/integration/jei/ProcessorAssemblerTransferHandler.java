@@ -34,7 +34,10 @@ import java.util.Optional;
  * its own slot, which is exactly the shape {@code ProcessorAssemblerRecipes.resolve} expects.
  *
  * <p>{@code EncodingHelper} is AE2's internal encoding entry point; it is the only way to fill the terminal
- * the way AE2 itself does, and ae2jeiintegration already calls it too.
+ * the way AE2 itself does, and ae2jeiintegration already calls it too. It sends one {@code SET_FILTER}
+ * packet per input and output slot, so it must only run when JEI actually transfers: refreshing the "+"
+ * button calls {@code transferRecipe(..., false, false)} to check whether a transfer is possible, and
+ * calling the encoder there floods the server and trips {@code disconnect.exceeded_packet_rate}.
  */
 public final class ProcessorAssemblerTransferHandler
         implements IRecipeTransferHandler<PatternEncodingTermMenu, ProcessorAssemblerRecipe> {
@@ -70,7 +73,7 @@ public final class ProcessorAssemblerTransferHandler
     @Override
     @Nullable
     public IRecipeTransferError transferRecipe(PatternEncodingTermMenu menu, ProcessorAssemblerRecipe recipe,
-            IRecipeSlotsView recipeSlotsView, Player player, boolean simulate, boolean handleErrors) {
+            IRecipeSlotsView recipeSlotsView, Player player, boolean maxTransfer, boolean doTransfer) {
         List<List<GenericStack>> inputs = new ArrayList<>(recipe.ingredients().size());
         for (Ingredient ingredient : recipe.ingredients()) {
             ItemStack[] choices = ingredient.getItems();
@@ -89,7 +92,7 @@ public final class ProcessorAssemblerTransferHandler
         if (recipe.hasFluidOutput()) {
             outputs.add(new GenericStack(AEFluidKey.of(recipe.fluidResult()), recipe.fluidResult().getAmount()));
         }
-        if (!simulate) EncodingHelper.encodeProcessingRecipe(menu, inputs, outputs);
+        if (doTransfer) EncodingHelper.encodeProcessingRecipe(menu, inputs, outputs);
         return null;
     }
 }

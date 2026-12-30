@@ -4,21 +4,27 @@ import cn.dancingsnow.neoecoae.integration.jei.NeoECOAEJeiPlugin;
 import cn.dancingsnow.neoecoprototype.NeoECOPrototype;
 import cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig;
 import cn.dancingsnow.neoecoprototype.integration.dataenergistics.MusicKey;
+import cn.dancingsnow.neoecoprototype.integration.lightning.LightningSelfSupplyJei;
+import cn.dancingsnow.neoecoprototype.items.SimplifySingularityCellItem;
 import cn.dancingsnow.neoecoprototype.recipe.ProcessorAssemblerRecipe;
 import cn.dancingsnow.neoecoprototype.registration.ModRegistration;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.registration.IModIngredientRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.neoforged.fml.ModList;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** Adds the processor assembler page; the L1 structures ride on eco's multiblock category. */
@@ -52,7 +58,8 @@ public final class NeoECOPrototypeJeiPlugin implements IModPlugin {
         var guiHelper = registration.getJeiHelpers().getGuiHelper();
         registration.addRecipeCategories(new ProcessorAssemblerCategory(guiHelper, false),
                 new ProcessorAssemblerCategory(guiHelper, true));
-        registration.addRecipeCategories(new CellUpgradeCategory(registration.getJeiHelpers().getGuiHelper()));
+        registration.addRecipeCategories(new CellUpgradeCategory(guiHelper),
+                new SelfGrowYieldCategory(guiHelper));
     }
 
     /**
@@ -61,12 +68,28 @@ public final class NeoECOPrototypeJeiPlugin implements IModPlugin {
      * an unobtainable entry in JEI's search list - which is also why {@link #MUSIC_VISIBLE_IN_JEI} gates it
      * while the machines that produce the key are withheld.
      *
-     * <p>The converter half teaches ae2jeiintegration's generic-stack bridge about the key, which is what
-     * makes Data Energistics' reassembler page draw our icon instead of an iconless wrapped stack. Both
-     * halves name optional mods and are therefore only touched behind their {@code ModList} checks.
+     * <p>Ars Énergistique's source is registered while arseng is loaded: unlike music data it is a live
+     * content of the self-growing source cell, and Ars Énergistique ships no JEI plugin of its own, so
+     * {@link ArsSourceIngredient} supplies the ingredient and draws with arseng's own terminal sprite.
+     * AE2LT is the opposite — its {@code LightningIngredientPlugin} already registers the lightning
+     * ingredient and its ae2jeiintegration converter, so {@link LightningYieldSupport} only borrows
+     * that type in the yield slot. Registering a second type for {@code LightningKey} would make JEI's
+     * {@code RegisteredIngredients} throw a duplicate-key exception on the recipes-update packet.
+     *
+     * <p>The converter half teaches ae2jeiintegration's generic-stack bridge about our keys, which is
+     * also what makes AE2 terminals and ae2jeiintegration's categories draw their icons instead of an
+     * iconless wrapped stack. Every half names optional mods and is therefore only touched behind its
+     * {@code ModList} check.
      */
     @Override
     public void registerIngredients(IModIngredientRegistration registration) {
+        if (ModList.get().isLoaded("arseng")) {
+            ArsSourceIngredient.register(registration);
+            if (ModList.get().isLoaded("ae2jeiintegration")) {
+                tamaized.ae2jeiintegration.api.integrations.jei.IngredientConverters.register(
+                        new ArsSourceIngredientConverter());
+            }
+        }
         if (!MUSIC_VISIBLE_IN_JEI || !ModList.get().isLoaded("data_energistics")) {
             return;
         }
@@ -91,6 +114,10 @@ public final class NeoECOPrototypeJeiPlugin implements IModPlugin {
                         cn.dancingsnow.neoecoprototype.multiblock.definition.SimplifyComputationDefinition.L1),
                 new cn.dancingsnow.neoecoae.integration.common.xei.multiblock.MultiBlockInfoWrapper(
                         cn.dancingsnow.neoecoprototype.multiblock.definition.SimplifyCraftingDefinition.L1)));
+        // Self-growing cells have no inputs and no machine GUI, so their yield goes on its own page. Walking
+        // the item registry picks up the three registered members, the optional source cell and every cell a
+        // KubeJS script built with grows(...), without a second list to keep in sync.
+        registration.addRecipes(SelfGrowYieldCategory.TYPE, selfGrowYields());
         var level = net.minecraft.client.Minecraft.getInstance().level;
         if (MUSIC_VISIBLE_IN_JEI && ModList.get().isLoaded("data_energistics")) {
             registration.addIngredientInfo(MusicKey.INSTANCE, MusicDataIngredient.TYPE,
@@ -145,6 +172,9 @@ public final class NeoECOPrototypeJeiPlugin implements IModPlugin {
         registration.addRecipeCatalyst(
                 ModRegistration.EC9_ASSEMBLER_BLOCK.get(),
                 ProcessorAssemblerCategory.EC9_TYPE);
+        // No matrix catalysts: the yield category has no machine GUI, and the matrices already sit in
+        // its INPUT slots. Registering every registered and scripted matrix as a catalyst would stack
+        // a column of identical icons on the category's left rail with no extra lookup power.
         if (TRINITY_VISIBLE_IN_JEI) {
             registration.addRecipeCatalyst(
                     ModRegistration.SIMPLIFY_TRINITY_CONTROLLER_BLOCK.get(),
@@ -165,6 +195,39 @@ public final class NeoECOPrototypeJeiPlugin implements IModPlugin {
         registration.addRecipeTransferHandler(
                 new ProcessorAssemblerTransferHandler(registration.getTransferHelper(), ProcessorAssemblerCategory.EC9_TYPE),
                 ProcessorAssemblerCategory.EC9_TYPE);
+    }
+
+    /** Every registered or scripted matrix that grows its own content, plus the optional lightning one. */
+    private static List<Item> selfGrowMatrices() {
+        List<Item> matrices = new ArrayList<>();
+        for (Item item : BuiltInRegistries.ITEM) {
+            if (item instanceof SimplifySingularityCellItem) {
+                matrices.add(item);
+            }
+        }
+        if (ModList.get().isLoaded("ae2lt") && ModRegistration.LIGHTNING_SELF_SUPPLY_MATRIX != null) {
+            matrices.add(ModRegistration.LIGHTNING_SELF_SUPPLY_MATRIX.get());
+        }
+        return matrices;
+    }
+
+    private static List<SelfGrowYield> selfGrowYields() {
+        List<SelfGrowYield> yields = new ArrayList<>();
+        for (Item matrix : selfGrowMatrices()) {
+            try {
+                if (matrix instanceof SimplifySingularityCellItem cell) {
+                    yields.add(SelfGrowYield.of(cell));
+                } else if (ModList.get().isLoaded("ae2lt")) {
+                    yields.add(LightningSelfSupplyJei.yield());
+                }
+            } catch (RuntimeException e) {
+                // One scripted cell whose content supplier cannot resolve must not take down every other
+                // JEI recipe on reload; the warning names the item so the pack author can fix the script.
+                NeoECOPrototype.LOGGER.warn("Skipping JEI yield row for {} because its content could not be resolved",
+                        BuiltInRegistries.ITEM.getKey(matrix), e);
+            }
+        }
+        return yields;
     }
 
     @Override
