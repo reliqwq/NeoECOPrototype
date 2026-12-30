@@ -18,3 +18,5 @@ Neo ECO Prototype adds L1 early-game multiblocks for Applied Energistics 2 and E
   - <ItemImage id="neoecoprototype:migration_drive_1_4" scale="0.6" />[Flash Ascension Drives](flash_ascension_drives.md), upgrades formed subsystems in place
   - <ItemImage id="neoecoprototype:simplify_powered_me_interface" scale="0.6" />[Powered Interfaces](powered_interface.md), large-slot interfaces that power the grid
   - <ItemImage id="neoecoprototype:subsystem_channel_module" scale="0.6" />[ECOP Channel Core](subsystem_channel_module.md), six wireless channel faces
+3. Gather the endgame source rock:
+  - <ItemImage id="neoecoprototype:meteorite_core" scale="0.6" />[Source Rock Resources](source_rock_resources.md), find meteorite comets high in the End's void for the infinite cryotheum solution matrix

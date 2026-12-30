@@ -29,7 +29,8 @@ final class GuideStructureContractTest {
     private static final Set<String> KEPT = Set.of(
             "index.md", "storage_system.md", "processor_assembler.md",
             "ae2_upgrade_cards.md", "flash_ascension_drives.md", "computation_system.md",
-            "crafting_system.md", "powered_interface.md", "subsystem_channel_module.md");
+            "crafting_system.md", "powered_interface.md", "subsystem_channel_module.md",
+            "source_rock_resources.md");
 
     @Test
     void retiredPagesAreAbsentFromSourcesAndClasspath() throws Exception {
@@ -146,6 +147,25 @@ final class GuideStructureContractTest {
                     + "    " + coreLabel + "\n  </BoxAnnotation>"), "energized computation core box missing in " + lang);
             assertTrue(computation.contains("<BoxAnnotation min=\"1 1 2\" max=\"2 2 3\" color=\"#FFD700\" thickness=\"0.04\">\n"
                     + "    " + threadLabel + "\n  </BoxAnnotation>"), "energized threading core box missing in " + lang);
+        }
+    }
+
+    @Test
+    void sourceRockPagePointsToEndCometsAndTheInfiniteCryotheumMatrix() throws IOException {
+        for (String lang : new String[]{"neoecoprototype_intro", "_zh_cn/neoecoprototype_intro"}) {
+            String page = Files.readString(GUIDE.resolve(lang).resolve("source_rock_resources.md"));
+            String fm = page.split("---", 3)[1];
+            assertTrue(fm.contains("icon: neoecoprototype:meteorite_core")
+                    && fm.contains("position: 80")
+                    && fm.contains("parent: neoecoprototype_intro/index.md"),
+                    lang + " source rock page has the wrong navigation entry");
+            assertTrue(page.contains("small_end_islands")
+                    && page.contains("neoecoprototype:meteorite_core")
+                    && page.contains("neoecoprototype:eco_infinite_cryotheum_solution_cell"),
+                    lang + " source rock page must send players to the End comets for the cryotheum matrix");
+            assertTrue(fm.contains("- neoecoprototype:meteorite_core")
+                    && fm.contains("- neoecoprototype:eco_infinite_cryotheum_solution_cell"),
+                    lang + " source rock page must claim its own ItemLink targets");
         }
     }
 

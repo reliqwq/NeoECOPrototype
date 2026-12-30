@@ -18,3 +18,5 @@ Neo ECO Prototype 为应用能源 2 和 ECO 添加了 L1 前期多方块系统�
   - <ItemImage id="neoecoprototype:migration_drive_1_4" scale="0.6" />[闪速升格驱动](flash_ascension_drives.md)，升级你的成型子系统
   - <ItemImage id="neoecoprototype:simplify_powered_me_interface" scale="0.6" />[供能与盈能接口](powered_interface.md)，可以简单对机器供电，盈能接口拥有更大的槽位
   - <ItemImage id="neoecoprototype:subsystem_channel_module" scale="0.6" />[ECOP 子系统频道通讯核心](subsystem_channel_module.md)，独特易用无线连接方案
+3. 终局母岩资源：
+  - <ItemImage id="neoecoprototype:meteorite_core" scale="0.6" />[母岩资源](source_rock_resources.md)，在末地高空寻找陨石彗星，取得陨石核心并合成 ECO 无限凛冰溶液矩阵
