@@ -14053,9 +14053,10 @@ public final class NeoECOPrototypeGameTests {
         }
         helper.assertTrue(asked.isEmpty(),
                 "the ore is authored but no biome asks for it at underground_ores: " + asked);
-        // eco's ore_tungsten uses count 60, size 9, discard 0.0 in a 60-256 trapezoid. Keep its count
-        // and height band for a comparable weight, shrink the blob to 6 and discard half of the exposed
-        // blocks so the ore does not run in long continuous seams.
+        // eco's End ores have two bands: ore_tungsten (count 60, trapezoid 60-256) only lands in End
+        // stone on the high islands, while ore_tungsten_small (count 10, trapezoid 10-70) is what
+        // actually puts ore in the main island and outer islands, where the surface is around Y=64 or
+        // lower. Copying only the large band made our ore effectively invisible on the main island.
         String configuredText = readResource("/data/neoecoprototype/worldgen/configured_feature/"
                 + "end_cryotheum_ore.json", helper);
         String placedText = readResource("/data/neoecoprototype/worldgen/placed_feature/"
@@ -14073,9 +14074,37 @@ public final class NeoECOPrototypeGameTests {
                         + configured.get("discard_chance_on_air_exposure"));
         var placement = com.google.gson.JsonParser.parseString(placedText).getAsJsonObject()
                 .getAsJsonArray("placement");
-        helper.assertTrue(placement.get(0).getAsJsonObject().get("count").getAsInt() == 60,
-                "the End cryotheum count must match tungsten's 60 so its weight stays comparable, got "
-                        + placement.get(0));
+        helper.assertTrue(placement.get(0).getAsJsonObject().get("count").getAsInt() == 10,
+                "the End cryotheum count must match tungsten_small's 10, got " + placement.get(0));
+        // Sample the decoded placed feature, not just the JSON numbers: the height band is what decides
+        // whether the ore ever reaches End stone under the main island (surface around Y=64).
+        var placedFeatures = registries.registryOrThrow(
+                net.minecraft.core.registries.Registries.PLACED_FEATURE);
+        var endPlaced = placedFeatures.get(ResourceLocation.fromNamespaceAndPath(NeoECOPrototype.MOD_ID,
+                "end_cryotheum_ore"));
+        helper.assertTrue(endPlaced != null, "the End ore placed feature must decode from the registry");
+        var heightRange = endPlaced.placement().stream()
+                .filter(m -> m instanceof net.minecraft.world.level.levelgen.placement.HeightRangePlacement)
+                .map(m -> (net.minecraft.world.level.levelgen.placement.HeightRangePlacement) m)
+                .findFirst().orElse(null);
+        helper.assertTrue(heightRange != null, "the End ore placed feature must carry a height range");
+        var sampleLevel = helper.getLevel();
+        var placementContext = new net.minecraft.world.level.levelgen.placement.PlacementContext(
+                sampleLevel, sampleLevel.getChunkSource().getGenerator(), java.util.Optional.empty());
+        var sampleRandom = sampleLevel.getRandom();
+        int hitsOnMainIsland = 0;
+        for (int i = 0; i < 20000; i++) {
+            var sampled = heightRange.getPositions(placementContext, sampleRandom,
+                    net.minecraft.core.BlockPos.ZERO).findFirst().orElseThrow();
+            if (sampled.getY() <= 64) {
+                hitsOnMainIsland++;
+            }
+        }
+        helper.assertTrue(hitsOnMainIsland >= 6000,
+                "the End ore height band must land in the main island's End stone (Y<=64), only "
+                        + hitsOnMainIsland + "/20000 samples did");
+        helper.assertTrue(10.0 * hitsOnMainIsland / 20000.0 >= 5.0,
+                "the End ore must put at least five vein origins per chunk into main-island End stone");
         // Since 2026-12-27 the stone and nether host variants are deleted and the meteorite variant
         // is comet-only: no id in this family may have a placed feature except the End one. Pin the
         // absence so a re-added modifier cannot turn the comet block into an everywhere-ore.
@@ -14104,6 +14133,50 @@ public final class NeoECOPrototypeGameTests {
             helper.assertTrue(general.contains("#c:ores/cryotheum"),
                     side + " #c:ores must pull in #c:ores/cryotheum, got " + general);
         }
+        // Reading the JSON is not proof that the codec accepted it or that c:end_stones matches End
+        // stone. Place the decoded configuration once for real; the dimension gate is checked in
+        // cryotheum_ore_gate, so this calls vanilla OreFeature directly (GameTest is in the Overworld).
+        var endOreConfigured = registries.registryOrThrow(
+                net.minecraft.core.registries.Registries.CONFIGURED_FEATURE).get(
+                ResourceLocation.fromNamespaceAndPath(NeoECOPrototype.MOD_ID, "end_cryotheum_ore"));
+        helper.assertTrue(endOreConfigured != null && endOreConfigured.config()
+                        instanceof net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration,
+                "the End ore configured feature did not decode into an OreConfiguration");
+        var oreConfig = (net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration)
+                endOreConfigured.config();
+        var level = helper.getLevel();
+        var origin = new net.minecraft.core.BlockPos(0, 24, 0);
+        var worldOrigin = helper.absolutePos(origin);
+        for (int x = -5; x <= 5; x++) {
+            for (int y = -5; y <= 5; y++) {
+                for (int z = -5; z <= 5; z++) {
+                    helper.setBlock(origin.offset(x, y, z), net.minecraft.world.level.block.Blocks.END_STONE);
+                }
+            }
+        }
+        boolean placed = new net.minecraft.world.level.levelgen.feature.OreFeature(
+                net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration.CODEC)
+                .place(new net.minecraft.world.level.levelgen.feature.FeaturePlaceContext<>(
+                        java.util.Optional.of(endOreConfigured), level, level.getChunkSource().getGenerator(),
+                        level.getRandom(), worldOrigin, oreConfig));
+        int found = 0;
+        for (int x = -5; x <= 5; x++) {
+            for (int y = -5; y <= 5; y++) {
+                for (int z = -5; z <= 5; z++) {
+                    if (helper.getBlockState(origin.offset(x, y, z)).is(
+                            ModRegistration.END_CRYOTHEUM_ORE_BLOCK.get())) {
+                        found++;
+                    }
+                }
+            }
+        }
+        helper.assertTrue(placed && found > 0,
+                "the decoded End ore configuration must actually replace End stone, placed=" + placed
+                        + " found=" + found + " origin=" + worldOrigin + " originState="
+                        + level.getBlockState(worldOrigin) + " height="
+                        + level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG,
+                                worldOrigin.getX(), worldOrigin.getZ())
+                        + " targets=" + oreConfig.targetStates);
         helper.succeed();
     }
 
