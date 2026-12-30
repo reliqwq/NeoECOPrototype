@@ -1,3 +1,53 @@
+## 1.6.0 (2026-12-30)
+
+依赖地板抬到 Neo ECO AE Extension 21.3.3（1.5.9 对应 21.3.2），AE2 19.2.17、LDLib2 2.2.40 不变。编译基线用正式构建 `neoecoae-21.3.3-0920014d.jar`，不是同版本号的 CI 包 21.3.3-164f178b0。换 jar 必须重启游戏，F3+T 不重载代码。
+
+独立服务端打开频道通讯核心的崩溃（issue #23）在这版修掉。ae2ts 3.7 与 eco 21.3.2/21.3.3 的 ABI 断裂仍在，整合包需等它适配。
+
+存档兼容：无线断链卡 `wireless_unlink_card` 已并入链路卡，老存档里还拿着这张卡的玩家升级前先换回连接卡，否则物品随注册移除消失；链路卡的模式与标记存在 `CustomData` 里，旧卡默认连接模式，不用重做。旧自产矩阵的 `Bank` 存档按单 `drawn` 自动迁移到新的最多 9 种产物。下界与石头底的天外寒冰矿移除，末地矿与彗星默认开启。
+
+### Added / 新增
+
+格里特水晶建筑族落地：原块、切制、竖棱柱、砖、雕纹、光滑六大族各带台阶、楼梯、墙，共 24 个方块，全部进创造栏并补齐配方、模型、掉落表与挖掘标签。补 `#minecraft:walls` / `slabs` / `stairs` 标签让墙彼此相连；雕纹端面统一回纹并随侧面脉动，光滑面换 B 清透量化底稿重跑，保留 AE2 节奏的亮带并与原块色板对齐。
+
+天外彗星与陨石核心：末地 `small_end_islands` 虚空默认生成，半径 10，连续冰壳逐层化开、尾部收窄，格力特水晶块在尾部从根部约 72% 过渡到尾尖 5%；结构内清空怪物自然生成。陨石核心发光 6，需钻石镐、4 倍黑曜石硬度、2400 爆炸抗性；3 格内顶满原版冻结计数并立刻补 1 点冻伤，每 10 tick 把 6 格内水换成蓝冰或打包冰，可在服务端配置关闭。靠近时解锁隐藏成就「寒星掠影」。天外寒冰矿收成末地矿（按钨矿权重生成于五个末地群系）与彗星两档，补齐 `#c:ores/cryotheum` 双侧标签。
+
+ECO 无限凛冰溶液矩阵：锁定 `neoecoae:cryotheum_solution`，大集成配方用 3 陨石核心、256 天外寒冰、1024 格力特水晶块和满舱 1024000 mB 凛冰溶液，同时进创造栏；驱动槽模型避开共面 Z-fighting 闪烁。
+
+铝与铝合金两套装甲共八件：色板取自 eco 铝锭与铝合金锭，铝套防御 2/6/5/2、耐久 165/240/225/195，铝合金套 3/7/6/3、耐久 330/480/450/390，沿用 eco 的锻造升级模板，并补四个原版槽位标签以支持纹饰。
+
+L1 能源元件（100,000 AE 独立蓄电块）与 LT1 密度能量元件扩容（200,000 AE）。
+
+自产矩阵支持最多 9 种同介质 key，每种独立产量与间隔，KubeJS `grows()` 可连续绑定追加产物，旧 `Bank` 存档兼容；新增 JEI「自产矩阵产出」页，3 列 × 3 行网格同时显示单次产出和具体时间，物品、流体、魔源、闪电、化学品都有图标槽。魔源补齐 `ae2jeiintegration` 桥接，闪电借用 ae2lt 自己的 ingredient 类型，化学品按批次量缩放渲染器。
+
+无线链路卡改为 Shift+滚轮切连接 / 断开模式，配红卡贴图与 actionbar 提示，独立断链卡并入；右键空气只报标记通讯核心的剩余频道，连接成功和控制器提档不再刷屏，仅拒绝时提示。
+
+新增 `ec9_assembler`、`energized_player`、`eco_delight` 三条成就。中英指南收敛为 9 篇保留页并重排侧栏顺序，修掉行内 ItemIcon、重复 ItemLink 与装配室预览实心外壳遮挡；两只 ME 箱子补 `lights_on` 模型与灯带贴图。
+
+### Changed / 变更
+
+eco 21.3.3 的 `LargeWorkstationOverclock.forCoolingTier` 改为按档插值，不再只认 2/6/9；凛冰冰淇淋与细雪冷却液的 `max_overclock` 恢复原设计的 8 与 4，不必再绕到 9/6。
+
+矩阵降价提速：自产与陨石粉矩阵 64M 组件降到 16M，速度 300 tick / 15 个；闪电矩阵产量翻倍；五档魔源矩阵类型预算改为 1。
+
+配方口径：L1 能源元件与 LT1 密度能量元件的石英玻璃槽换普通玻璃；小宗三族矩阵统一无序；ECOP 并行合成单元与 ECO-CT1 并行核心配方互换；L1 供能接口装配室配方换充能绿晶晶格，三种通讯接口无序配方加入 L1 供能接口；充能绿晶晶格改压印器配方；极寒冰淇淋吃完清一次 HARMFUL 效果；装 ae2lt 时自然闪电分支给 1 个过载水晶粉。
+
+装配室派生配方重载迁到 `TagsUpdatedEvent(SERVER_DATA_LOAD)`，修掉没装可选依赖时标签占位固化为 barrier 的根因。存储主机右下角底图换回 eco 21.3.2 原图；L4+ eco 驱动器自产库存行与状态灯修复，每秒扫描状态边界通知存档。旧外观包整套移除供能接口与 L1 样板供应器 18 项。
+
+### Fixed / 修复
+
+issue #23：共享 UI 在独立服务端构造时，`GuidePulse.setValue` 的字段描述符 `Minecraft.player:LocalPlayer` 触发 JVM 验证期解析，`RuntimeDistCleaner` 拒绝载入；把 `Minecraft.getInstance().player` 与 `GuidesCommon.openGuide` 移进 `client/ChannelModuleGuideBridge`，共享 UI 用 dist 守卫加全限定名调用，并补 ASM 字节码守卫与两条真实 RuntimeDistCleaner GameTest。
+
+JEI 样板编码终端把 `IRecipeTransferHandler.transferRecipe` 的后两参 `maxTransfer, doTransfer` 误当 `simulate, handleErrors`，刷新「+」按钮也跑 AE2 配方编码，每次发 9 入 + 3 出共 12 个 `SET_FILTER` 包把多人服打断线；副作用只在 `doTransfer` 上执行。ae2lt 自带 `LightningIngredientPlugin`，我们另注册同类 ingredient 会在进服时抛 `Duplicate key class ...`、单人表现为「网络协议错误」，改成借用上游 TYPE。
+
+线缆接口 `PoweredInterfacePart` 与 `SuperconductiveInterfacePart` 按精确类注册 `GENERIC_INTERNAL_INV` 与 `ME_STORAGE`，修子网接口不可见；两只方块接口覆写 `getMainMenuIcon`，子菜单返回按钮显示自身物品。
+
+### 验证
+
+JUnit 329/329，GameTest 423/423（eco 21.3.3-0920014d）。三把尺：本模组点名的 eco 类型全在，ABI 缺失与 beta 基线逐行相同（已知 javap 假阳性），构造子 71/71 解析；唯一的 eco Mixin 目标 `ECOComputationDriveRenderer` 字节未变，客户端 11 个 Mixin 各命中 1 次、0 apply failed。
+
+每条修复配控制组：往共享 UI 塞 `Minecraft` 引用精确红在 `invalid dist DEDICATED_SERVER`；把冷却档位写回非法值红在 `forCoolingTier rejects`；无线、接口掉落、JEI 发包等守卫均按旧写法验证可红。
+
 ## 1.5.9 (2026-12-23)
 
 依赖地板抬到 Neo ECO AE Extension 21.3.2（1.5.8 对应 21.3.1）。AE2 19.2.17、LDLib2 2.2.40 不变。
