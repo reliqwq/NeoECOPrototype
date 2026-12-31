@@ -24,6 +24,8 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 public final class SimplifyTooltipHandler {
 
     private static final String PIGMEE_CELL_KEY = "item.neoecoprototype.pigmee_storage_cell.desc";
+    private static final String PIGMEE_PORTABLE_KEY =
+            "item.neoecoprototype.pigmee_portable_storage_cell.desc";
     private static final String PIGMEE_HOUSING_KEY =
             "item.neoecoprototype.pigmee_storage_matrix_housing.desc";
     private static final String CONCRETE_CELL_KEY =
@@ -54,6 +56,9 @@ public final class SimplifyTooltipHandler {
             "item.neoecoprototype.simplify_stonecutting_assembler.desc";
     private static final String EC9_ASSEMBLER_KEY =
             "item.neoecoprototype.ec9_processor_assembler.desc";
+    /** The pigmee assembler states its wasteful deal on the item: two runs in, one product out. */
+    private static final String PIGMEE_ASSEMBLER_KEY =
+            "item.neoecoprototype.pigmee_processor_assembler.desc";
     /** Plain subsystem interfaces open no screen; they are one of the ingredients of the communication interface. */
     private static final String STORAGE_INTERFACE_KEY = "item.neoecoprototype.simplify_storage_interface.desc";
     private static final String COMPUTATION_INTERFACE_KEY =
@@ -85,6 +90,12 @@ public final class SimplifyTooltipHandler {
                 ChatFormatting colour = line.startsWith("[") ? ChatFormatting.YELLOW : ChatFormatting.GRAY;
                 event.getToolTip().add(Component.literal(line).withStyle(colour));
             }
+        } else if (PIGMEE_CELL_KEY.equals(key)) {
+            // The first line says the matrix fits an ME Drive, then a blank line and the signature;
+            // pink just the pigmee's name inside the otherwise grey description.
+            for (String line : TooltipLines.split(Component.translatable(key).getString())) {
+                event.getToolTip().add(PigmeePink.tint(line, ChatFormatting.GRAY));
+            }
         } else if (key != null) {
             // One component per line: the renderer draws a newline inside a component as a glyph box
             // instead of breaking the row. getString() resolves through the client language, which is
@@ -100,7 +111,15 @@ public final class SimplifyTooltipHandler {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onItemTooltipFont(ItemTooltipEvent event) {
-        var tooltip = event.getToolTip();
+        // Issue #24: this pass once ran on every tooltip in the game, flipping vanilla and other mods'
+        // items to the Unicode font. The typography exists for our own items, so anything whose
+        // registry id does not live in our namespace passes through untouched.
+        var stack = event.getItemStack();
+        if (!net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .getKey(stack.getItem()).getNamespace().equals(NeoECOPrototype.MOD_ID)) {
+            return;
+        }
+                var tooltip = event.getToolTip();
         for (int i = 0; i < tooltip.size(); i++) {
             tooltip.set(i, TooltipFontStyle.normalize(tooltip.get(i)));
         }
@@ -132,6 +151,10 @@ public final class SimplifyTooltipHandler {
         }
         if (stack.is(ModRegistration.PIGMEE_STORAGE_MATRIX_HOUSING.get())) {
             return PIGMEE_HOUSING_KEY;
+        }
+        // The crossover family registers only with pigmeecraft loaded; its suppliers answer null then.
+        if (ModRegistration.pigmeeCompatLoaded() && stack.is(ModRegistration.PIGMEE_PORTABLE_STORAGE_CELL.get())) {
+            return PIGMEE_PORTABLE_KEY;
         }
         if (stack.is(ModRegistration.SIMPLIFY_CONCRETE_STORAGE_CELL.get())) {
             return CONCRETE_CELL_KEY;
@@ -173,6 +196,9 @@ public final class SimplifyTooltipHandler {
         }
         if (stack.is(ModRegistration.EC9_ASSEMBLER_ITEM.get())) {
             return EC9_ASSEMBLER_KEY;
+        }
+        if (ModRegistration.pigmeeCompatLoaded() && stack.is(ModRegistration.PIGMEE_ASSEMBLER_ITEM.get())) {
+            return PIGMEE_ASSEMBLER_KEY;
         }
         if (stack.is(ModRegistration.SIMPLIFY_STORAGE_INTERFACE_ITEM.get())) {
             return STORAGE_INTERFACE_KEY;

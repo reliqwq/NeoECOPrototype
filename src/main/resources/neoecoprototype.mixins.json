@@ -12,6 +12,10 @@
     "ExtendedAEPatternUpgradeMixin",
     "EnergyServiceRequesterReAddMixin",
     "LightningPatternProviderUpgradeMixin",
+    "PigmeeDisassemblySoundMixin",
+    "PigmeePortableCellEcoInterfaceMixin",
+    "PigmeeStorageCellEcoBridgeMixin",
+    "TianshuPatternUploadRoutingMixin",
     "InterfaceLogicAccess"
   ],
   "client": [

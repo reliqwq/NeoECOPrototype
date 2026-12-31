@@ -1,0 +1,16 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "pigmeecraft" },
+    { "type": "neoforge:item_exists", "item": "pigmeecraft:pigmee_storage_component" }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "neoecoprototype:pigmee_storage_matrix_housing" },
+    { "item": "pigmeecraft:pigmee_storage_component" }
+  ],
+  "result": {
+    "count": 1,
+    "id": "neoecoprototype:pigmee_portable_storage_cell"
+  }
+}

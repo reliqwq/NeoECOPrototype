@@ -317,11 +317,19 @@ public class NeoECOPrototype {
         event.registerBlockEntity(AECapabilities.CRAFTING_MACHINE,
                 ModRegistration.EC9_ASSEMBLER_BE.get(),
                 (blockEntity, side) -> (ICraftingMachine) blockEntity);
+        if (ModRegistration.pigmeeCompatLoaded()) {
+            event.registerBlockEntity(AECapabilities.CRAFTING_MACHINE,
+                    ModRegistration.PIGMEE_ASSEMBLER_BE.get(),
+                    (blockEntity, side) -> (ICraftingMachine) blockEntity);
+        }
         // AE2 registers the node-host block capability for its own block entity types only. A machine we
         // leave out of this list is invisible from the outside, so a cable placed against an already
         // standing machine finds nothing and never joins its grid.
         registerNodeHost(event, ModRegistration.SIMPLIFY_STONECUTTING_ASSEMBLER_BE.get());
         registerNodeHost(event, ModRegistration.EC9_ASSEMBLER_BE.get());
+        if (ModRegistration.pigmeeCompatLoaded()) {
+            registerNodeHost(event, ModRegistration.PIGMEE_ASSEMBLER_BE.get());
+        }
         // The assembler can only eject a finished product into a neighbour that answers
         // Capabilities.ItemHandler.BLOCK, and AE2 never registers that capability directly for its
         // provider: it exposes the return inventory as GENERIC_INTERNAL_INV and lets its own
@@ -592,6 +600,15 @@ public class NeoECOPrototype {
         // CustomInfiniteCellItem instances, which exist only when scripts created them.
         event.enqueueWork(
                 cn.dancingsnow.neoecoprototype.items.CustomInfiniteCellHandler::register);
+        // The pigmee matrix is the one ECO cell allowed into AE2's native drive: it opts out of
+        // eco's INativeMEStorageRestrictedItem filter and this handler bridges its ECO cell engine
+        // into AE2's StorageCells registry. All other ECO / L1 matrices stay restricted.
+        event.enqueueWork(
+                cn.dancingsnow.neoecoprototype.items.PigmeeNativeDriveCellHandler::register);
+        // The pigmee portable matrix is the same stack in two worlds: AE2's portable-cell menu opens
+        // it in hand, and this handler lets eco drives mount it as a 1K item matrix.
+        event.enqueueWork(
+                cn.dancingsnow.neoecoprototype.items.PigmeePortableEcoCellHandler::register);
         if (ModList.get().isLoaded("beyonddimensions")) {
             // Hand eco's cell registry a handler for the network-bound cell.
             event.enqueueWork(BeyondIntegration::registerCellHandler);

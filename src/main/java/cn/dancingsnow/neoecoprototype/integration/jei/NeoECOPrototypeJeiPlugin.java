@@ -172,6 +172,14 @@ public final class NeoECOPrototypeJeiPlugin implements IModPlugin {
         registration.addRecipeCatalyst(
                 ModRegistration.EC9_ASSEMBLER_BLOCK.get(),
                 ProcessorAssemblerCategory.EC9_TYPE);
+        // The pigmee machine answers the same recipe family as the L1 one, so it joins the L1
+        // category as a catalyst; gated because the whole crossover family registers only with
+        // pigmeecraft present.
+        if (ModRegistration.pigmeeCompatLoaded()) {
+            registration.addRecipeCatalyst(
+                    ModRegistration.PIGMEE_ASSEMBLER_BLOCK.get(),
+                    ProcessorAssemblerCategory.TYPE);
+        }
         // No matrix catalysts: the yield category has no machine GUI, and the matrices already sit in
         // its INPUT slots. Registering every registered and scripted matrix as a catalyst would stack
         // a column of identical icons on the category's left rail with no extra lookup power.

@@ -83,6 +83,12 @@ public final class NeoECOPrototypeEmiPlugin implements EmiPlugin {
                 EmiStack.of(ModRegistration.SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK.get()));
         registry.addWorkstation(EC9_PROCESSOR_ASSEMBLER,
                 EmiStack.of(ModRegistration.EC9_ASSEMBLER_BLOCK.get()));
+        // The pigmee machine shares the L1 recipe family, so it sits in the L1 category as a
+        // workstation; gated on the crossover family's registration.
+        if (ModRegistration.pigmeeCompatLoaded()) {
+            registry.addWorkstation(PROCESSOR_ASSEMBLER,
+                    EmiStack.of(ModRegistration.PIGMEE_ASSEMBLER_BLOCK.get()));
+        }
         List<RecipeHolder<ProcessorAssemblerRecipe>> recipes = level.getRecipeManager()
                 .getAllRecipesFor(ModRegistration.PROCESSOR_ASSEMBLER_RECIPE_TYPE.get());
         for (var holder : recipes) {

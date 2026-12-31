@@ -76,6 +76,8 @@
 
   "block.neoecoprototype.ec9_processor_assembler": "L1-EC9 处理器装配室",
 
+  "block.neoecoprototype.pigmee_processor_assembler": "猪咪处理器装配室",
+
   "block.neoecoprototype.simplify_pattern_provider": "L1 样板供应器",
 
   "block.neoecoprototype.simplify_powered_me_interface": "L1 供能接口",
@@ -368,7 +370,11 @@
 
   "item.neoecoprototype.pigmee_storage_cell": "ECO - 猪咪存储矩阵",
 
-  "item.neoecoprototype.pigmee_storage_cell.desc": "猪咪的肚子空空的\n好像能装很多东西\n“你好，我吃一点”",
+  "item.neoecoprototype.pigmee_portable_storage_cell": "ECO - 猪咪便携式存储矩阵",
+
+  "item.neoecoprototype.pigmee_portable_storage_cell.desc": "猪咪的随身小罐子\n副手拿金胡萝卜，普通右键喂它\n每根金胡萝卜都能充满一次电量",
+
+  "item.neoecoprototype.pigmee_storage_cell.desc": "可以放入 ME 驱动器\n\n猪咪的肚子空空的\n好像能装很多东西\n“你好，我吃一点”",
 
   "item.neoecoprototype.pigmee_storage_matrix_housing.desc": "胆子肥嘟嘟的猪咪",
 
@@ -915,6 +921,8 @@
   "item.neoecoprototype.simplify_stonecutting_assembler.desc": "基础拥有4倍并行（每周期最多执行4份）",
 
   "item.neoecoprototype.ec9_processor_assembler.desc": "拥有64并行（默认每周期最多执行64份）",
+
+  "item.neoecoprototype.pigmee_processor_assembler.desc": "猪咪获得装配室的单并行力量\n过载处理工厂这下可危险了",
 
   "item.neoecoprototype.lightning_self_supply_matrix": "闪电自产矩阵",
 

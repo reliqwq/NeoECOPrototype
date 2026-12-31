@@ -84,6 +84,8 @@
 
   "block.neoecoprototype.ec9_processor_assembler": "L1-EC9 Processor Assembler",
 
+  "block.neoecoprototype.pigmee_processor_assembler": "Pigmee Processor Assembler",
+
   "block.neoecoprototype.simplify_pattern_provider": "L1 Pattern Provider",
 
   "block.neoecoprototype.simplify_powered_me_interface": "L1 Powered ME Interface",
@@ -400,7 +402,11 @@
 
   "item.neoecoprototype.pigmee_storage_cell": "ECO - Pigmee Storage Matrix",
 
-  "item.neoecoprototype.pigmee_storage_cell.desc": "The pigmee's belly is empty -\nit looks like it could hold anything.\n\"Hi, may I have a bite?\"",
+  "item.neoecoprototype.pigmee_portable_storage_cell": "ECO - Pigmee Portable Storage Matrix",
+
+  "item.neoecoprototype.pigmee_portable_storage_cell.desc": "The pigmee's travel jar\nRight-click with a golden carrot in the off hand\nEvery carrot tops the battery right up, no limit",
+
+  "item.neoecoprototype.pigmee_storage_cell.desc": "Can be placed in an ME Drive\n\nThe pigmee's belly is empty -\nit looks like it could hold anything.\n\"Hi, may I have a bite?\"",
 
   "item.neoecoprototype.pigmee_storage_matrix_housing.desc": "A pigmee with a chubby belly",
 
@@ -915,6 +921,8 @@
   "item.neoecoprototype.simplify_stonecutting_assembler.desc": "4x base parallelism (up to 4 runs per cycle)",
 
   "item.neoecoprototype.ec9_processor_assembler.desc": "64 parallelism (up to 64 runs per cycle by default)",
+
+  "item.neoecoprototype.pigmee_processor_assembler.desc": "The pigmee claims the assembler's single-parallel power\nthe overload processing factories had better watch out",
 
   "item.neoecoprototype.lightning_self_supply_matrix": "Lightning Self-Supply Matrix",
 

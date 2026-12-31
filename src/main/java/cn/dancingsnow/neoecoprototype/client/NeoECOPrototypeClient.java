@@ -237,6 +237,11 @@ public final class NeoECOPrototypeClient {
                     cellModel("l1r_small_bulk_item"));
         }
         ECOCellModels.register(ModRegistration.PIGMEE_STORAGE_CELL.get(), cellModel("l1_pigmee"));
+        // The portable matrix shows in an eco drive with the pigmee matrix's own cell model; the whole
+        // pigmeecraft crossover family registers only with pigmeecraft present.
+        if (ModRegistration.pigmeeCompatLoaded()) {
+            ECOCellModels.register(ModRegistration.PIGMEE_PORTABLE_STORAGE_CELL.get(), cellModel("l1_pigmee"));
+        }
         ECOCellModels.register(ModRegistration.SIMPLIFY_CONCRETE_STORAGE_CELL.get(), cellModel("l1_concrete"));
         ECOCellModels.register(ModRegistration.ALL_ITEMS_CREATIVE_CELL.get(), cellModel("l1_all_items"));
         ECOCellModels.register(ModRegistration.ECO_INFINITE_CRYOTHEUM_SOLUTION_CELL.get(),
@@ -480,6 +485,10 @@ public final class NeoECOPrototypeClient {
                 SimplifyAssemblerTESR::new);
         event.registerBlockEntityRenderer(ModRegistration.EC9_ASSEMBLER_BE.get(),
                 SimplifyAssemblerTESR::new);
+        if (ModRegistration.pigmeeCompatLoaded()) {
+            event.registerBlockEntityRenderer(ModRegistration.PIGMEE_ASSEMBLER_BE.get(),
+                    SimplifyAssemblerTESR::new);
+        }
     }
 
     /** These names only resolve because blocks.json stitches them; see the guard in the suite. */

@@ -1,0 +1,17 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "pigmeecraft" },
+    { "type": "neoforge:item_exists", "item": "pigmeecraft:pigmee_molecular_assembler" }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": { "item": "pigmeecraft:pigmee_molecular_assembler" },
+    "G": { "item": "neoecoprototype:simplify_green_crystal_matrix" }
+  },
+  "pattern": ["PPP", "PGP", "PPP"],
+  "result": {
+    "count": 1,
+    "id": "neoecoprototype:pigmee_processor_assembler"
+  }
+}

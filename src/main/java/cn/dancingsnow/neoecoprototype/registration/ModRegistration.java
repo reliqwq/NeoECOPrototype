@@ -95,6 +95,8 @@ import cn.dancingsnow.neoecoprototype.blockentity.computation.SimplifyComputatio
 import cn.dancingsnow.neoecoprototype.items.AluminumArmor;
 import cn.dancingsnow.neoecoprototype.items.ChargedGreenCrystalMatrixItem;
 import cn.dancingsnow.neoecoprototype.items.CryotheumIceCreamItem;
+import cn.dancingsnow.neoecoprototype.items.PigmeePortableStorageCellItem;
+import cn.dancingsnow.neoecoprototype.items.PigmeeStorageCellItem;
 import cn.dancingsnow.neoecoprototype.items.PigmeeStorageMatrixHousingItem;
 import cn.dancingsnow.neoecoprototype.items.SimplifyComputationCellItem;
 import cn.dancingsnow.neoecoprototype.items.SimplifyConcreteStorageCellItem;
@@ -317,6 +319,8 @@ public class ModRegistration {
      * pack's blue, reused because the shelf needs the working doll to read apart from the plain one.
      */
     private static final int NAME_THEME_CPU_DOLL = 0xFF80AEFF;
+    /** The pigmee family's own pink, the same colour {@code PigmeePink} paints its names with. */
+    public static final int NAME_THEME_PIGMEE = 0xFFFF55FF;
 
     /** AE, not FE. eco's own top cell is 1e9, so these are 16x and 512x above it. */
     private static final double ENERGIZED_CELL_CAPACITY_16G = 16_000_000_000.0;
@@ -1100,6 +1104,11 @@ public class ModRegistration {
      public static final Supplier<SimplifyStonecuttingAssemblerBlock> SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK = BLOCKS.register("simplify_stonecutting_assembler", () -> new SimplifyStonecuttingAssemblerBlock(AE2_MACHINE_PROPS));
     public static final Supplier<SimplifyStonecuttingAssemblerBlock> EC9_ASSEMBLER_BLOCK =
             BLOCKS.register("ec9_processor_assembler", () -> new SimplifyStonecuttingAssemblerBlock(AE2_MACHINE_PROPS));
+    public static final Supplier<SimplifyStonecuttingAssemblerBlock> PIGMEE_ASSEMBLER_BLOCK =
+            pigmeeCompatLoaded()
+                    ? BLOCKS.register("pigmee_processor_assembler",
+                            () -> new SimplifyStonecuttingAssemblerBlock(AE2_MACHINE_PROPS))
+                    : () -> null;
      public static final Supplier<SimplifyPatternProviderBlock> SIMPLIFY_PATTERN_PROVIDER_BLOCK = BLOCKS.register("simplify_pattern_provider", SimplifyPatternProviderBlock::new);
       public static final Supplier<SimplifyPoweredMEInterfaceBlock> SIMPLIFY_POWERED_ME_INTERFACE_BLOCK = BLOCKS.register("simplify_powered_me_interface", SimplifyPoweredMEInterfaceBlock::new);
        public static final Supplier<SimplifySuperconductiveInterfaceBlock> SUPERCONDUCTIVE_INTERFACE_BLOCK = BLOCKS.register("superconductive_interface", SimplifySuperconductiveInterfaceBlock::new);
@@ -1285,6 +1294,10 @@ public class ModRegistration {
 
     public static final Supplier<BlockItem> SIMPLIFY_STONECUTTING_ASSEMBLER_ITEM = ITEMS.register("simplify_stonecutting_assembler", () -> new BlockItem(SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK.get(), coloredName(SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK, NAME_THEME_GREEN)));
     public static final Supplier<BlockItem> EC9_ASSEMBLER_ITEM = ITEMS.register("ec9_processor_assembler", () -> new BlockItem(EC9_ASSEMBLER_BLOCK.get(), coloredName(EC9_ASSEMBLER_BLOCK, NAME_THEME_TIER_L9)));
+    public static final Supplier<BlockItem> PIGMEE_ASSEMBLER_ITEM = pigmeeCompatLoaded()
+            ? ITEMS.register("pigmee_processor_assembler",
+                    () -> new BlockItem(PIGMEE_ASSEMBLER_BLOCK.get(), coloredName(PIGMEE_ASSEMBLER_BLOCK, NAME_THEME_PIGMEE)))
+            : () -> null;
      public static final Supplier<BlockItem> SIMPLIFY_PATTERN_PROVIDER_ITEM = ITEMS.register("simplify_pattern_provider", () -> new BlockItem(SIMPLIFY_PATTERN_PROVIDER_BLOCK.get(), coloredName(SIMPLIFY_PATTERN_PROVIDER_BLOCK, NAME_THEME_GREEN)));
       public static final Supplier<BlockItem> SIMPLIFY_POWERED_ME_INTERFACE_ITEM = ITEMS.register("simplify_powered_me_interface", () -> new BlockItem(SIMPLIFY_POWERED_ME_INTERFACE_BLOCK.get(), coloredName(SIMPLIFY_POWERED_ME_INTERFACE_BLOCK, NAME_THEME_GREEN)));
        public static final Supplier<BlockItem> SUPERCONDUCTIVE_INTERFACE_ITEM = ITEMS.register("superconductive_interface", () -> new BlockItem(SUPERCONDUCTIVE_INTERFACE_BLOCK.get(), coloredName(SUPERCONDUCTIVE_INTERFACE_BLOCK, NAME_THEME_GREEN)));
@@ -1492,11 +1505,25 @@ public class ModRegistration {
     public static final Supplier<Item> PIGMEE_STORAGE_MATRIX_HOUSING =
             ITEMS.register("pigmee_storage_matrix_housing",
                     () -> new PigmeeStorageMatrixHousingItem(pigmeeHousingProperties()));
-     public static final Supplier<SimplifyStorageCellItem> PIGMEE_STORAGE_CELL =
+    public static final Supplier<PigmeeStorageCellItem> PIGMEE_STORAGE_CELL =
              ITEMS.register("pigmee_storage_cell",
-                     () -> storageCell("pigmee_storage_cell", AEKeyType.items(),
-                             SimplifyStorageCellItem::getItemCellType,
-                             SimplifyStorageCellItem.BYTES_2K5));
+                     () -> new PigmeeStorageCellItem(
+                             matrixName("pigmee_storage_cell", SimplifyStorageCellItem.BYTES_2K5).stacksTo(1)));
+    /**
+     * Whether the pigmeecraft crossover family may register. The matrix and its housing predate the
+     * crossover and stay permanent; everything else pigmee (the portable matrix, the pigmee processor
+     * assembler) registers only with pigmeecraft present, so packs without it never see the family.
+     * Null-safe on purpose: plain JUnit runs have no ModList at all.
+     */
+    public static boolean pigmeeCompatLoaded() {
+        net.neoforged.fml.ModList list = net.neoforged.fml.ModList.get();
+        return list != null && list.isLoaded("pigmeecraft");
+    }
+    public static final Supplier<PigmeePortableStorageCellItem> PIGMEE_PORTABLE_STORAGE_CELL =
+            pigmeeCompatLoaded()
+                    ? ITEMS.register("pigmee_portable_storage_cell",
+                            () -> new PigmeePortableStorageCellItem(new Item.Properties()))
+                    : () -> null;
 
     /**
      * 3-type L1 long-capacity item cell. Upgrade through AE2's cell-upgrade recipe.
@@ -2105,6 +2132,17 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
     public static final Supplier<BlockEntityType<SimplifyStonecuttingAssemblerBlockEntity>> EC9_ASSEMBLER_BE =
             registerEc9AssemblerBe();
 
+    private static Supplier<BlockEntityType<SimplifyStonecuttingAssemblerBlockEntity>> registerPigmeeAssemblerBe() {
+        if (!pigmeeCompatLoaded()) return () -> null;
+        return (Supplier) BLOCK_ENTITIES.register("pigmee_processor_assembler", () -> BlockEntityType.Builder.of(
+                (pos, state) -> new SimplifyStonecuttingAssemblerBlockEntity(PIGMEE_ASSEMBLER_BE.get(), pos, state,
+                        SimplifyStonecuttingAssemblerBlockEntity.Family.PIGMEE),
+                PIGMEE_ASSEMBLER_BLOCK.get()).build(null));
+    }
+
+    public static final Supplier<BlockEntityType<SimplifyStonecuttingAssemblerBlockEntity>> PIGMEE_ASSEMBLER_BE =
+            registerPigmeeAssemblerBe();
+
     public static final Supplier<BlockEntityType<WirelessChannelModuleBlockEntity>> SUBSYSTEM_CHANNEL_MODULE_BE =
             registerSubsystemChannelModuleBe();
 
@@ -2448,6 +2486,9 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
                         output.accept(SIMPLIFY_ITEM_STORAGE_MATRIX_HOUSING.get());
                         output.accept(PIGMEE_STORAGE_MATRIX_HOUSING.get());
                         output.accept(PIGMEE_STORAGE_CELL.get());
+                        if (pigmeeCompatLoaded()) {
+                            output.accept(PIGMEE_PORTABLE_STORAGE_CELL.get());
+                        }
                         output.accept(SIMPLIFY_FLUID_STORAGE_MATRIX_HOUSING.get());
                         if (OPTIONAL_UNIVERSAL_CELL_1K != null) {
                             output.accept(SIMPLIFY_UNIVERSAL_STORAGE_MATRIX_HOUSING.get());
@@ -2506,6 +2547,12 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
                         output.accept(SIMPLIFY_CRAFTING_SYSTEM_ITEM.get());
                         output.accept(SIMPLIFY_STONECUTTING_ASSEMBLER_ITEM.get());
                         output.accept(EC9_ASSEMBLER_ITEM.get());
+                        output.accept(PIGMEE_STORAGE_MATRIX_HOUSING.get());
+                        output.accept(PIGMEE_STORAGE_CELL.get());
+                        if (pigmeeCompatLoaded()) {
+                            output.accept(PIGMEE_PORTABLE_STORAGE_CELL.get());
+                            output.accept(PIGMEE_ASSEMBLER_ITEM.get());
+                        }
                         output.accept(SIMPLIFY_PATTERN_PROVIDER_ITEM.get());
                         output.accept(SIMPLIFY_CRAFTING_PATTERN_BUS_ITEM.get());
                         output.accept(SIMPLIFY_CRAFTING_WORKER_ITEM.get());
@@ -2759,6 +2806,12 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
                 SimplifyStonecuttingAssemblerBlockEntity.class, EC9_ASSEMBLER_BE.get(), null,
                 (level, pos, state, blockEntity) -> SimplifyStonecuttingAssemblerBlockEntity.serverTick(
                         level, pos, state, (SimplifyStonecuttingAssemblerBlockEntity) blockEntity));
+        if (pigmeeCompatLoaded()) {
+            asEntityBlock(PIGMEE_ASSEMBLER_BLOCK).setBlockEntity(
+                    SimplifyStonecuttingAssemblerBlockEntity.class, PIGMEE_ASSEMBLER_BE.get(), null,
+                    (level, pos, state, blockEntity) -> SimplifyStonecuttingAssemblerBlockEntity.serverTick(
+                            level, pos, state, (SimplifyStonecuttingAssemblerBlockEntity) blockEntity));
+        }
         ((AEBaseEntityBlock<cn.dancingsnow.neoecoprototype.blockentity.dissociation.MeteoriteDissociatorBlockEntity>)
                 METEORITE_DISSOCIATOR_BLOCK.get()).setBlockEntity(
                 cn.dancingsnow.neoecoprototype.blockentity.dissociation.MeteoriteDissociatorBlockEntity.class,
@@ -2853,6 +2906,9 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
                 SIMPLIFY_COMPUTATION_CASING_ITEM.get().asItem());
         AEBaseBlockEntity.registerBlockEntityItem(SIMPLIFY_STONECUTTING_ASSEMBLER_BE.get(), SIMPLIFY_STONECUTTING_ASSEMBLER_ITEM.get().asItem());
         AEBaseBlockEntity.registerBlockEntityItem(EC9_ASSEMBLER_BE.get(), EC9_ASSEMBLER_ITEM.get().asItem());
+        if (pigmeeCompatLoaded()) {
+            AEBaseBlockEntity.registerBlockEntityItem(PIGMEE_ASSEMBLER_BE.get(), PIGMEE_ASSEMBLER_ITEM.get().asItem());
+        }
         AEBaseBlockEntity.registerBlockEntityItem(METEORITE_DISSOCIATOR_BE.get(),
                 METEORITE_DISSOCIATOR_ITEM.get().asItem());
         AEBaseBlockEntity.registerBlockEntityItem(MUSIC_JUKEBOX_BE.get(),

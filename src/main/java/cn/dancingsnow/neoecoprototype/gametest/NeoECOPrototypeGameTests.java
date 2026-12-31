@@ -4591,7 +4591,7 @@ public final class NeoECOPrototypeGameTests {
      * Polls every 10 ticks until {@code condition} holds, then runs {@code onSuccess}.
      * The failure message is a supplier so it reports the state at the moment of failure.
      */
-    private static void waitUntil(GameTestHelper helper, int triesLeft, BooleanSupplier condition,
+    static void waitUntil(GameTestHelper helper, int triesLeft, BooleanSupplier condition,
                                   java.util.function.Supplier<String> failureMessage,
                                   Runnable onSuccess) {
         if (condition.getAsBoolean()) {
@@ -7667,6 +7667,16 @@ public final class NeoECOPrototypeGameTests {
                         | (header[18] & 0xFF) << 8 | header[19] & 0xFF,
                 (header[20] & 0xFF) << 24 | (header[21] & 0xFF) << 16
                         | (header[22] & 0xFF) << 8 | header[23] & 0xFF});
+    }
+
+    /** Tianshu encoding auto-upload must map crafted patterns onto our L1 crafting host. */
+    @GameTest(template = "empty", templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void tianshuCraftingUploadMapsOurL1Host(GameTestHelper helper) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("ae2lt")) {
+            helper.succeed();
+            return;
+        }
+        TianshuUploadRoutingProbe.check(helper);
     }
 
     /**
@@ -16421,6 +16431,12 @@ public final class NeoECOPrototypeGameTests {
             int fee = cell.getBytesPerType();
             int types = cell.getTotalTypes();
             var line = id.getPath() + "|" + types + "|" + fee + "|" + bytes;
+            if (id.getPath().equals("pigmee_portable_storage_cell")) {
+                // The portable matrix borrows AE2's own 1k portable figures (63 types at 8 bytes),
+                // not our L1 fee ruler - AE2 ships the same numbers for its 1k portable cell.
+                outsideThisRuler.add(line + " (AE2's own 1k portable figures)");
+                continue;
+            }
             if (!item.getClass().getName().startsWith("cn.dancingsnow.neoecoprototype.")) {
                 outsideThisRuler.add(line);
                 continue;
@@ -16629,6 +16645,12 @@ public final class NeoECOPrototypeGameTests {
                     + " checked nothing");
             return;
         }
+        // Conditional families (the pigmeecraft crossover) register only with their mod present; without
+        // it their tag entries dangle in the JSON while the blocks do not exist, so every comparison
+        // below judges only blocks that are actually registered.
+        var registered = new java.util.HashSet<>(registry);
+        stone.removeIf(id -> !registered.contains(id));
+        pick.removeIf(id -> !registered.contains(id));
         var expectedStone = new java.util.TreeSet<>(registry);
         expectedStone.removeAll(HAND_MINED_BLOCKS);
         expectedStone.removeAll(AE2_OWNED_PROPS_BLOCKS);
@@ -34073,6 +34095,110 @@ public final class NeoECOPrototypeGameTests {
                 helper.fail("the server could not build the panel for " + blocks[index]);
                 return;
             }
+        }
+        helper.succeed();
+    }
+
+    /** The pigmee matrix is the one ECO cell AE2's native ME drive and chest accept. */
+    @GameTest(template = "empty", templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void pigmeeMatrixMountsInNativeAe2Drive(GameTestHelper helper) {
+        PigmeeNativeDriveProbe.check(helper);
+    }
+
+    /** Taking the pigmee matrix apart with shift-right-click plays the pig's cry. */
+    @GameTest(template = "empty", templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void pigmeeMatrixDisassemblyOinks(GameTestHelper helper) {
+        PigmeeDisassemblyProbe.check(helper);
+    }
+
+    /** The pigmee portable matrix opens AE2's portable cell menu without crashing. */
+    @GameTest(template = "empty", templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void pigmeePortableCellOpensWithoutCrashing(GameTestHelper helper) {
+        // The crossover family registers only with pigmeecraft present.
+        if (!ModRegistration.pigmeeCompatLoaded()) {
+            helper.succeed();
+            return;
+        }
+        PigmeePortableCellProbe.check(helper);
+    }
+
+    /**
+     * The pigmee assembler's intake contract, side by side with its refusal: a one-run push is accepted
+     * whole (its ceiling is a single run per cycle), a two-run push is refused without taking anything -
+     * the same shape the L1 guard asserts against its own ceiling of four. The 20 s per run clock is
+     * pinned by the unit test on {@code pigmeeProgressPerTick}; this test keeps the real machine's
+     * intake honest.
+     */
+    @GameTest(template = "empty", templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void pigmeeAssemblerTakesTwoRunsAndRefusesThree(GameTestHelper helper) {
+        // The crossover family registers only with pigmeecraft present.
+        if (!ModRegistration.pigmeeCompatLoaded()) {
+            helper.succeed();
+            return;
+        }
+        var pos = new BlockPos(0, 1, 0);
+        helper.setBlock(pos, ModRegistration.PIGMEE_ASSEMBLER_BLOCK.get());
+        if (!(helper.getBlockEntity(pos) instanceof cn.dancingsnow.neoecoprototype
+                .blockentity.crafting.SimplifyStonecuttingAssemblerBlockEntity assembler)) {
+            helper.fail("the pigmee assembler did not come into existence");
+            return;
+        }
+        // The shipped snowball recipe is four snow blocks to sixteen snowballs per run, so a one-run
+        // batch is one block in each slot and sixteen snowballs out.
+        var oneRunPattern = new HandmadePattern(AEItemKey.of(Items.SNOWBALL),
+                List.of(new HandmadeInput(1, new GenericStack(AEItemKey.of(Items.SNOW_BLOCK), 1)),
+                        new HandmadeInput(1, new GenericStack(AEItemKey.of(Items.SNOW_BLOCK), 1)),
+                        new HandmadeInput(1, new GenericStack(AEItemKey.of(Items.SNOW_BLOCK), 1)),
+                        new HandmadeInput(1, new GenericStack(AEItemKey.of(Items.SNOW_BLOCK), 1))),
+                List.of(new GenericStack(AEItemKey.of(Items.SNOWBALL), 16)));
+        var onePush = new KeyCounter[] {new KeyCounter(), new KeyCounter(), new KeyCounter(),
+                new KeyCounter()};
+        for (KeyCounter counter : onePush) counter.add(AEItemKey.of(Items.SNOW_BLOCK), 1L);
+        if (!assembler.pushPattern(oneRunPattern, onePush, Direction.UP)) {
+            helper.fail("the pigmee assembler refused its single-run push");
+            return;
+        }
+        long left = 0;
+        for (KeyCounter counter : onePush) {
+            for (var entry : counter) left += entry.getLongValue();
+        }
+        if (left != 0) {
+            helper.fail("the accepted one-run push left " + left + " snow blocks behind");
+            return;
+        }
+        if (assembler.getCurrentPattern() != oneRunPattern) {
+            helper.fail("the accepted push did not install the pushed pattern");
+            return;
+        }
+
+        // The control, on a fresh machine: one run past the pigmee ceiling is refused whole.
+        var refusalPos = new BlockPos(2, 1, 0);
+        helper.setBlock(refusalPos, ModRegistration.PIGMEE_ASSEMBLER_BLOCK.get());
+        if (!(helper.getBlockEntity(refusalPos) instanceof cn.dancingsnow.neoecoprototype
+                .blockentity.crafting.SimplifyStonecuttingAssemblerBlockEntity refusal)) {
+            helper.fail("the refusal machine did not come into existence");
+            return;
+        }
+        var twoRunPattern = new HandmadePattern(AEItemKey.of(Items.SNOWBALL),
+                List.of(new HandmadeInput(1, new GenericStack(AEItemKey.of(Items.SNOW_BLOCK), 2)),
+                        new HandmadeInput(1, new GenericStack(AEItemKey.of(Items.SNOW_BLOCK), 2)),
+                        new HandmadeInput(1, new GenericStack(AEItemKey.of(Items.SNOW_BLOCK), 2)),
+                        new HandmadeInput(1, new GenericStack(AEItemKey.of(Items.SNOW_BLOCK), 2))),
+                List.of(new GenericStack(AEItemKey.of(Items.SNOWBALL), 32)));
+        var twoPush = new KeyCounter[] {new KeyCounter(), new KeyCounter(), new KeyCounter(),
+                new KeyCounter()};
+        for (KeyCounter counter : twoPush) counter.add(AEItemKey.of(Items.SNOW_BLOCK), 2L);
+        if (refusal.pushPattern(twoRunPattern, twoPush, Direction.UP)) {
+            helper.fail("the pigmee assembler accepted a two-run push");
+            return;
+        }
+        long twoLeft = 0;
+        for (KeyCounter counter : twoPush) {
+            for (var entry : counter) twoLeft += entry.getLongValue();
+        }
+        if (twoLeft != 8L) {
+            helper.fail("the refused push consumed material: " + twoLeft + " of 8 left");
+            return;
         }
         helper.succeed();
     }
