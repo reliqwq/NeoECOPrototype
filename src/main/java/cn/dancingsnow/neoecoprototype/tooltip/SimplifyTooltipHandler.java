@@ -111,20 +111,12 @@ public final class SimplifyTooltipHandler {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onItemTooltipFont(ItemTooltipEvent event) {
-        // Issue #24: this pass once ran on every tooltip in the game, flipping vanilla and other mods'
-        // items to the Unicode font. The typography exists for our own items, so anything whose
-        // registry id does not live in our namespace passes through untouched.
-        var stack = event.getItemStack();
-        if (!net.minecraft.core.registries.BuiltInRegistries.ITEM
-                .getKey(stack.getItem()).getNamespace().equals(NeoECOPrototype.MOD_ID)) {
-            return;
-        }
-        var tooltip = event.getToolTip();
-        // Line 0 is the item's own label: the default font reads better there, and the user asked to
-        // keep it (2026-12-31). The unification exists for our grey description lines below it.
-        for (int i = 1; i < tooltip.size(); i++) {
-            tooltip.set(i, TooltipFontStyle.normalize(tooltip.get(i)));
-        }
+        // Deliberately empty since 2026-12-31: the Unicode-font unification experiment started as a
+        // global pass (issue #24 - it flipped other mods' tooltips), was narrowed to our own items,
+        // then to their description lines, and finally removed outright when the user found the thin
+        // font on every remaining line (the eco-derived byte/type counters) just as ugly. This empty
+        // stub keeps the "never touch tooltip fonts" guard anchored to a real registration site; do
+        // not reintroduce font rewrites here.
     }
 
     /**
