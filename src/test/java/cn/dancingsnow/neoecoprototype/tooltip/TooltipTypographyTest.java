@@ -127,4 +127,37 @@ class TooltipTypographyTest {
         assertFalse(source.contains("withFont(") && source.contains("forceUnicodeFont"),
                 "font unification must stay on tooltip spans, not global options");
     }
+
+    @Test
+    void theFontPassOnlyTouchesOurOwnItems() throws IOException {
+        // Issue #24: the pass ran on every tooltip in the game and flipped other mods' items to the
+        // Unicode font. The handler must gate on the hovered stack's registry namespace before touching
+        // any line - a rename of the mod id or a dropped gate silently brings the bug back.
+        String source = Files.readString(Path.of(
+                "src/main/java/cn/dancingsnow/neoecoprototype/tooltip/SimplifyTooltipHandler.java"));
+        assertTrue(source.contains("onItemTooltipFont(ItemTooltipEvent event)"),
+                "the font pass must stay on ItemTooltipEvent");
+        String handlerBody = source.substring(source.indexOf("onItemTooltipFont"));
+        assertTrue(handlerBody.contains("BuiltInRegistries.ITEM"),
+                "the gate must read the hovered stack's registry key");
+        assertTrue(handlerBody.contains(".getNamespace().equals(NeoECOPrototype.MOD_ID)"),
+                "the gate must compare the namespace against our mod id");
+        int gate = handlerBody.indexOf("getNamespace()");
+        int loop = handlerBody.indexOf("tooltip.set(i");
+        assertTrue(gate >= 0 && loop > gate,
+                "the namespace gate must come before any tooltip line is rewritten");
+    }
+
+    @Test
+    void theItemLabelKeepsTheDefaultFont() throws IOException {
+        // 2026-12-31: the pass also unified the item's own name line and the user asked it back to the
+        // default font - the unification exists for the description lines below the label.
+        String source = Files.readString(Path.of(
+                "src/main/java/cn/dancingsnow/neoecoprototype/tooltip/SimplifyTooltipHandler.java"));
+        String handlerBody = source.substring(source.indexOf("onItemTooltipFont"));
+        assertTrue(handlerBody.contains("for (int i = 1; i < tooltip.size(); i++)"),
+                "the font pass must start at line 1, leaving the item label untouched");
+        assertFalse(handlerBody.contains("for (int i = 0; i < tooltip.size(); i++)"),
+                "the label line must not be rewritten");
+    }
 }

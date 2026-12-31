@@ -119,8 +119,10 @@ public final class SimplifyTooltipHandler {
                 .getKey(stack.getItem()).getNamespace().equals(NeoECOPrototype.MOD_ID)) {
             return;
         }
-                var tooltip = event.getToolTip();
-        for (int i = 0; i < tooltip.size(); i++) {
+        var tooltip = event.getToolTip();
+        // Line 0 is the item's own label: the default font reads better there, and the user asked to
+        // keep it (2026-12-31). The unification exists for our grey description lines below it.
+        for (int i = 1; i < tooltip.size(); i++) {
             tooltip.set(i, TooltipFontStyle.normalize(tooltip.get(i)));
         }
     }
