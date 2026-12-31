@@ -508,9 +508,9 @@
 
   "jei.neoecoprototype.self_grow_yield": "自产矩阵产出",
 
-  "jei.neoecoprototype.self_grow_yield.output": "单次产出：%1$s",
-
   "jei.neoecoprototype.self_grow_yield.matrix": "矩阵不会消耗；装进驱动器后按世界时间自行产出。",
+
+  "jei.neoecoprototype.self_grow_yield.matrix_caption": "%s产出",
 
   "block.neoecoprototype.energized_computation_threading_core": "盈能强化线程核心",
 

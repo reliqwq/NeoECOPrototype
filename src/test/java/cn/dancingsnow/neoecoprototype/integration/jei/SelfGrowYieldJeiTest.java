@@ -60,34 +60,33 @@ final class SelfGrowYieldJeiTest {
         assertEquals(List.of(new SelfGrowYield.Product(iron, 7L, 100L)), yield.products());
 
         var product = yield.products().getFirst();
-        var lines = yield.lines(product);
-        assertEquals(1, lines.size());
-        var output = ((TranslatableContents) lines.getFirst().getContents());
-        assertEquals("jei.neoecoprototype.self_grow_yield.output", output.getKey());
-        assertEquals(List.of(appeng.core.localization.Tooltips.ofNumber(7L)), List.of(output.getArgs()));
-        var duration = ((TranslatableContents) SelfGrowYield.duration(product).getContents());
-        assertEquals("gui.jei.category.smelting.time.seconds", duration.getKey(),
-                "the interval must use JEI's furnace time wording under the arrow");
-        assertEquals(5L, duration.getArgs()[0]);
+        assertEquals("7", SelfGrowYield.amountText(7L));
+        var caption = ((TranslatableContents) yield.matrixCaption().getContents());
+        assertEquals("jei.neoecoprototype.self_grow_yield.matrix_caption", caption.getKey());
+        assertEquals(List.of(net.minecraft.network.chat.Component.literal(
+                SelfGrowYield.withoutTierPrefix(cell.getDescription().getString()))),
+                List.of(caption.getArgs()),
+                "the centred footer must name the matrix without the shared ECO - L1 tier prefix");
+        assertEquals("5s", SelfGrowYield.duration(product).getString(),
+                "the arrow duration must be the compact 30s-style interval, not a product caption");
         assertTrue(yield.hasUniformInterval());
 
-        var stack = SelfGrowYieldCategory.displayStack(iron, 7L);
-        assertEquals(7, stack.getCount());
+        var stack = SelfGrowYieldCategory.displayStack(iron);
+        assertEquals(1, stack.getCount(),
+                "the item slot must hold one stack so JEI's own count does not double-draw the badge");
         assertTrue(iron.matches(stack));
     }
 
     @Test
-    void anAmountBeyondAnItemStackIntStillShowsTheExactNumberInTheLine() {
+    void anAmountBeyondAnItemStackIntStillShowsTheExactNumberInTheBadge() {
         AEItemKey iron = AEItemKey.of(Items.IRON_INGOT);
         var product = new SelfGrowYield.Product(iron, Long.MAX_VALUE, 60L);
-        assertEquals(Integer.MAX_VALUE,
-                SelfGrowYieldCategory.displayStack(iron, product.perBatch()).getCount());
-        var args = ((TranslatableContents) new SelfGrowYield(new Item(new Item.Properties()),
-                List.of(product)).lines(product).getFirst().getContents()).getArgs();
-        assertEquals(appeng.core.localization.Tooltips.ofNumber(Long.MAX_VALUE), args[0],
-                "the line must carry the cell's long batch, formatted the same way AE2 terminals do");
-        assertFalse(((net.minecraft.network.chat.Component) args[0]).getString().contains("2,147,483,647"),
-                "the line must not advertise the capped int count: " + args[0]);
+        assertEquals(1, SelfGrowYieldCategory.displayStack(iron).getCount());
+        String badge = SelfGrowYield.amountText(product.perBatch());
+        assertEquals(appeng.core.localization.Tooltips.ofNumber(Long.MAX_VALUE).getString(), badge,
+                "the badge must carry the cell's long batch, formatted the same way AE2 terminals do");
+        assertFalse(badge.contains("2,147,483,647"),
+                "the badge must not advertise the capped int count: " + badge);
     }
 
     @Test
@@ -139,19 +138,36 @@ final class SelfGrowYieldJeiTest {
 
         // Column-major fill: 0,1,2 down the first column; 3,4,5 the second; 6,7,8 the third.
         for (int i = 0; i < 9; i++) {
-            assertEquals(68 + (i / 3) * 92, SelfGrowYieldCategory.columnX(i),
+            assertEquals(48 + (i / 3) * 18, SelfGrowYieldCategory.columnX(i),
                     "product " + i + " is in the wrong column");
-            assertEquals(10 + (i % 3) * 26, SelfGrowYieldCategory.rowY(i),
+            assertEquals(4 + (i % 3) * 18, SelfGrowYieldCategory.rowY(i),
                     "product " + i + " is in the wrong row");
         }
-        int lastRight = SelfGrowYieldCategory.columnX(8) + 16 + 4 + 64;
-        assertTrue(lastRight <= SelfGrowYieldCategory.CARD_WIDTH,
-                "the last product's text must stay inside the card");
-        int lastBottom = SelfGrowYieldCategory.rowY(8) + 22;
+        int lastBottom = SelfGrowYieldCategory.rowY(8) + 18;
         assertTrue(lastBottom <= SelfGrowYieldCategory.CARD_HEIGHT,
-                "the last product's second line must stay inside the card");
-        assertEquals(SelfGrowYieldCategory.rowY(0) + 3, SelfGrowYieldCategory.arrowY(),
+                "the last product's slot must stay inside the card");
+        assertEquals(SelfGrowYieldCategory.rowY(0) + 1, SelfGrowYieldCategory.arrowY(),
                 "the matrix slot and arrow must line up with the first product row");
+        assertTrue(SelfGrowYieldCategory.CARD_WIDTH <= 106
+                        && SelfGrowYieldCategory.CARD_HEIGHT <= 75,
+                "the card must stay no wider than the compact slot grid plus one centred footer line");
+        var iron = AEItemKey.of(Items.IRON_INGOT);
+        var one = new SelfGrowYield(new Item(new Item.Properties()),
+                List.of(new SelfGrowYield.Product(iron, 1L, 60L)));
+        var two = new SelfGrowYield(new Item(new Item.Properties()),
+                List.of(new SelfGrowYield.Product(iron, 1L, 60L),
+                        new SelfGrowYield.Product(iron, 2L, 60L)));
+        var three = new SelfGrowYield(new Item(new Item.Properties()), List.of(
+                new SelfGrowYield.Product(iron, 1L, 60L), new SelfGrowYield.Product(iron, 2L, 60L),
+                new SelfGrowYield.Product(iron, 3L, 60L)));
+        assertEquals(4 + 18, SelfGrowYieldCategory.contentTop(one),
+                "a one-row card must centre its single row vertically above the footer");
+        assertEquals(4 + 9, SelfGrowYieldCategory.contentTop(two),
+                "a two-row card must centre its two rows vertically above the footer");
+        assertEquals(4, SelfGrowYieldCategory.contentTop(three),
+                "a full three-row card fills the grid area");
+        assertTrue(SelfGrowYieldCategory.matrixCaptionY() > SelfGrowYieldCategory.rowY(8) + 18,
+                "the centred matrix caption must sit below every product slot");
     }
 
     @Test
@@ -229,17 +245,30 @@ final class SelfGrowYieldJeiTest {
                         && chemical.contains("setCustomRenderer(type, new ChemicalStackRenderer(Math.max(1L, amount), 16, 16))"),
                 "the chemical slot must scale its renderer to the batch so 1 mB fills the icon");
         String category = Files.readString(SOURCES.resolve("integration/jei/SelfGrowYieldCategory.java"));
-        assertTrue(category.contains("builder.addSlot(RecipeIngredientRole.INPUT, MATRIX_X, rowY)")
-                        && category.contains("columnX(index), rowY(index) + (ROW_HEIGHT - SLOT_SIZE) / 2")
-                        && category.contains("extras.addRecipeArrowWidget().setPosition(ARROW_X, arrowY())"),
-                "the slot-and-arrow layout must use the 3x3 grid coordinates");
-        assertTrue(category.contains("SelfGrowYield.duration(recipe.products().getFirst())")
-                        && category.contains(".setPosition(ARROW_X - 8, arrowY() + SLOT_SIZE + 2)"),
-                "the interval must sit below the arrow like a furnace cook time");
-        assertTrue(category.contains("extras.addText(List.of(line), TEXT_WIDTH, LINE_HEIGHT)")
-                        && category.contains(".setPosition(x, y)")
+        assertTrue(category.contains("int top = contentTop(recipe)")
+                        && category.contains("builder.addSlot(RecipeIngredientRole.INPUT, MATRIX_X, arrowY(top))")
+                        && category.contains("columnX(index), rowY(index, top) + (ROW_HEIGHT - SLOT_SIZE) / 2")
+                        && category.contains("extras.addRecipeArrowWidget().setPosition(ARROW_X, arrowY(top))"),
+                "the slot-and-arrow layout must use the 3x3 grid coordinates centred on the recipe's rows");
+        assertTrue(category.contains("if (recipe.hasUniformInterval())")
+                        && category.contains("SelfGrowYield.duration(recipe.products().getFirst())")
+                        && category.contains(".setPosition(ARROW_X - 4, arrowY(top) + SLOT_SIZE + 2)")
                         && category.contains(".setTextAlignment(HorizontalAlignment.CENTER)"),
-                "every figure line must be sized as maxWidth/maxHeight and centred in its product column");
+                "one compact duration must sit below the arrow for single and multi-product cards alike");
+        assertFalse(category.contains("captionY") || category.contains("recipe.lines("),
+                "the old product-name caption line overlapping the corner badge must be gone");
+        assertTrue(category.contains("extras.addText(List.of(recipe.matrixCaption()), CARD_WIDTH - 2 * MATRIX_X, LINE_HEIGHT)")
+                        && category.contains(".setPosition(MATRIX_X, matrixCaptionY())")
+                        && category.contains(".setTextAlignment(HorizontalAlignment.CENTER)"),
+                "the matrix name footer must be centred below the slot grid");
+        assertTrue(category.contains("slot.addItemStack(displayStack(itemKey))")
+                        && category.contains("extras.addDrawable(new SelfGrowYieldCountDrawable("
+                                + "SelfGrowYield.amountText(product.perBatch())))")
+                        && category.contains(".setPosition(columnX(index), rowY(index, top) + (ROW_HEIGHT - SLOT_SIZE) / 2)"),
+                "every product slot must draw the batch number in its bottom-right corner");
+        String badge = Files.readString(SOURCES.resolve("integration/jei/SelfGrowYieldCountDrawable.java"));
+        assertTrue(badge.contains("x + 17 - font.width(text), y + 9, 0xFFFFFF, true"),
+                "the badge must match vanilla's bottom-right white-with-shadow item count");
         String lightning = Files.readString(SOURCES.resolve("integration/lightning/LightningSelfSupplyJei.java"));
         assertTrue(lightning.contains("LightningKeys.highVoltage()")
                         && lightning.contains("LightningKeys.extremeHighVoltage()"),
@@ -249,13 +278,36 @@ final class SelfGrowYieldJeiTest {
             JsonObject json = JsonParser.parseString(
                     Files.readString(LANG.resolve(lang + ".json"))).getAsJsonObject();
             for (String key : List.of("jei.neoecoprototype.self_grow_yield",
-                    "jei.neoecoprototype.self_grow_yield.output",
-                    "jei.neoecoprototype.self_grow_yield.matrix")) {
+                    "jei.neoecoprototype.self_grow_yield.matrix",
+                    "jei.neoecoprototype.self_grow_yield.matrix_caption")) {
                 assertTrue(json.has(key) && !json.get(key).getAsString().isBlank(),
                         lang + " is missing the yield page line " + key);
             }
-            assertFalse(json.has("jei.neoecoprototype.self_grow_yield.interval"),
-                    lang + " still carries the removed 'Time interval:' prefix");
+            assertFalse(json.has("jei.neoecoprototype.self_grow_yield.output")
+                            || json.has("jei.neoecoprototype.self_grow_yield.interval"),
+                    lang + " still carries a removed yield caption key");
         }
+    }
+
+    @Test
+    void theMatrixFooterDropsOnlyTheSharedEcoL1TierPrefix() throws Exception {
+        var shortNames = java.util.Map.of("zh_cn", "奇点矩阵", "en_us", "Singularity Matrix");
+        for (String lang : List.of("en_us", "zh_cn")) {
+            JsonObject json = JsonParser.parseString(
+                    Files.readString(LANG.resolve(lang + ".json"))).getAsJsonObject();
+            String captionFormat = json.get("jei.neoecoprototype.self_grow_yield.matrix_caption").getAsString();
+            String singularity = json.get("item.neoecoprototype.simplify_singularity_cell").getAsString();
+            String lightning = json.get("item.neoecoprototype.lightning_self_supply_matrix").getAsString();
+            assertTrue(singularity.startsWith("ECO - L1 "), lang + " singularity matrix must still carry L1");
+            assertEquals(shortNames.get(lang), SelfGrowYield.withoutTierPrefix(singularity),
+                    lang + " footer must fit the compact card without the ECO - L1 prefix");
+            assertEquals(captionFormat.formatted(shortNames.get(lang)),
+                    captionFormat.formatted(SelfGrowYield.withoutTierPrefix(singularity)),
+                    lang + " footer must keep its translated caption wording");
+            assertEquals(captionFormat.formatted(lightning),
+                    captionFormat.formatted(SelfGrowYield.withoutTierPrefix(lightning)),
+                    lang + " standalone matrix names must stay untouched");
+        }
+        assertEquals("奇点矩阵", SelfGrowYield.withoutTierPrefix("ECO-L1 奇点矩阵"));
     }
 }

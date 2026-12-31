@@ -11,6 +11,7 @@ import net.minecraft.world.item.Item;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 /**
  * What one self-growing matrix pays out, in one world-time batch. JEI has no machine GUI for these cells:
@@ -55,16 +56,29 @@ public record SelfGrowYield(Item matrix, List<Product> products) {
                 .toList());
     }
 
-    /** The centred yield figure beside a product slot; the interval sits under the arrow like a furnace. */
-    public List<Component> lines(Product product) {
-        return List.of(Component.translatable("jei.neoecoprototype.self_grow_yield.output",
-                Tooltips.ofNumber(product.perBatch())));
+    /** Shared tier prefix on our L1 matrix display names; the compact footer drops it so the name fits. */
+    private static final Pattern TIER_PREFIX = Pattern.compile("^ECO\\s*-\\s*L1\\s+", Pattern.CASE_INSENSITIVE);
+
+    /** The centred footer naming the matrix whose yield this row shows, derived from its display name. */
+    public Component matrixCaption() {
+        return Component.translatable("jei.neoecoprototype.self_grow_yield.matrix_caption",
+                Component.literal(withoutTierPrefix(matrix.getDescription().getString())));
     }
 
-    /** Furnace-style cook time under the arrow, using JEI's own translated duration key. */
+    /** Drop the shared "ECO - L1" tier prefix, leaving standalone names such as the lightning matrix intact. */
+    static String withoutTierPrefix(String name) {
+        return TIER_PREFIX.matcher(name).replaceFirst("");
+    }
+
+    /** Plain text for the slot's bottom-right badge, using AE2's own compact number formatting. */
+    public static String amountText(long amount) {
+        return Tooltips.ofNumber(amount).getString();
+    }
+
+    /** Compact interval under the arrow ("30s"), in the same format as the item tooltip's clock. */
     public static Component duration(Product product) {
-        return Component.translatable("gui.jei.category.smelting.time.seconds",
-                product.ticksPerBatch() / 20L).withStyle(ChatFormatting.GRAY);
+        return Component.literal(SimplifySingularityCellItem.formatTicks(product.ticksPerBatch()))
+                .withStyle(ChatFormatting.GRAY);
     }
 
     /** When every product shares one interval, a single arrow duration describes the whole card. */

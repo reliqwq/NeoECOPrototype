@@ -508,9 +508,9 @@
 
   "jei.neoecoprototype.self_grow_yield": "Self-Growing Matrix Yield",
 
-  "jei.neoecoprototype.self_grow_yield.output": "Yield per batch: %1$s",
-
   "jei.neoecoprototype.self_grow_yield.matrix": "The matrix is not consumed; mount it in a drive to grow on world time.",
+
+  "jei.neoecoprototype.self_grow_yield.matrix_caption": "%s Yield",
 
   "block.neoecoprototype.energized_computation_threading_core": "Energized Reinforced Threading Core",
 

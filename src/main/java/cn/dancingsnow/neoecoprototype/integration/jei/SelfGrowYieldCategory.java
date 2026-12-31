@@ -22,18 +22,20 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.ModList;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Draws a self-growing matrix's outputs and their yields per batch. Every key that has a JEI ingredient
  * type gets an output slot — items, fluids, Ars Énergistique source, AE2LT lightning and Mekanism
- * chemicals — and each product's own two centred lines spell out amount and concrete interval.
+ * chemicals — with the batch interval under the arrow and the amount in each slot's corner.
  *
  * <p>Products fill a 3×3 grid by column: the first three go down the first column, the next three down
- * the second, and so on, matching the nine-key ceiling of {@link SimplifySingularityCellItem}. The batch
- * interval sits below the arrow in JEI's own cooking-time wording, like a furnace recipe; only when
- * products run at different paces does each product carry its own duration line.
+ * the second, and so on, matching the nine-key ceiling of {@link SimplifySingularityCellItem}. Every
+ * product slot carries the batch amount in its bottom-right corner in the same white-with-shadow style
+ * vanilla uses for item stack counts, drawn by {@link SelfGrowYieldCountDrawable} so fluids, source,
+ * lightning and chemicals get it too. When every product shares one interval, the arrow carries that
+ * single compact duration ("30s") in JEI's furnace position; the full rate stays in the slot tooltip.
+ * A centred footer below the grid names the matrix itself ("闪电自产矩阵产出"), derived from its display name.
  *
  * <p>An {@link RecipeIngredientRole#INPUT} slot holds the matrix rather than a catalyst slot: JEI's
  * recipe lookup indexes INPUT and OUTPUT, so searching either the cell or the item it grows finds this
@@ -56,23 +58,22 @@ public final class SelfGrowYieldCategory implements IRecipeCategory<SelfGrowYiel
     static final int MAX_PRODUCTS = COLUMNS * ROWS_PER_COLUMN;
 
     private static final int SLOT_SIZE = 16;
-    private static final int ARROW_WIDTH = 24;
-    private static final int GAP = 6;
-    private static final int MATRIX_X = 10;
+    private static final int ARROW_WIDTH = 20;
+    private static final int GAP = 4;
+    private static final int MATRIX_X = 4;
     private static final int ARROW_X = MATRIX_X + SLOT_SIZE + GAP;
-    private static final int GRID_X = ARROW_X + ARROW_WIDTH + 12;
-    private static final int COLUMN_WIDTH = 84;
-    private static final int COLUMN_GAP = 8;
-    private static final int ROW_HEIGHT = 22;
-    private static final int ROW_GAP = 4;
+    private static final int GRID_X = ARROW_X + ARROW_WIDTH + GAP;
+    private static final int COLUMN_WIDTH = SLOT_SIZE + 2;
+    private static final int COLUMN_GAP = 0;
+    private static final int ROW_HEIGHT = SLOT_SIZE + 2;
+    private static final int ROW_GAP = 0;
     private static final int LINE_HEIGHT = 11;
-    private static final int TEXT_WIDTH = COLUMN_WIDTH - SLOT_SIZE - 4;
-    private static final int GRID_TOP = 10;
+    private static final int GRID_TOP = 4;
 
     static final int CARD_WIDTH = GRID_X + COLUMNS * COLUMN_WIDTH
-            + (COLUMNS - 1) * COLUMN_GAP + 10;
+            + (COLUMNS - 1) * COLUMN_GAP + 4;
     static final int CARD_HEIGHT = ROWS_PER_COLUMN * ROW_HEIGHT
-            + (ROWS_PER_COLUMN - 1) * ROW_GAP + 2 * GRID_TOP;
+            + (ROWS_PER_COLUMN - 1) * ROW_GAP + 2 * GRID_TOP + LINE_HEIGHT + 2;
 
     private final IDrawable icon;
 
@@ -113,18 +114,39 @@ public final class SelfGrowYieldCategory implements IRecipeCategory<SelfGrowYiel
 
     /** The top edge of product {@code index} inside its column. */
     static int rowY(int index) {
-        return GRID_TOP + (index % ROWS_PER_COLUMN) * (ROW_HEIGHT + ROW_GAP);
+        return rowY(index, GRID_TOP);
+    }
+
+    static int rowY(int index, int top) {
+        return top + (index % ROWS_PER_COLUMN) * (ROW_HEIGHT + ROW_GAP);
     }
 
     /** The matrix slot and arrow line up with the first product row, as in a furnace recipe. */
     static int arrowY() {
-        return GRID_TOP + (ROW_HEIGHT - SLOT_SIZE) / 2;
+        return arrowY(GRID_TOP);
+    }
+
+    static int arrowY(int top) {
+        return top + (ROW_HEIGHT - SLOT_SIZE) / 2;
+    }
+
+    /** Centre the slot grid vertically inside the area above the footer for however many rows this row uses. */
+    static int contentTop(SelfGrowYield recipe) {
+        int usedRows = Math.min(ROWS_PER_COLUMN, Math.min(MAX_PRODUCTS, recipe.products().size()));
+        int usedHeight = usedRows * ROW_HEIGHT + (usedRows - 1) * ROW_GAP;
+        int fullHeight = ROWS_PER_COLUMN * ROW_HEIGHT + (ROWS_PER_COLUMN - 1) * ROW_GAP;
+        return GRID_TOP + (fullHeight - usedHeight) / 2;
+    }
+
+    /** The centred matrix caption sits below the slot grid, clear of the slots and the arrow duration. */
+    static int matrixCaptionY() {
+        return GRID_TOP + ROWS_PER_COLUMN * ROW_HEIGHT + (ROWS_PER_COLUMN - 1) * ROW_GAP + 2;
     }
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, SelfGrowYield recipe, IFocusGroup focuses) {
-        int rowY = arrowY();
-        builder.addSlot(RecipeIngredientRole.INPUT, MATRIX_X, rowY)
+        int top = contentTop(recipe);
+        builder.addSlot(RecipeIngredientRole.INPUT, MATRIX_X, arrowY(top))
                 .addItemStack(new ItemStack(recipe.matrix()))
                 .addRichTooltipCallback((view, tooltip) -> tooltip.add(
                         Component.translatable("jei.neoecoprototype.self_grow_yield.matrix")
@@ -137,10 +159,10 @@ public final class SelfGrowYieldCategory implements IRecipeCategory<SelfGrowYiel
             }
             if (isRenderable(product.key())) {
                 IRecipeSlotBuilder slot = builder.addSlot(RecipeIngredientRole.OUTPUT,
-                        columnX(index), rowY(index) + (ROW_HEIGHT - SLOT_SIZE) / 2);
+                        columnX(index), rowY(index, top) + (ROW_HEIGHT - SLOT_SIZE) / 2);
                 AEKey key = product.key();
                 if (key instanceof AEItemKey itemKey) {
-                    slot.addItemStack(displayStack(itemKey, product.perBatch()));
+                    slot.addItemStack(displayStack(itemKey));
                 } else if (key instanceof AEFluidKey fluidKey) {
                     var sample = fluidKey.toStack(1);
                     slot.setFluidRenderer(product.perBatch(), false, SLOT_SIZE, SLOT_SIZE)
@@ -164,40 +186,33 @@ public final class SelfGrowYieldCategory implements IRecipeCategory<SelfGrowYiel
 
     @Override
     public void createRecipeExtras(IRecipeExtrasBuilder extras, SelfGrowYield recipe, IFocusGroup focuses) {
-        boolean uniform = recipe.hasUniformInterval();
+        int top = contentTop(recipe);
         if (recipe.products().stream().anyMatch(p -> isRenderable(p.key()))) {
-            extras.addRecipeArrowWidget().setPosition(ARROW_X, arrowY());
-            if (uniform) {
-                extras.addText(List.of(SelfGrowYield.duration(recipe.products().getFirst())),
-                        ARROW_WIDTH + 16, LINE_HEIGHT)
-                        .setPosition(ARROW_X - 8, arrowY() + SLOT_SIZE + 2)
-                        .setTextAlignment(HorizontalAlignment.CENTER);
-            }
+            extras.addRecipeArrowWidget().setPosition(ARROW_X, arrowY(top));
         }
         int index = 0;
         for (SelfGrowYield.Product product : recipe.products()) {
             if (index >= MAX_PRODUCTS) {
                 break;
             }
-            int x = columnX(index) + SLOT_SIZE + 4;
-            int y = rowY(index);
-            List<Component> lines = recipe.lines(product);
-            if (uniform) {
-                y += (ROW_HEIGHT - LINE_HEIGHT) / 2;
-            } else {
-                lines = new ArrayList<>(lines);
-                lines.add(SelfGrowYield.duration(product));
-            }
-            for (Component line : lines) {
-                // The two-argument addText takes maxWidth and maxHeight, placing the widget at (0, 0).
-                // Give it the product's text width, position it explicitly and centre it in that column.
-                extras.addText(List.of(line), TEXT_WIDTH, LINE_HEIGHT)
-                        .setPosition(x, y)
-                        .setTextAlignment(HorizontalAlignment.CENTER);
-                y += LINE_HEIGHT;
+            if (isRenderable(product.key())) {
+                // Drawables render after the slots, so the badge sits on top of every ingredient type.
+                extras.addDrawable(new SelfGrowYieldCountDrawable(SelfGrowYield.amountText(product.perBatch())))
+                        .setPosition(columnX(index), rowY(index, top) + (ROW_HEIGHT - SLOT_SIZE) / 2);
             }
             index++;
         }
+        if (recipe.hasUniformInterval()) {
+            // One compact duration under the arrow, as on a furnace page; the product name and exact
+            // per-batch rate stay in the slot tooltip, leaving the row clear of the corner badges.
+            extras.addText(List.of(SelfGrowYield.duration(recipe.products().getFirst())),
+                    ARROW_WIDTH + 8, LINE_HEIGHT)
+                    .setPosition(ARROW_X - 4, arrowY(top) + SLOT_SIZE + 2)
+                    .setTextAlignment(HorizontalAlignment.CENTER);
+        }
+        extras.addText(List.of(recipe.matrixCaption()), CARD_WIDTH - 2 * MATRIX_X, LINE_HEIGHT)
+                .setPosition(MATRIX_X, matrixCaptionY())
+                .setTextAlignment(HorizontalAlignment.CENTER);
     }
 
     /** Whether this key has a JEI ingredient type we can put in an output slot. */
@@ -220,11 +235,11 @@ public final class SelfGrowYieldCategory implements IRecipeCategory<SelfGrowYiel
     }
 
     /**
-     * An {@link ItemStack} count is an int, while a cell's batch is a long. The slot caps at the int
-     * ceiling; the cell's own batch figure stays in the text line and the slot tooltip, formatted the
-     * same way AE2's terminal and the cell's hover text do.
+     * One stack in the slot carries the ingredient without triggering JEI's own item-count decoration;
+     * the batch amount is drawn by {@link SelfGrowYieldCountDrawable} on every product type alike, so
+     * long batches never hit an {@link ItemStack} int ceiling and item slots never show two numbers.
      */
-    public static ItemStack displayStack(AEItemKey key, long amount) {
-        return key.toStack((int) Math.min(amount, Integer.MAX_VALUE));
+    public static ItemStack displayStack(AEItemKey key) {
+        return key.toStack(1);
     }
 }
