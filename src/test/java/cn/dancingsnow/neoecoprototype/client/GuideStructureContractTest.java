@@ -163,9 +163,30 @@ final class GuideStructureContractTest {
                     && page.contains("neoecoprototype:meteorite_core")
                     && page.contains("neoecoprototype:eco_infinite_cryotheum_solution_cell"),
                     lang + " source rock page must send players to the End comets for the cryotheum matrix");
-            assertTrue(fm.contains("- neoecoprototype:meteorite_core")
-                    && fm.contains("- neoecoprototype:eco_infinite_cryotheum_solution_cell"),
-                    lang + " source rock page must claim its own ItemLink targets");
+            String harvestHeading = lang.startsWith("_zh_cn") ? "# \u6536\u83b7\u6bcd\u5ca9" : "# Harvesting the Source Rock";
+            String row = page.substring(page.indexOf("<Row>"), page.indexOf("</Row>") + "</Row>".length());
+            assertEquals(List.of("neoecoprototype:flawless_budding_grette",
+                    "neoecoprototype:flawed_budding_grette",
+                    "neoecoprototype:chipped_budding_grette",
+                    "neoecoprototype:damaged_budding_grette"),
+                    java.util.regex.Pattern.compile("<BlockImage id=\"([^\"]+)\"")
+                            .matcher(row).results().map(m -> m.group(1)).toList(),
+                    lang + " harvesting row must show the four budding-grette conditions in order");
+            assertTrue(page.contains(harvestHeading)
+                    && page.contains("neoecoprototype:grette_cluster")
+                    && page.contains("neoecoprototype:grette_crystal"),
+                    lang + " source rock page must include the harvesting section and crystal growth");
+            assertFalse(page.contains("neoecoprototype:grette_crystal_block")
+                    || page.contains("256 \u5929\u5916\u5BD2\u51B0")
+                    || page.contains("256 Cryotheum Crystals"),
+                    lang + " harvesting section must not repeat the matrix crafting recipe");
+            for (String id : List.of("neoecoprototype:flawless_budding_grette",
+                    "neoecoprototype:flawed_budding_grette", "neoecoprototype:chipped_budding_grette",
+                    "neoecoprototype:damaged_budding_grette", "neoecoprototype:grette_cluster",
+                    "neoecoprototype:grette_crystal", "neoecoprototype:meteorite_core",
+                    "neoecoprototype:eco_infinite_cryotheum_solution_cell")) {
+                assertTrue(fm.contains("- " + id), lang + " item_ids missing " + id);
+            }
         }
     }
 
