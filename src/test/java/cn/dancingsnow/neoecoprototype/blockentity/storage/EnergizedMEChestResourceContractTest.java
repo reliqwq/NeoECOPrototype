@@ -437,6 +437,48 @@ final class EnergizedMEChestResourceContractTest {
     }
 
     @Test
+    void everyChestModelFaceUsesAnOpaqueTexture() throws Exception {
+        JsonObject base = json(ASSETS.resolve("models/block/energized_me_chest_base.json"));
+        JsonObject slots = base.getAsJsonObject("textures");
+        for (var element : base.getAsJsonArray("elements")) {
+            JsonObject el = element.getAsJsonObject();
+            for (var faceEntry : el.getAsJsonObject("faces").entrySet()) {
+                JsonObject face = faceEntry.getValue().getAsJsonObject();
+                String slot = face.get("texture").getAsString().replace("#", "");
+                String resource = slots.get(slot).getAsString();
+                assertTrue(resource.startsWith("neoecoprototype:block/"),
+                        "unexpected chest texture namespace " + resource);
+                Path image = ASSETS.resolve("textures/"
+                        + resource.substring("neoecoprototype:".length()) + ".png");
+                assertTrue(Files.exists(image), "missing chest texture " + image);
+                BufferedImage decoded;
+                try (InputStream input = Files.newInputStream(image)) {
+                    decoded = ImageIO.read(input);
+                }
+                assertNotNull(decoded, "chest texture did not decode " + image);
+                for (int y = 0; y < decoded.getHeight(); y++) {
+                    for (int x = 0; x < decoded.getWidth(); x++) {
+                        assertEquals(255, decoded.getRGB(x, y) >>> 24,
+                                el.get("name").getAsString() + "/" + faceEntry.getKey()
+                                        + " binds a cutout texture at " + x + "," + y + " (" + resource + ")");
+                    }
+                }
+            }
+        }
+        JsonObject bodyEast = null;
+        for (var element : base.getAsJsonArray("elements")) {
+            JsonObject el = element.getAsJsonObject();
+            if ("body_east".equals(el.get("name").getAsString())) {
+                bodyEast = el;
+            }
+        }
+        assertNotNull(bodyEast, "body_east must exist");
+        assertEquals("#4", bodyEast.getAsJsonObject("faces")
+                .getAsJsonObject("west").get("texture").getAsString(),
+                "the drive slot's right cavity wall must use the opaque drive_inside texture");
+    }
+
+    @Test
     void returnedExteriorAndGuiTexturesKeepTheirHandoffSizes() throws Exception {
         for (String texture : Set.of("front_eco_drive", "top", "side", "back", "bottom", "details")) {
             assertImageSize(ASSETS.resolve("textures/block/energized_me_chest/" + texture + ".png"),
