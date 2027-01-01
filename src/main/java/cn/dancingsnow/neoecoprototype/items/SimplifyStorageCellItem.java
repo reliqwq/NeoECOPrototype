@@ -138,4 +138,21 @@ public class SimplifyStorageCellItem extends ECOStorageCellItem {
     public int getTotalTypes() {
         return totalTypes;
     }
+
+    /**
+     * Enlarged partition inventory: AE2's {@code CellConfig} pins a cell's marks at 63 slots, which
+     * capped a 256-type matrix at 63 marks. The cell engine reads its partition from
+     * {@code getConfigInventory().keySet()}, so serving it {@code n x 63} slots here lifts the cap for
+     * every consumer - eco's own workbench flow included. Marks already stored under the old regime live
+     * in the same component in the same format, so they land in the first page unchanged
+     * ({@link PagedCellConfigs} for the full rationale).
+     *
+     * <p>One caveat survives: the standalone AE2 cell workbench still edits 63 slots at a time, and its
+     * copy helper clears everything past its own size - {@code WorkbenchPagedTailGuardMixin} keeps that
+     * clear off this cell so its marks cannot be silently truncated there.</p>
+     */
+    @Override
+    public appeng.util.ConfigInventory getConfigInventory(net.minecraft.world.item.ItemStack stack) {
+        return PagedCellConfigs.pagedInventory(stack, getKeyTypes(), totalTypes);
+    }
 }

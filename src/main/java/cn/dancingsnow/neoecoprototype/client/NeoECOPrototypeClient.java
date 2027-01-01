@@ -19,6 +19,7 @@ import cn.dancingsnow.neoecoprototype.client.renderer.blockentity.SimplifyComput
 import cn.dancingsnow.neoecoprototype.client.renderer.blockentity.SimplifyCoolingControllerRenderer;
 import cn.dancingsnow.neoecoprototype.client.renderer.blockentity.SimplifyDriveRenderer;
 import cn.dancingsnow.neoecoprototype.client.render.SimplifyAssemblerTESR;
+import cn.dancingsnow.neoecoprototype.menu.PagedCellConfigMenu;
 import cn.dancingsnow.neoecoprototype.menu.ProcessorAssemblerMenu;
 import cn.dancingsnow.neoecoprototype.registration.ModRegistration;
 import cn.dancingsnow.neoecoprototype.registration.ProcessorAssemblyWorkstationSupport;
@@ -375,6 +376,8 @@ public final class NeoECOPrototypeClient {
     public static void registerAssemblerStyleReloadListener(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener((ResourceManagerReloadListener)
                 manager -> ProcessorAssemblerScreen.forgetStyle());
+        event.registerReloadListener((ResourceManagerReloadListener)
+                manager -> PagedCellConfigScreen.forgetStyle());
     }
 
     static void registerChemicalCellModels(
@@ -467,6 +470,8 @@ public final class NeoECOPrototypeClient {
                 "/screens/neoecoprototype/l1_pattern_provider.json");
         event.<ProcessorAssemblerMenu, ProcessorAssemblerScreen>register(
                 ProcessorAssemblerMenu.type(), ProcessorAssemblerScreen::new);
+        event.<PagedCellConfigMenu, PagedCellConfigScreen>register(
+                PagedCellConfigMenu.type(), PagedCellConfigScreen::new);
         event.<cn.dancingsnow.neoecoprototype.menu.EnergizedMEChestMenu, EnergizedMEChestScreen>register(
                 ModRegistration.ENERGIZED_ME_CHEST_MENU.get(), EnergizedMEChestScreen::new);
     }

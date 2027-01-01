@@ -134,6 +134,10 @@ public class NeoECOPrototype {
                     cn.dancingsnow.neoecoprototype.network.WirelessCardModePayload.TYPE,
                     cn.dancingsnow.neoecoprototype.network.WirelessCardModePayload.STREAM_CODEC,
                     cn.dancingsnow.neoecoprototype.network.WirelessCardModePayload::handle);
+            registrar.playToServer(
+                    cn.dancingsnow.neoecoprototype.network.ImportJeiBookmarksPayload.TYPE,
+                    cn.dancingsnow.neoecoprototype.network.ImportJeiBookmarksPayload.STREAM_CODEC,
+                    cn.dancingsnow.neoecoprototype.network.ImportJeiBookmarksPayload::handle);
         });
 
         // eco registers its ECO cell handler during its own construction; since we are a
@@ -461,6 +465,32 @@ public class NeoECOPrototype {
     private static void commonSetup(final FMLCommonSetupEvent event) {
         // Bind each block to its BlockEntityType (AE2's AEBaseEntityBlock#setBlockEntity).
         ModRegistration.linkBlockEntityTypes();
+        // Our storage cell items accept the same three upgrade cards eco registers for its own cells
+        // (OptionalCellUpgrades: fuzzy / inverter / void, one each, grouped under "Storage Cells").
+        // Without this the paged cell config's upgrade strip accepts nothing and lists nothing - AE2's
+        // Upgrades registry is keyed per Item instance, and ours are distinct from eco's.
+        event.enqueueWork(() -> {
+            java.util.List<net.minecraft.world.item.Item> cells = java.util.List.of(
+                    ModRegistration.SIMPLIFY_ITEM_CELL_1K.get(),
+                    ModRegistration.SIMPLIFY_ITEM_CELL_16K.get(),
+                    ModRegistration.SIMPLIFY_ITEM_CELL_64K.get(),
+                    ModRegistration.SIMPLIFY_ITEM_CELL_1M.get(),
+                    ModRegistration.SIMPLIFY_ITEM_CELL_4M.get(),
+                    ModRegistration.SIMPLIFY_FLUID_CELL_1K.get(),
+                    ModRegistration.SIMPLIFY_FLUID_CELL_16K.get(),
+                    ModRegistration.SIMPLIFY_FLUID_CELL_64K.get(),
+                    ModRegistration.SIMPLIFY_FLUID_CELL_1M.get(),
+                    ModRegistration.SIMPLIFY_FLUID_CELL_4M.get(),
+                    ModRegistration.PIGMEE_STORAGE_CELL.get());
+            for (var cell : cells) {
+                appeng.api.upgrades.Upgrades.add(appeng.core.definitions.AEItems.FUZZY_CARD.get(),
+                        cell, 1, appeng.core.localization.GuiText.StorageCells.getTranslationKey());
+                appeng.api.upgrades.Upgrades.add(appeng.core.definitions.AEItems.INVERTER_CARD.get(),
+                        cell, 1, appeng.core.localization.GuiText.StorageCells.getTranslationKey());
+                appeng.api.upgrades.Upgrades.add(appeng.core.definitions.AEItems.VOID_CARD.get(),
+                        cell, 1, appeng.core.localization.GuiText.StorageCells.getTranslationKey());
+            }
+        });
         // The L1 definitions are deliberately NOT touched here. Reading NEMultiBlocks.DEFINITIONS runs
         // eco's class initialiser, which reads NEConfig values that its server config has not filled in
         // yet, and that leaves eco's own L4-L9 definitions with a build range of 1 .. -4 - their host UI

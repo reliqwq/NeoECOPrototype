@@ -25,6 +25,7 @@
   "block.neoecoprototype.ec1_me_chest": "ECO-L1 ME Chest",
 
   "block.neoecoprototype.energized_me_chest": "Energized ME Chest",
+  "block.neoecoprototype.energized_cell_workbench": "Energized Cell Workbench",
 
   "message.neoecoprototype.energized_me_chest.no_cell": "The Energized ME Chest cannot read a storage cell.",
 
@@ -33,6 +34,12 @@
   "gui.neoecoprototype.energized_me_chest.configure": "Configure installed storage cell",
 
   "gui.neoecoprototype.energized_me_chest.guide": "Open the Energized ME Chest guide",
+  "gui.neoecoprototype.paged_cell_config": "Energized Cell Workbench",
+  "gui.neoecoprototype.paged_cell_config.title": "Cell Configuration · Page %s/%s",
+  "gui.neoecoprototype.paged_cell_config.prev_page": "Previous Page",
+  "gui.neoecoprototype.paged_cell_config.next_page": "Next Page",
+  "gui.neoecoprototype.import_jei_bookmarks": "★",
+  "gui.neoecoprototype.import_jei_bookmarks.tooltip": "Import all JEI bookmarks into the cell configuration",
 
 
 

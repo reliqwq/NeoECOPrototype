@@ -353,6 +353,25 @@ public class SimplifyStorageHostBlockEntity
         return this;
     }
 
+    /**
+     * Redirects eco's per-cell configuration button to our paged menu instead of the 63-slot
+     * {@code StorageCellWorkbench}. The drive is resolved with the exact criterion eco's own virtual
+     * workbench uses ({@code StorageCellWorkbench.lambda$drive$0}: not removed, position equal,
+     * installation id equal), so a drive swapped out between the panel click and this call is refused.
+     */
+    @Override
+    public void openCellConfiguration(net.minecraft.world.entity.player.Player player,
+                                       net.minecraft.core.BlockPos drivePos, java.util.UUID installation) {
+        for (var drive : getStorageDrivesForIntegration()) {
+            if (!drive.isRemoved() && drive.getBlockPos() != null
+                    && drive.getBlockPos().equals(drivePos)
+                    && installation.equals(drive.getCellInteractionId())) {
+                cn.dancingsnow.neoecoprototype.menu.PagedCellConfigMenu.open(player, drive);
+                return;
+            }
+        }
+    }
+
     @Override
     public java.util.List<? extends cn.dancingsnow.neoecoae.api.storage.IECOCellWorkbenchDrive>
     getStorageDrivesForIntegration() {

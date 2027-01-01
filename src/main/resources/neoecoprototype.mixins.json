@@ -16,6 +16,7 @@
     "PigmeePortableCellEcoInterfaceMixin",
     "PigmeeStorageCellEcoBridgeMixin",
     "TianshuPatternUploadRoutingMixin",
+    "WorkbenchPagedTailGuardMixin",
     "InterfaceLogicAccess"
   ],
   "client": [

@@ -536,4 +536,191 @@ public final class EnergizedMEChestGameTests {
             this.priority = priority;
         }
     }
+
+    /**
+     * The paged cell config menu over a real drive host: page count from the enlarged inventory, the
+     * editing buffer writing straight through into the live cell stack, a page switch reading the next
+     * window, and the mounted cell's engine gating on marks written through the menu. The chest is both
+     * host and drive ({@code IECOCellWorkbenchDrive}), so this drives the exact path the config button
+     * takes in the machine UI.
+     */
+    @GameTest(template = "empty", batch = "energized_me_chest", timeoutTicks = 100)
+    public static void pagedMenuWritesThroughAndSwitchesPages(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, ModRegistration.ENERGIZED_ME_CHEST_BLOCK.get());
+        EnergizedMEChestBlockEntity chest = chest(helper, pos);
+        helper.runAfterDelay(20, () -> runPagedMenu(helper, chest));
+    }
+
+    private static void runPagedMenu(GameTestHelper helper, EnergizedMEChestBlockEntity chest) {
+        var keys = NeoECOPrototypeGameTests.firstRegisteredItemKeys(72);
+        var cell = new ItemStack(ModRegistration.SIMPLIFY_ITEM_CELL_1M.get());
+        var marks = new ArrayList<GenericStack>(70);
+        for (int i = 0; i < 70; i++) {
+            marks.add(new GenericStack(keys.get(i), 0));
+        }
+        cell.set(appeng.api.ids.AEComponents.STORAGE_CELL_CONFIG_INV, marks);
+        chest.getCellSlotInventory().setItemDirect(0, cell);
+        var installed = chest.getCellStack();
+        if (installed == null || !(installed.getItem() instanceof appeng.api.storage.cells.ICellWorkbenchItem)) {
+            helper.fail("the chest did not hand back a workbench-editable cell: " + installed);
+            return;
+        }
+
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var menu = new cn.dancingsnow.neoecoprototype.menu.PagedCellConfigMenu(3,
+                player.getInventory(), chest);
+        if (menu.getPageCount() != 5) {
+            helper.fail("the menu reports " + menu.getPageCount() + " pages, expected 5 for 256 types");
+            return;
+        }
+        if (menu.getCurrentPage() != 0 || menu.markedCount() != 70) {
+            helper.fail("page 0 loaded wrong: page=" + menu.getCurrentPage() + ", marks="
+                    + menu.markedCount() + ", expected 0 / 70");
+            return;
+        }
+
+        // Write-through on page 0: the live cell stack must gain the mark, replacing slot 62. The
+        // config inventory is rebuilt from the stack on every read, so fetch it AFTER the edit -
+        // a snapshot taken earlier would show the component as it was then.
+        var newKey = keys.get(70);
+        menu.setEditingSlot(62, new GenericStack(newKey, 0));
+        var ecoCell = (cn.dancingsnow.neoecoae.grid.storage.cell.ECOStorageCell) chest.getCellInventory();
+        if (ecoCell == null) {
+            helper.fail("the chest stopped exposing the eco cell after editing");
+            return;
+        }
+        var through = ecoCell.getConfigInventory();
+        if (through.getStack(62) == null || !newKey.equals(through.getStack(62).what())) {
+            helper.fail("the page 0 edit did not write through to slot 62: " + through.getStack(62));
+            return;
+        }
+
+        // Page switch reads the next window; the flushed marks gate the mounted cell's engine.
+        menu.switchPage(1);
+        if (menu.getCurrentPage() != 1) {
+            helper.fail("switchPage(1) left the menu on page " + menu.getCurrentPage());
+            return;
+        }
+        menu.setEditingSlot(10, new GenericStack(newKey, 0));
+        through = ((cn.dancingsnow.neoecoae.grid.storage.cell.ECOStorageCell) chest.getCellInventory())
+                .getConfigInventory();
+        if (through.getStack(63 + 10) == null || !newKey.equals(through.getStack(63 + 10).what())) {
+            helper.fail("the page 1 edit did not land at slot 73: " + through.getStack(73));
+            return;
+        }
+        var engine = (cn.dancingsnow.neoecoae.grid.storage.cell.ECOStorageCell) chest.getCellInventory();
+        long acceptedMarked = engine.insert(newKey, 16L, Actionable.MODULATE,
+                appeng.api.networking.security.IActionSource.empty());
+        long acceptedUnmarked = engine.insert(keys.get(71), 16L, Actionable.MODULATE,
+                appeng.api.networking.security.IActionSource.empty());
+        if (acceptedMarked != 16L) {
+            helper.fail("the engine rejected a mark written through the menu: accepted " + acceptedMarked);
+            return;
+        }
+        if (acceptedUnmarked != 0L) {
+            helper.fail("the engine accepted " + acceptedUnmarked + " of an unmarked key");
+            return;
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "energized_me_chest", timeoutTicks = 100)
+    public static void cellWorkbenchOpensEmptyAndRebindsOnInsert(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, ModRegistration.ENERGIZED_CELL_WORKBENCH_BLOCK.get());
+        var bench = (cn.dancingsnow.neoecoprototype.blockentity.storage.SimplifyCellWorkbenchBlockEntity)
+                helper.getBlockEntity(pos);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var menu = new cn.dancingsnow.neoecoprototype.menu.PagedCellConfigMenu(3,
+                player.getInventory(), bench);
+
+        // Empty bench: the menu opens, shows one empty page and keeps every partition slot gated off.
+        if (menu.getPageCount() != 1 || menu.markedCount() != 0) {
+            helper.fail("empty bench opened wrong: pages=" + menu.getPageCount()
+                    + ", marks=" + menu.markedCount());
+            return;
+        }
+        if (menu.getCellSlot() == null) {
+            helper.fail("the workbench menu did not bind an editable cell slot");
+            return;
+        }
+        if (menu.isPartitionSlotEnabled(0)) {
+            helper.fail("an empty bench left partition slot 0 enabled");
+            return;
+        }
+
+        // Inserting a cell through the editable slot must rebind the whole menu server side.
+        bench.getCellStorage().setItemDirect(0, new ItemStack(ModRegistration.SIMPLIFY_ITEM_CELL_1M.get()));
+        menu.broadcastChanges();
+        if (menu.getPageCount() != 5) {
+            helper.fail("after insertion the menu reports " + menu.getPageCount() + " pages, expected 5");
+            return;
+        }
+        if (!menu.isPartitionSlotEnabled(0)) {
+            helper.fail("partition slot 0 stayed disabled after a cell was inserted");
+            return;
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "energized_me_chest", timeoutTicks = 100)
+    public static void cellWorkbenchCellRemovalHonoursCopyMode(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, ModRegistration.ENERGIZED_CELL_WORKBENCH_BLOCK.get());
+        var bench = (cn.dancingsnow.neoecoprototype.blockentity.storage.SimplifyCellWorkbenchBlockEntity)
+                helper.getBlockEntity(pos);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var menu = new cn.dancingsnow.neoecoprototype.menu.PagedCellConfigMenu(3,
+                player.getInventory(), bench);
+
+        var keys = NeoECOPrototypeGameTests.firstRegisteredItemKeys(3);
+        var cell = new ItemStack(ModRegistration.SIMPLIFY_ITEM_CELL_1M.get());
+        cell.set(appeng.api.ids.AEComponents.STORAGE_CELL_CONFIG_INV, List.of(
+                new GenericStack(keys.get(0), 0), new GenericStack(keys.get(1), 0)));
+        bench.getCellStorage().setItemDirect(0, cell);
+        menu.broadcastChanges();
+        if (menu.markedCount() != 2) {
+            helper.fail("the marked cell loaded " + menu.markedCount() + " marks, expected 2");
+            return;
+        }
+
+        // CLEAR_ON_REMOVE (default): pulling the cell wipes the editing view.
+        bench.getCellStorage().setItemDirect(0, ItemStack.EMPTY);
+        menu.broadcastChanges();
+        if (menu.markedCount() != 0) {
+            helper.fail("CLEAR_ON_REMOVE left " + menu.markedCount() + " marks in view after removal");
+            return;
+        }
+
+        // KEEP_ON_REMOVE: the grid stays live without a cell (AE2's own gating), so the view
+        // survives removal for reading; re-inserting any cell reloads the page from its own config
+        // and starts it blank, edits then write through to the new cell.
+        menu.receiveClientAction(
+                cn.dancingsnow.neoecoprototype.menu.PagedCellConfigMenu.ACTION_NEXT_COPY_MODE, "");
+        bench.getCellStorage().setItemDirect(0, cell.copy());
+        menu.broadcastChanges();
+        if (menu.markedCount() != 2) {
+            helper.fail("re-inserting the cell loaded " + menu.markedCount() + " marks, expected 2");
+            return;
+        }
+        bench.getCellStorage().setItemDirect(0, ItemStack.EMPTY);
+        menu.broadcastChanges();
+        if (menu.markedCount() != 2) {
+            helper.fail("KEEP_ON_REMOVE lost the marks in view after removal");
+            return;
+        }
+        var fresh = new ItemStack(ModRegistration.SIMPLIFY_ITEM_CELL_1M.get());
+        bench.getCellStorage().setItemDirect(0, fresh);
+        menu.broadcastChanges();
+        menu.setEditingSlot(0, new GenericStack(keys.get(2), 0));
+        var saved = bench.getCellStack();
+        var savedMarks = saved.get(appeng.api.ids.AEComponents.STORAGE_CELL_CONFIG_INV);
+        if (savedMarks == null || savedMarks.size() != 1
+                || !keys.get(2).equals(savedMarks.get(0).what())) {
+            helper.fail("the keep-mode edit did not write through to the fresh cell: " + savedMarks);
+            return;
+        }
+        helper.succeed();
+    }
 }

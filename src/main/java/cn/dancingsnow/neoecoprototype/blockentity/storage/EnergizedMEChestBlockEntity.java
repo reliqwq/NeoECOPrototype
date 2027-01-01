@@ -186,6 +186,19 @@ public class EnergizedMEChestBlockEntity extends AENetworkedPoweredBlockEntity
         return List.of(this);
     }
 
+    /**
+     * The chest is both host and drive, so the drive resolution is trivially itself; the point of the
+     * override is routing to our paged cell config menu ({@code PagedCellConfigMenu.open}) instead of
+     * eco's 63-slot {@code StorageCellWorkbench}. Position and installation re-checks stay because the
+     * chest menu sends the same arguments the default path would have.
+     */
+    @Override
+    public void openCellConfiguration(Player player, BlockPos drivePos, UUID installation) {
+        if (!isRemoved() && getBlockPos().equals(drivePos) && installation.equals(getCellInteractionId())) {
+            cn.dancingsnow.neoecoprototype.menu.PagedCellConfigMenu.open(player, this);
+        }
+    }
+
     @Override
     public BlockPos getBlockPos() {
         return worldPosition.immutable();

@@ -271,6 +271,21 @@ public class ModRegistration {
     public static final Supplier<net.minecraft.world.inventory.MenuType<cn.dancingsnow.neoecoprototype.menu.EnergizedMEChestMenu>>
             ENERGIZED_ME_CHEST_MENU = MENU_TYPES.register("energized_me_chest",
             cn.dancingsnow.neoecoprototype.menu.EnergizedMEChestMenu::buildType);
+    /**
+     * Paged cell configuration (n x 63 marks). Registered as a vanilla {@code MenuType} rather than via
+     * AE2's {@code MenuTypeBuilder} on purpose: the menu host is whichever drive block entity serves the
+     * cell (our storage-host drives and the energized ME chest alike), and the builder keys on a single
+     * host class. The drive position and installation id travel through the vanilla extra-data buffer
+     * (written by {@code PagedCellConfigMenu.open}, read by {@code PagedCellConfigMenu.clientFactory}).
+     */
+    public static final Supplier<net.minecraft.world.inventory.MenuType<cn.dancingsnow.neoecoprototype.menu.PagedCellConfigMenu>>
+            PAGED_CELL_CONFIG_MENU = MENU_TYPES.register("paged_cell_config", () ->
+            // The cast matters: MenuType's constructor takes the 2-arg MenuSupplier, and only a factory
+            // that is also NeoForge's IContainerFactory receives the extra-data buffer on the client.
+            new net.minecraft.world.inventory.MenuType<>(
+                    (net.neoforged.neoforge.network.IContainerFactory<cn.dancingsnow.neoecoprototype.menu.PagedCellConfigMenu>)
+                            cn.dancingsnow.neoecoprototype.menu.PagedCellConfigMenu::clientFactory,
+                    net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
     public static final Supplier<net.minecraft.world.inventory.MenuType<appeng.menu.implementations.InterfaceMenu>>
             L1_POWERED_INTERFACE_MENU = MENU_TYPES.register("l1_powered_me_interface", () ->
             appeng.menu.implementations.MenuTypeBuilder.<appeng.menu.implementations.InterfaceMenu, appeng.helpers.InterfaceLogicHost>create(

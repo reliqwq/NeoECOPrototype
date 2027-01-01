@@ -17,6 +17,7 @@
   "block.neoecoprototype.ec1_me_chest": "ECO-L1 ME箱子",
 
   "block.neoecoprototype.energized_me_chest": "盈能 ME箱子",
+  "block.neoecoprototype.energized_cell_workbench": "盈能元件工作台",
 
   "message.neoecoprototype.energized_me_chest.no_cell": "盈能 ME箱子无法读取存储元件。",
 
@@ -25,6 +26,12 @@
   "gui.neoecoprototype.energized_me_chest.configure": "配置已安装的存储元件",
 
   "gui.neoecoprototype.energized_me_chest.guide": "打开盈能 ME箱子指南",
+  "gui.neoecoprototype.paged_cell_config": "盈能元件工作台",
+  "gui.neoecoprototype.paged_cell_config.prev_page": "上一页",
+  "gui.neoecoprototype.paged_cell_config.next_page": "下一页",
+  "gui.neoecoprototype.paged_cell_config.title": "盈能元件工作台 · 第 %s/%s 页",
+  "gui.neoecoprototype.import_jei_bookmarks": "★",
+  "gui.neoecoprototype.import_jei_bookmarks.tooltip": "将 JEI 收藏全部导入元件配置",
 
 
 

@@ -3,6 +3,7 @@ package cn.dancingsnow.neoecoprototype.gametest;
 import cn.dancingsnow.neoecoprototype.NeoECOPrototype;
 import cn.dancingsnow.neoecoprototype.blockentity.wireless.WirelessChannelModuleBlockEntity;
 import appeng.api.config.Actionable;
+import appeng.api.config.FuzzyMode;
 import appeng.api.crafting.IPatternDetails;
 import appeng.api.crafting.PatternDetailsHelper;
 import appeng.api.networking.crafting.ICraftingProvider;
@@ -13,11 +14,16 @@ import appeng.api.networking.IGridNode;
 import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.api.parts.IPartHost;
 import appeng.api.networking.security.IActionSource;
+import appeng.api.ids.AEComponents;
 import appeng.api.stacks.AEFluidKey;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
 import appeng.api.stacks.KeyCounter;
+import appeng.api.storage.cells.ICellWorkbenchItem;
+import appeng.blockentity.misc.CellWorkbenchBlockEntity;
+import appeng.helpers.externalstorage.GenericStackInv;
+import appeng.util.ConfigInventory;
 import appeng.api.storage.cells.ISaveProvider;
 import appeng.api.upgrades.Upgrades;
 import appeng.api.util.AEColor;
@@ -34198,6 +34204,174 @@ public final class NeoECOPrototypeGameTests {
         }
         if (twoLeft != 8L) {
             helper.fail("the refused push consumed material: " + twoLeft + " of 8 left");
+            return;
+        }
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------ paged cell config
+    //
+    // The n x 63 partition inventories (PagedCellConfigs) and the AE2 workbench tail guard
+    // (WorkbenchPagedTailGuardMixin). The menu-side write-through lives in EnergizedMEChestGameTests,
+    // where a real drive block entity serves as the menu host.
+
+    /** First {@code count} distinct registered item keys in registry order, for filling partitions. */
+    static java.util.List<AEItemKey> firstRegisteredItemKeys(int count) {
+        var keys = new ArrayList<AEItemKey>(count);
+        for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            if (keys.size() >= count) {
+                break;
+            }
+            // AEItemKey.of answers null for air and other items with empty default stacks, and a null
+            // key would blow up inside GenericStack's requireNonNull("what").
+            var key = AEItemKey.of(item);
+            if (key != null) {
+                keys.add(key);
+            }
+        }
+        if (keys.size() < count) {
+            throw new IllegalStateException("registered " + keys.size() + " items, needed " + count);
+        }
+        return keys;
+    }
+
+    private static int markedSlots(ConfigInventory config) {
+        int marked = 0;
+        for (int i = 0; i < config.size(); i++) {
+            if (config.getStack(i) != null) {
+                marked++;
+            }
+        }
+        return marked;
+    }
+
+    /**
+     * The 1M matrix partition must hold five pages of 63, and the cell engine must gate inserts on all
+     * 100 of them - the reason paging exists at all. Red if the enlarged inventory shrinks back to AE2's
+     * 63 or if {@code ECOStorageCell} stops reading the partition from {@code getConfigInventory()}.
+     */
+    @GameTest(template = "empty", batch = "paged_cell_config", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void pagedPartitionMarksBeyondSixtyThreeGateInserts(GameTestHelper helper) {
+        var item = ModRegistration.SIMPLIFY_ITEM_CELL_1M.get();
+        var stack = new ItemStack(item);
+        var config = item.getConfigInventory(stack);
+        if (config.size() != cn.dancingsnow.neoecoprototype.items.PagedCellConfigs.PAGE_SIZE * 5) {
+            helper.fail("the 1M matrix partition has " + config.size()
+                    + " slots; 256 types at 63 per page need 315");
+            return;
+        }
+        var keys = firstRegisteredItemKeys(101);
+        for (int i = 0; i < 100; i++) {
+            config.setStack(i, new GenericStack(keys.get(i), 0));
+        }
+        var cell = ECOStorageCells.getCellInventory(stack, (ISaveProvider) null);
+        if (cell == null) {
+            helper.fail("eco's handler did not resolve the paged cell");
+            return;
+        }
+        long unmarked = cell.insert(keys.get(100), 64L, Actionable.MODULATE, IActionSource.empty());
+        if (unmarked != 0L) {
+            helper.fail("the engine accepted " + unmarked + " of the 101st key, which no page marks");
+            return;
+        }
+        long marked = cell.insert(keys.get(0), 64L, Actionable.MODULATE, IActionSource.empty());
+        if (marked != 64L) {
+            helper.fail("a marked key did not insert: accepted " + marked + " of 64");
+            return;
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Marks saved by the old 63-slot regime live in the same component in the same format, so the first
+     * read into the enlarged inventory has to carry every one of them into page 0 with no conversion
+     * pass. Red if the paged inventory ever switches storage component or format.
+     */
+    @GameTest(template = "empty", batch = "paged_cell_config", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void legacySixtyThreeSlotMarksSurviveThePagedInventory(GameTestHelper helper) {
+        var item = ModRegistration.SIMPLIFY_ITEM_CELL_1M.get();
+        var stack = new ItemStack(item);
+        var legacyKeys = firstRegisteredItemKeys(63);
+        var legacyList = new ArrayList<GenericStack>(63);
+        for (var key : legacyKeys) {
+            legacyList.add(new GenericStack(key, 0));
+        }
+        stack.set(AEComponents.STORAGE_CELL_CONFIG_INV, legacyList);
+
+        var config = item.getConfigInventory(stack);
+        if (config.size() != 315) {
+            helper.fail("the paged inventory is " + config.size() + " slots, expected 315");
+            return;
+        }
+        if (markedSlots(config) != 63) {
+            helper.fail("the legacy marks landed as " + markedSlots(config) + " slots, expected 63");
+            return;
+        }
+        if (config.getStack(62) == null || !legacyKeys.get(62).equals(config.getStack(62).what())
+                || config.getStack(63) != null) {
+            helper.fail("the last legacy mark is not in page 0's final slot: 62=" + config.getStack(62)
+                    + ", 63=" + config.getStack(63));
+            return;
+        }
+        var cell = ECOStorageCells.getCellInventory(stack, (ISaveProvider) null);
+        if (cell == null || cell.insert(legacyKeys.get(62), 8L, Actionable.MODULATE, IActionSource.empty()) != 8L) {
+            helper.fail("the engine does not accept the last legacy mark after the paged read");
+            return;
+        }
+        var outsider = firstRegisteredItemKeys(64).get(63);
+        if (cell.insert(outsider, 8L, Actionable.MODULATE, IActionSource.empty()) != 0L) {
+            helper.fail("the engine accepted an unmarked key after the legacy migration");
+            return;
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The mixin guard on {@code CellWorkbenchBlockEntity.copy}: the standalone AE2 workbench edits 63
+     * slots at a time, and its copy used to null out everything past that on the way back - silently
+     * erasing every mark the workbench view cannot see. The stock clear behaviour for same-size and
+     * smaller cells must survive, which is the control half of this test.
+     */
+    @GameTest(template = "empty", batch = "paged_cell_config", timeoutTicks = 100,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void workbenchCopyKeepsThePagedTail(GameTestHelper helper) {
+        var headKey = AEItemKey.of(Items.COBBLESTONE);
+        var benchKey = AEItemKey.of(Items.IRON_INGOT);
+        var tailKey = AEItemKey.of(Items.DIAMOND);
+
+        var big = new GenericStackInv(() -> { }, GenericStackInv.Mode.CONFIG_TYPES,
+                cn.dancingsnow.neoecoprototype.items.PagedCellConfigs.PAGE_SIZE * 5);
+        big.setStack(0, new GenericStack(headKey, 0));
+        big.setStack(100, new GenericStack(tailKey, 0));
+
+        var bench = new GenericStackInv(() -> { }, GenericStackInv.Mode.CONFIG_TYPES,
+                cn.dancingsnow.neoecoprototype.items.PagedCellConfigs.PAGE_SIZE);
+        bench.setStack(0, new GenericStack(benchKey, 0));
+
+        CellWorkbenchBlockEntity.copy(bench, big);
+        if (big.getStack(0) == null || !benchKey.equals(big.getStack(0).what())) {
+            helper.fail("copy did not bring the workbench mark into page 0: " + big.getStack(0));
+            return;
+        }
+        if (big.getStack(100) == null || !tailKey.equals(big.getStack(100).what())) {
+            helper.fail("copy cleared slot 100 - the paged tail is not guarded, a standalone AE2"
+                    + " workbench session would erase marks it cannot display");
+            return;
+        }
+
+        // Control: a smaller cell replacing marks in a 63-slot target still wipes the stale tail.
+        var small = new GenericStackInv(() -> { }, GenericStackInv.Mode.CONFIG_TYPES, 3);
+        small.setStack(0, new GenericStack(headKey, 0));
+        var stock = new GenericStackInv(() -> { }, GenericStackInv.Mode.CONFIG_TYPES,
+                cn.dancingsnow.neoecoprototype.items.PagedCellConfigs.PAGE_SIZE);
+        stock.setStack(50, new GenericStack(tailKey, 0));
+        CellWorkbenchBlockEntity.copy(small, stock);
+        if (stock.getStack(0) == null || !headKey.equals(stock.getStack(0).what())
+                || stock.getStack(50) != null) {
+            helper.fail("the stock tail clear regressed: slot 0=" + stock.getStack(0)
+                    + ", stale slot 50=" + stock.getStack(50));
             return;
         }
         helper.succeed();
