@@ -376,6 +376,10 @@ public class ModRegistration {
     public static final Supplier<cn.dancingsnow.neoecoprototype.block.storage.EnergizedMEChestBlock> ENERGIZED_ME_CHEST_BLOCK =
             BLOCKS.register("energized_me_chest",
                     () -> new cn.dancingsnow.neoecoprototype.block.storage.EnergizedMEChestBlock());
+
+    public static final Supplier<cn.dancingsnow.neoecoprototype.block.storage.SimplifyCellWorkbenchBlock> ENERGIZED_CELL_WORKBENCH_BLOCK =
+            BLOCKS.register("energized_cell_workbench",
+                    () -> new cn.dancingsnow.neoecoprototype.block.storage.SimplifyCellWorkbenchBlock(MACHINE_PROPS));
     public static final Supplier<cn.dancingsnow.neoecoprototype.block.storage.EnergizedMEChestBlock> EC1_ME_CHEST_BLOCK =
             BLOCKS.register("ec1_me_chest",
                     () -> new cn.dancingsnow.neoecoprototype.block.storage.EnergizedMEChestBlock());
@@ -1198,6 +1202,10 @@ public class ModRegistration {
     public static final Supplier<BlockItem> ENERGIZED_ME_CHEST_ITEM =
             ITEMS.register("energized_me_chest",
                     () -> new BlockItem(ENERGIZED_ME_CHEST_BLOCK.get(), new Item.Properties()));
+
+    public static final Supplier<BlockItem> ENERGIZED_CELL_WORKBENCH_ITEM =
+            ITEMS.register("energized_cell_workbench",
+                    () -> new BlockItem(ENERGIZED_CELL_WORKBENCH_BLOCK.get(), new Item.Properties()));
     public static final Supplier<BlockItem> EC1_ME_CHEST_ITEM =
             ITEMS.register("ec1_me_chest",
                     () -> new BlockItem(EC1_ME_CHEST_BLOCK.get(), new Item.Properties()));
@@ -2019,6 +2027,18 @@ public class ModRegistration {
     public static final Supplier<BlockEntityType<cn.dancingsnow.neoecoprototype.blockentity.storage.EnergizedMEChestBlockEntity>>
             ENERGIZED_ME_CHEST_BE = registerEnergizedMEChestBe();
 
+    public static final Supplier<BlockEntityType<cn.dancingsnow.neoecoprototype.blockentity.storage.SimplifyCellWorkbenchBlockEntity>>
+            ENERGIZED_CELL_WORKBENCH_BE = registerCellWorkbenchBe();
+
+    private static Supplier<BlockEntityType<cn.dancingsnow.neoecoprototype.blockentity.storage.SimplifyCellWorkbenchBlockEntity>>
+            registerCellWorkbenchBe() {
+        return (Supplier) BLOCK_ENTITIES.register("energized_cell_workbench",
+                () -> BlockEntityType.Builder.of(
+                        (pos, state) -> new cn.dancingsnow.neoecoprototype.blockentity.storage.SimplifyCellWorkbenchBlockEntity(
+                                ENERGIZED_CELL_WORKBENCH_BE.get(), pos, state),
+                        ENERGIZED_CELL_WORKBENCH_BLOCK.get()).build(null));
+    }
+
     public static final Supplier<BlockEntityType<SimplifyEnergyCellBlockEntity>> SIMPLIFY_ENERGY_CELL_BE =
             registerEnergyCellBe();
 
@@ -2418,6 +2438,7 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
                         output.accept(SIMPLIFY_DRIVE_ITEM.get());
                         output.accept(EC1_ME_CHEST_ITEM.get());
                         output.accept(ENERGIZED_ME_CHEST_ITEM.get());
+                        output.accept(ENERGIZED_CELL_WORKBENCH_ITEM.get());
                         // --- Storage: energy cells --------------------------------------------------
 
                         output.accept(L1_ENERGY_CELL_ITEM.get());
@@ -2770,6 +2791,9 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
                 ENERGIZED_ME_CHEST_BE.get(), null,
                 (level, pos, state, blockEntity) ->
                         ((cn.dancingsnow.neoecoprototype.blockentity.storage.EnergizedMEChestBlockEntity) blockEntity).serverTick());
+        asEntityBlock(ENERGIZED_CELL_WORKBENCH_BLOCK).setBlockEntity(
+                cn.dancingsnow.neoecoprototype.blockentity.storage.SimplifyCellWorkbenchBlockEntity.class,
+                ENERGIZED_CELL_WORKBENCH_BE.get(), null, null);
         asEntityBlock(SIMPLIFY_ENERGY_CELL_BLOCK).setBlockEntity(
                 SimplifyEnergyCellBlockEntity.class, SIMPLIFY_ENERGY_CELL_BE.get(), null, null);
         asEntityBlock(ENERGIZED_ENERGY_CELL_16G_BLOCK).setBlockEntity(
@@ -2891,6 +2915,8 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
                 ENERGIZED_ME_CHEST_ITEM.get().asItem());
         AEBaseBlockEntity.registerBlockEntityItem(ENERGIZED_ME_CHEST_BE.get(),
                 EC1_ME_CHEST_ITEM.get().asItem());
+        AEBaseBlockEntity.registerBlockEntityItem(ENERGIZED_CELL_WORKBENCH_BE.get(),
+                ENERGIZED_CELL_WORKBENCH_ITEM.get().asItem());
         AEBaseBlockEntity.registerBlockEntityItem(SIMPLIFY_ENERGY_CELL_BE.get(),
                 SIMPLIFY_ENERGY_CELL_ITEM.get().asItem());
         AEBaseBlockEntity.registerBlockEntityItem(SIMPLIFY_STORAGE_CASING_BE.get(),

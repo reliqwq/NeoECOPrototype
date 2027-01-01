@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "key": {
+  "a": { "tag": "minecraft:wool" },
+  "b": { "item": "ae2:calculation_processor" },
+  "c": { "item": "neoecoae:energized_crystal_block" },
+  "d": { "item": "ae2:quartz_vibrant_glass" }
+ },
+ "pattern": [
+  "aba",
+  "cdc",
+  "ccc"
+ ],
+ "result": {
+  "count": 1,
+  "id": "neoecoprototype:energized_cell_workbench"
+ }
+}
