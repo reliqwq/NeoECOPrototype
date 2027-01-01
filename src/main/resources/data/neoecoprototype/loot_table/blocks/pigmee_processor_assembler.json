@@ -1,4 +1,7 @@
 {
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "pigmeecraft" }
+  ],
   "type": "minecraft:block",
   "pools": [
     {
