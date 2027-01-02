@@ -662,6 +662,29 @@ final class EnergizedMEChestResourceContractTest {
         }
     }
 
+    /**
+     * The energized workbench is the plain AE2 one built up rather than a parallel design: it eats
+     * {@code ae2:cell_workbench} plus eco's crystal ingots, and the L1 chest is what eats it back. The whole
+     * ladder is a cost decision, so every slot is pinned from the shipped JSON — a stray ingredient swap
+     * silently re-prices both machines.
+     */
+    @Test
+    void energizedCellWorkbenchBuildsOnThePlainOne() throws Exception {
+        JsonObject workbench = json(DATA.resolve("neoecoprototype/recipe/energized_cell_workbench.json"));
+        assertEquals("neoecoprototype:energized_cell_workbench",
+                workbench.getAsJsonObject("result").get("id").getAsString());
+        assertEquals(List.of("aba", "cdc", "ccc"), workbench.getAsJsonArray("pattern").asList().stream()
+                .map(value -> value.getAsString()).toList());
+        var keys = workbench.getAsJsonObject("key");
+        assertEquals("minecraft:wool", keys.getAsJsonObject("a").get("tag").getAsString());
+        assertEquals("ae2:calculation_processor", keys.getAsJsonObject("b").get("item").getAsString());
+        assertEquals("neoecoae:crystal_ingot", keys.getAsJsonObject("c").get("item").getAsString());
+        assertEquals("ae2:cell_workbench", keys.getAsJsonObject("d").get("item").getAsString());
+        long ingots = workbench.getAsJsonArray("pattern").asList().stream()
+                .mapToLong(row -> row.getAsString().chars().filter(letter -> letter == 'c').count()).sum();
+        assertEquals(5, ingots, "the ingots are exactly the five c slots the pattern spells out");
+    }
+
     @Test
     void ec1ChestHasGreenDerivedArtAndItsOwnRecipe() throws Exception {
         String ec1Id = "neoecoprototype:ec1_me_chest";
@@ -676,7 +699,7 @@ final class EnergizedMEChestResourceContractTest {
                 recipe.getAsJsonObject("key").getAsJsonObject("A").get("item").getAsString());
         assertEquals("ae2:chest",
                 recipe.getAsJsonObject("key").getAsJsonObject("B").get("item").getAsString());
-        assertEquals("ae2:cell_workbench",
+        assertEquals("neoecoprototype:energized_cell_workbench",
                 recipe.getAsJsonObject("key").getAsJsonObject("C").get("item").getAsString());
         assertEquals("neoecoprototype:l1_energy_cell",
                 recipe.getAsJsonObject("key").getAsJsonObject("D").get("item").getAsString());
