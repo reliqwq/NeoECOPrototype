@@ -26,6 +26,7 @@
 | `processorAssemblerRefusesPatternsAboveTheConfiguredBatchCap` | 显示格拒绝手写（§15.2） | 手工写入超批量样板即红 |
 | `processorAssemblerBatchCannotOverspend` | 批量不超支（§15.2） | 在途产物过量消耗即红 |
 | `assemblerDeliversFluidJobsIntoTheStorageNetwork` | 流体作业进网络（§15.2） | 装配室流体产物不进存储网络即红 |
+| `assemblerDeliversItemJobsIntoTheStorageNetwork` | 物品作业先进网络、邻居只兜底（§15.2，2027-01-03） | 两套 rig：带 `ITEM_CELL_1K` 的那台必须网络 64 且输出格空；空驱动器那台必须网络 0、输出格 16（雪球上限 16）、地上 48。控制组：把 `insertIntoGrid` 的返回值从 `total - refused` 改成恒 0（等于退回旧的邻居优先）⇒ 红在第一套 rig 的 stored=0 |
 | `assembler_ghost_write` | 在途产物只预览不可提取（§15.2） | 真实余量优先且可正常取出；预览格可被提取即红 |
 | `processorAssemblerOutputPreviewCannotBeTakenButRemaindersCan` | 预览与余量区分（§15.2） | 取走预览即红，余量不可取即红 |
 | `migrationDriveReplacesFromHostToFarEdgeOverTwoSeconds` | 升格延迟迁移（§15.2） | 撤掉 `updateCluster` 守卫正好 6 条最终未成型红 |

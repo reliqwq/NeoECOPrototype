@@ -168,8 +168,10 @@ _FOCUS` 复用（eco 公开主题类）、图标收进统一 GUI 组件图集 `t
 - 贴图复制 AE2 `cell_workbench_side/top` 与 `generics/bottom`，HSV 换色：饱和度 >0.08 且
   hue 180-300° 的蓝灰像素推到盈能水晶块主色 hue（198.7°），饱和度按盈能主色比例放大，明度
   保留；灰白金属不动。脚本见当日日志。
-- 配方（用户定案「AE2 元件工作台基础上加盈能水晶块与聚能玻璃」）：aba/cdc/ccc，a=羊毛、
-  b=计算处理器、c=盈能水晶块×4（替换铁锭）、d=聚能石英玻璃（替换木箱）。
+- 配方（2027-01-01 定案「AE2 元件工作台基础上加盈能水晶块与聚能玻璃」，2027-01-03 用户改料）：
+  aba/cdc/ccc，a=羊毛、b=计算处理器、c=水晶锭×5（原盈能水晶块）、d=元件工作台（原聚能石英玻璃）。
+  盈能元件工作台因此仍建在 AE2 原件工作台之上，ECO-L1 ME箱子的 C 槽换成它（`ec1_me_chest.json`），
+  守卫 `EnergizedMEChestResourceContractTest.energizedCellWorkbenchBuildsOnThePlainOne`。
 
 ### 守卫
 
