@@ -57,9 +57,10 @@ import java.util.List;
  * <p>A pattern provider pushes materials through {@link ICraftingMachine#pushPattern}; the machine matches
  * the push against its recipe family, consumes the whole batch, and runs its own cycle: progress at the
  * speed-card curve (10/13/17/20/25/50 per tick, the numbers the inherited assembler used) paid out of the
- * grid's energy service at the same per-card tax (1.0-5.0). Completion delivers the item half through one
- * ejected stack plus the network (the old surplus path) and the fluid half through the pending queue; a
- * batch may state both halves. There is no crafting grid to fill, so the old nine-slot refusal is gone with
+ * grid's energy service at the same per-card tax (1.0-5.0). Completion puts the item half into the grid's
+ * storage first and only the refusal through the old ejection path (one stack to a facing inventory, the rest
+ * in the output slot), while the fluid half rides the pending queue; a batch may state both halves.
+ * There is no crafting grid to fill, so the old nine-slot refusal is gone with
  * the mixin - a 64x fluid pattern runs here like any other.
  *
  * <p>In-flight jobs are in-memory only and survive neither a save nor a pattern-inventory rebuild; the
@@ -224,13 +225,13 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
     }
 
     /**
-     * One finished batch. The item half rides the same path the inherited machine used - one stack out
-     * through the neighbors, everything beyond it into the network and, failing that, on the floor - and the
-     * fluid half rides the pending queue. A recipe may state both halves; neither is delivered twice.
+     * One finished batch. The item half goes into the grid's storage first - this is an ME machine and a
+     * batch larger than one stack has nowhere better to go - and only what the network refuses falls back to
+     * the path the inherited machine used: one stack out through the neighbors, the rest waiting in the output
+     * slot, and what fits in neither landing on the floor. The fluid half rides the pending queue. A recipe
+     * may state both halves; neither is delivered twice.
      */
     private void completeJob() {
-        // With a ceiling of one run there is no surplus to clamp: every accepted push is exactly one
-        // run, so completion always pays what the job carried.
         SimplifyAssemblerJob job = activeJob;
         if (job == null || level == null || level.isClientSide) {
             activeJob = null;
@@ -240,20 +241,23 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
         ProcessorAssemblerRecipe recipe = job.recipe();
         if (recipe.hasItemOutput()) {
             long total = Math.multiplyExact(job.runs(), recipe.result().getCount());
-            ItemStack first = job.itemOutput();
-            ItemStack rest = first.copy();
-            for (Direction direction : Direction.values()) {
-                rest = pushTo(rest, direction);
-                if (rest.isEmpty()) break;
+            AEItemKey key = AEItemKey.of(recipe.result());
+            long refused = total - insertIntoGrid(key, total);
+            if (refused > 0) {
+                ItemStack first = key.toStack(
+                        (int) Math.min(refused, recipe.result().getMaxStackSize()));
+                ItemStack rest = first.copy();
+                for (Direction direction : Direction.values()) {
+                    rest = pushTo(rest, direction);
+                    if (rest.isEmpty()) break;
+                }
+                if (!rest.isEmpty()) outputInventory.setItemDirect(0, rest);
+                long stranded = refused - first.getCount();
+                if (stranded > 0) dropOnFloor(key, stranded);
             }
-            long ejected = first.getCount() - rest.getCount();
-            if (!rest.isEmpty()) outputInventory.setItemDirect(0, rest);
-            long surplus = total - ejected - rest.getCount();
-            if (surplus > 0) {
-                deliverSurplus(AEItemKey.of(recipe.result()), surplus);
-            }
-            appeng.crafting.CraftingEvent.fireAutoCraftingEvent(level, job.pattern(), first,
-                    SimplifyAssemblerJob.singleSlotContainer(first));
+            ItemStack crafted = job.itemOutput();
+            appeng.crafting.CraftingEvent.fireAutoCraftingEvent(level, job.pattern(), crafted,
+                    SimplifyAssemblerJob.singleSlotContainer(crafted));
         }
         if (recipe.hasFluidOutput()) {
             FluidStack fluid = job.fluidOutput();
@@ -384,18 +388,23 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkedInvBloc
     }
 
     /**
-     * Where the part of a finished batch that did not fit into the one ejected stack goes: this grid's
-     * storage, since a cycle can only hand over a single stack of an item. Whatever the network will not
-     * take falls next to the machine -- the alternative is that the materials simply stop existing.
+     * The grid's own storage, asked for the whole batch first: this machine is an ME device, so its product
+     * belongs in the network rather than in whatever chest happens to touch it. Returns how much was taken;
+     * an offline machine takes none of it, which is what the neighbor fallback is for.
      */
-    private void deliverSurplus(AEItemKey what, long amount) {
-        long left = amount;
+    private long insertIntoGrid(AEItemKey what, long amount) {
         var grid = getMainNode().getGrid();
-        if (grid != null) {
-            left -= grid.getStorageService().getInventory().insert(what, left,
-                    Actionable.MODULATE, appeng.api.networking.security.IActionSource.ofMachine(this));
-        }
-        if (left <= 0) return;
+        if (grid == null || amount <= 0) return 0;
+        return grid.getStorageService().getInventory().insert(what, amount,
+                Actionable.MODULATE, appeng.api.networking.security.IActionSource.ofMachine(this));
+    }
+
+    /**
+     * What neither the network nor a facing inventory could hold. The alternative is that the materials
+     * simply stop existing, so the batch spawns as items on top of the machine instead.
+     */
+    private void dropOnFloor(AEItemKey what, long amount) {
+        long left = amount;
         if (!(getLevel() instanceof ServerLevel serverLevel)) {
             NeoECOPrototype.LOGGER.warn("[stonecutting assembler] had no output for {} x {} at {}",
                     what, left, worldPosition);

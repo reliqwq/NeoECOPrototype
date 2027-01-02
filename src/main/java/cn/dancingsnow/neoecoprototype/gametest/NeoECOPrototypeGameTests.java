@@ -4180,6 +4180,116 @@ public final class NeoECOPrototypeGameTests {
     }
 
     /**
+     * The item half of a finished batch goes into the grid's storage before anything is pushed at a
+     * neighbour. Rig one is a powered grid holding a 1k item cell: a 4-run snowball push lands all 64 units
+     * in the network and leaves the machine's own output slot empty. Rig two is the same wiring with a bare
+     * drive, which is the control - with nowhere in the network to go, one full stack must still wait in the
+     * output slot and the rest must be on the floor rather than simply gone. Snowballs stack to 16, so the
+     * 64-unit batch is exactly one ejected stack plus 48 stranded units.
+     */
+    @GameTest(template = "empty", batch = "processor_assembler_item_network", timeoutTicks = 400,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void assemblerDeliversItemJobsIntoTheStorageNetwork(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(GameType.CREATIVE);
+        var assemblers = new cn.dancingsnow.neoecoprototype.blockentity.crafting
+                .SimplifyStonecuttingAssemblerBlockEntity[2];
+        var positions = new BlockPos[2];
+        for (int rig = 0; rig < 2; rig++) {
+            int x = 2 + rig * 6;
+            var assemblerPos = new BlockPos(x, 2, 2);
+            var cablePos = new BlockPos(x + 1, 2, 2);
+            var drivePos = new BlockPos(x + 2, 2, 2);
+            var powerPos = new BlockPos(x + 1, 3, 2);
+            positions[rig] = assemblerPos;
+            if (!freeTemplateCell(helper, cablePos) || !freeTemplateCell(helper, drivePos)
+                    || !freeTemplateCell(helper, powerPos)) {
+                helper.fail("the template cells for rig " + rig + " are not free");
+                return;
+            }
+            helper.setBlock(assemblerPos, ModRegistration.SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK.get());
+            if (!(helper.getBlockEntity(assemblerPos) instanceof cn.dancingsnow.neoecoprototype
+                    .blockentity.crafting.SimplifyStonecuttingAssemblerBlockEntity assembler)) {
+                helper.fail("no L1 assembler block entity for rig " + rig);
+                return;
+            }
+            assemblers[rig] = assembler;
+            if (!placeCableAgainst(helper, player, assemblerPos, Direction.EAST)) {
+                helper.fail("could not place a glass cable for rig " + rig);
+                return;
+            }
+            var driveState = appeng.core.definitions.AEBlocks.DRIVE.block().defaultBlockState();
+            if (driveState.hasProperty(net.minecraft.world.level.block.state.properties
+                    .BlockStateProperties.FACING)) {
+                driveState = driveState.setValue(net.minecraft.world.level.block.state.properties
+                        .BlockStateProperties.FACING, Direction.EAST);
+            }
+            helper.getLevel().setBlockAndUpdate(helper.absolutePos(drivePos), driveState);
+            helper.setBlock(powerPos, appeng.core.definitions.AEBlocks.CREATIVE_ENERGY_CELL.block());
+            if (rig == 0 && helper.getBlockEntity(drivePos) instanceof appeng.blockentity.storage
+                    .DriveBlockEntity drive) {
+                drive.getInternalInventory().setItemDirect(0,
+                        new ItemStack(appeng.core.definitions.AEItems.ITEM_CELL_1K.asItem()));
+            }
+        }
+
+        var pattern = new HandmadePattern(AEItemKey.of(Items.SNOWBALL),
+                List.of(new HandmadeInput(1, new GenericStack(AEItemKey.of(Items.SNOW_BLOCK), 4)),
+                        new HandmadeInput(1, new GenericStack(AEItemKey.of(Items.SNOW_BLOCK), 4)),
+                        new HandmadeInput(1, new GenericStack(AEItemKey.of(Items.SNOW_BLOCK), 4)),
+                        new HandmadeInput(1, new GenericStack(AEItemKey.of(Items.SNOW_BLOCK), 4))),
+                List.of(new GenericStack(AEItemKey.of(Items.SNOWBALL), 64)));
+        for (int rig = 0; rig < 2; rig++) {
+            var supplies = new KeyCounter[] {new KeyCounter(), new KeyCounter(), new KeyCounter(),
+                    new KeyCounter()};
+            for (KeyCounter counter : supplies) counter.add(AEItemKey.of(Items.SNOW_BLOCK), 4L);
+            if (!assemblers[rig].pushPattern(pattern, supplies, Direction.UP)) {
+                helper.fail("rig " + rig + " refused the 4-run snowball push");
+                return;
+            }
+        }
+
+        var snowball = AEItemKey.of(Items.SNOWBALL);
+        waitUntil(helper, 30,
+                () -> networkStoredItem(helper, positions[0], snowball) == 64L
+                        && assemblers[0].getInternalInventory().getStackInSlot(9).isEmpty()
+                        && networkStoredItem(helper, positions[1], snowball) == 0L
+                        && assemblers[1].getInternalInventory().getStackInSlot(9).getCount() == 64 - 48
+                        && droppedItems(helper, positions[1], Items.SNOWBALL) == 48L,
+                () -> "after 300 ticks: stored=" + networkStoredItem(helper, positions[0], snowball)
+                        + "/" + networkStoredItem(helper, positions[1], snowball)
+                        + ", output slots=" + assemblers[0].getInternalInventory().getStackInSlot(9).getCount()
+                        + "/" + assemblers[1].getInternalInventory().getStackInSlot(9).getCount()
+                        + ", on the floor=" + droppedItems(helper, positions[1], Items.SNOWBALL)
+                        + ", grids=" + (assemblers[0].getMainNode().getGrid() == null ? "none" : "a")
+                        + "/" + (assemblers[1].getMainNode().getGrid() == null ? "none" : "b"),
+                helper::succeed);
+    }
+
+    /** How much of one item the assembler's own grid is holding, or -1 when it has no grid to ask. */
+    private static long networkStoredItem(GameTestHelper helper, BlockPos assemblerPos, AEItemKey what) {
+        if (helper.getBlockEntity(assemblerPos) instanceof cn.dancingsnow
+                .neoecoprototype.blockentity.crafting.SimplifyStonecuttingAssemblerBlockEntity assembler) {
+            var grid = assembler.getMainNode().getGrid();
+            if (grid != null) {
+                return grid.getStorageService().getInventory().extract(what, 64L, Actionable.SIMULATE,
+                        appeng.api.networking.security.IActionSource.empty());
+            }
+        }
+        return -1L;
+    }
+
+    /** Items the machine could neither store nor eject, counted where they landed on the floor. */
+    private static long droppedItems(GameTestHelper helper, BlockPos around, net.minecraft.world.item.Item item) {
+        var box = new net.minecraft.world.phys.AABB(helper.absolutePos(around)).inflate(6);
+        long total = 0;
+        for (var entity : helper.getLevel().getEntitiesOfClass(
+                net.minecraft.world.entity.item.ItemEntity.class, box)) {
+            if (entity.getItem().is(item)) total += entity.getItem().getCount();
+        }
+        return total;
+    }
+
+    /**
      * Regression probe for the reported "break the assembler mid-job, put it back, and the provider
      * never pushes again" bug. It drives AE2's real PatternProviderLogic so every gate is live:
      * acceptsPlans on the faced machine, the crafting lock, the target capability, and the return
@@ -8078,12 +8188,14 @@ public final class NeoECOPrototypeGameTests {
     }
 
     /**
-     * An assembler finishes by handing the product to whatever item handler faces it, and AE2 never
-     * registers that handler for its own provider: it exposes the return inventory as
-     * {@code AECapabilities.GENERIC_INTERNAL_INV} and a lowest-priority AE2 hook then wraps every
-     * block answering that capability. The wrap is keyed on the block, so our provider -- which has
-     * its own block entity type -- answers nothing and the product stays in the assembler. AE2's
-     * provider is the control: if it exposes nothing either, the probe is wrong rather than ours.
+     * A provider standing in front of an assembler can still take the batch the network refused. AE2 never
+     * registers an item handler for its own provider: it exposes the return inventory as
+     * {@code AECapabilities.GENERIC_INTERNAL_INV}, and a lowest-priority AE2 hook then wraps every block
+     * answering that capability. The wrap is keyed on the block, so our provider -- which has its own block
+     * entity type -- answers nothing and the product stays in the assembler. AE2's provider is the control:
+     * if it exposes nothing either, the probe is wrong rather than ours. Since 2027-01-03 the assembler
+     * fills the grid first, so this facing path only carries what the network will not take; the probe
+     * stands on the capability itself and does not depend on that order.
      */
     @GameTest(template = "trinity_room", batch = "provider_eject",
             templateNamespace = NeoECOPrototype.MOD_ID)
