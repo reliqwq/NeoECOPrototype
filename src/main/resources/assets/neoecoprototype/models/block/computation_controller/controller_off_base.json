@@ -4,12 +4,12 @@
 	"parent": "block/block",
 	"render_type": "cutout",
 	"textures": {
-		"north": "neoecoprototype:block/computation_recolor/controller/controller_north",
-		"side": "neoecoprototype:block/computation_recolor/controller/controller_side",
-		"south": "neoecoprototype:block/computation_recolor/controller/controller_back",
-		"top": "neoecoprototype:block/computation_recolor/controller/controller_top",
-		"screen": "neoecoprototype:block/computation_recolor/controller/screen_off",
-		"particle": "neoecoprototype:block/computation_recolor/casing"
+		"north": "neoecoprototype:block/compute/controller/controller_north",
+		"side": "neoecoprototype:block/compute/controller/controller_side",
+		"south": "neoecoprototype:block/compute/controller/controller_back",
+		"top": "neoecoprototype:block/compute/controller/controller_top",
+		"screen": "neoecoprototype:block/compute/controller/screen_off",
+		"particle": "neoecoprototype:block/compute/casing"
 	},
 	"elements": [
 		{

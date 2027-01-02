@@ -2,6 +2,7 @@ package cn.dancingsnow.neoecoprototype.blockentity.dissociation;
 
 import cn.dancingsnow.neoecoae.gui.common.ECOModularUI;
 import cn.dancingsnow.neoecoprototype.NeoECOPrototype;
+import cn.dancingsnow.neoecoprototype.api.WidgetAtlas;
 import com.lowdragmc.lowdraglib2.gui.factory.BlockUIMenuType;
 import com.lowdragmc.lowdraglib2.gui.sync.bindings.IBindable;
 import com.lowdragmc.lowdraglib2.gui.sync.bindings.IDataSource;
@@ -41,7 +42,7 @@ import java.util.List;
  *
  * <p>Every element is absolutely positioned and draws no frame of its own, because the recesses, the tank
  * windows and the progress groove are already painted into
- * {@code textures/gui/meteorite_dissociator.png}. Left to themselves, {@link ItemSlot} and {@link FluidSlot}
+ * {@code textures/guis/meteorite_dissociator.png}. Left to themselves, {@link ItemSlot} and {@link FluidSlot}
  * each paint a second recess one pixel off the baked one, which reads as a doubled border.
  *
  * <p>The block entity is asked for its state through plain getters and server-to-client bindings. The
@@ -50,11 +51,9 @@ import java.util.List;
 public final class MeteoriteDissociatorUI {
 
     private static final ResourceLocation TEXTURE =
-            NeoECOPrototype.id("textures/gui/meteorite_dissociator.png");
+            NeoECOPrototype.id("textures/guis/meteorite_dissociator.png");
     private static final ResourceLocation FACES_TEXTURE =
-            NeoECOPrototype.id("textures/gui/meteorite_dissociator_faces.png");
-    private static final ResourceLocation FACE_STATES_TEXTURE =
-            NeoECOPrototype.id("textures/gui/meteorite_dissociator_face_states.png");
+            NeoECOPrototype.id("textures/guis/meteorite_dissociator_faces.png");
 
     private static final int PANEL_WIDTH = 214;
     private static final int HEIGHT = 172;
@@ -221,8 +220,8 @@ public final class MeteoriteDissociatorUI {
         UIElement popup = facePopup(host);
         root.addChild(popupButton(FACES_BUTTON_X, FACES_BUTTON_Y,
                 TOOLBAR_BUTTON_WIDTH, TOOLBAR_BUTTON_HEIGHT,
-                toolbarTexture(FACES_BUTTON_X, FACES_BUTTON_Y),
-                sprite(TEXTURE, 224, 48, TOOLBAR_BUTTON_WIDTH, TOOLBAR_BUTTON_HEIGHT),
+                sprite(WidgetAtlas.DISSOCIATOR_FACES_NORMAL),
+                sprite(WidgetAtlas.DISSOCIATOR_FACES_HOVER),
                 () -> popup.setDisplay(!popup.isDisplayed()),
                 "gui.neoecoprototype.dissociator_faces", false));
         root.addChild(popup);
@@ -241,12 +240,12 @@ public final class MeteoriteDissociatorUI {
                 event -> event.button == 0 && event.target == popup, null);
 
         popup.addChild(popupButton(3, 31, 17, 20,
-                sprite(FACES_TEXTURE, 122, 121, 17, 20),
-                sprite(FACES_TEXTURE, 143, 121, 17, 20),
+                sprite(WidgetAtlas.DISSOCIATOR_RESET_NORMAL),
+                sprite(WidgetAtlas.DISSOCIATOR_RESET_HOVER),
                 host::resetFaceModes, "gui.neoecoprototype.dissociator_faces_reset", true));
         popup.addChild(popupButton(75, 0, 20, 20,
-                sprite(FACES_TEXTURE, 75, 0, 20, 20),
-                sprite(FACES_TEXTURE, 166, 120, 20, 20),
+                sprite(WidgetAtlas.DISSOCIATOR_CLOSE_NORMAL),
+                sprite(WidgetAtlas.DISSOCIATOR_CLOSE_HOVER),
                 () -> popup.setDisplay(false), "gui.neoecoprototype.dissociator_faces_close", false));
 
         popup.addChild(faceButton(host, Direction.UP, 48, 14));
@@ -258,8 +257,9 @@ public final class MeteoriteDissociatorUI {
         return popup;
     }
 
-    private static IGuiTexture toolbarTexture(int x, int y) {
-        return sprite(TEXTURE, x, y, TOOLBAR_BUTTON_WIDTH, TOOLBAR_BUTTON_HEIGHT);
+    private static IGuiTexture sprite(WidgetAtlas cell) {
+        return SpriteTexture.of(WidgetAtlas.TEXTURE)
+                .setSprite(cell.u(), cell.v(), cell.width(), cell.height());
     }
 
     private static IGuiTexture sprite(ResourceLocation texture, int x, int y, int width, int height) {
@@ -484,12 +484,14 @@ public final class MeteoriteDissociatorUI {
         }
 
         private void paint() {
-            IGuiTexture normal = SpriteTexture.of(FACE_STATES_TEXTURE)
-                    .setSprite(mode.ordinal() * FACE_BUTTON_WIDTH, 0,
+            var states = WidgetAtlas.DISSOCIATOR_FACE_STATES;
+            IGuiTexture normal = SpriteTexture.of(WidgetAtlas.TEXTURE)
+                    .setSprite(states.u() + mode.ordinal() * FACE_BUTTON_WIDTH, states.v(),
                             FACE_BUTTON_WIDTH, FACE_BUTTON_HEIGHT);
-            IGuiTexture hover = SpriteTexture.of(FACE_STATES_TEXTURE)
-                    .setSprite((mode.ordinal() + MeteoriteDissociatorBlockEntity.FaceMode.values().length)
-                                    * FACE_BUTTON_WIDTH, 0,
+            IGuiTexture hover = SpriteTexture.of(WidgetAtlas.TEXTURE)
+                    .setSprite(states.u() + (mode.ordinal()
+                                    + MeteoriteDissociatorBlockEntity.FaceMode.values().length)
+                                    * FACE_BUTTON_WIDTH, states.v(),
                             FACE_BUTTON_WIDTH, FACE_BUTTON_HEIGHT);
             buttonStyle(style -> style.baseTexture(normal).hoverTexture(hover).pressedTexture(hover));
         }

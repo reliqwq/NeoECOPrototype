@@ -5,9 +5,9 @@
 	"render_type": "cutout",
 	"texture_size": [128, 128],
 	"textures": {
-		"coolant": "neoecoprototype:block/computation_recolor/coolant",
-		"base": "neoecoprototype:block/computation_recolor/cooling_controller/controller_a_formed",
-		"particle": "neoecoprototype:block/computation_recolor/casing"
+		"coolant": "neoecoprototype:block/compute/coolant",
+		"base": "neoecoprototype:block/compute/cooling_controller/controller_a_formed",
+		"particle": "neoecoprototype:block/compute/casing"
 	},
 	"elements": [
 		{

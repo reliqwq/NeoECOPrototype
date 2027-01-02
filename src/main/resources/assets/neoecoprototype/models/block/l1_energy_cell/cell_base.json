@@ -2,8 +2,8 @@
   "parent": "block/block",
   "render_type": "cutout",
   "textures": {
-    "top": "neoecoprototype:block/l1_energy_cell/top",
-    "bottom": "neoecoprototype:block/storage_recolor/casing_back"
+    "top": "neoecoprototype:block/energy_cell/l1/top",
+    "bottom": "neoecoprototype:block/storage/casing_back"
   },
   "elements": [
     {

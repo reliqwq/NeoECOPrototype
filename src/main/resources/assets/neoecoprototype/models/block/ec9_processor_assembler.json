@@ -2,8 +2,8 @@
   "credit": "Made with Blockbench",
   "parent": "block/block",
   "textures": {
-    "particle": "neoecoprototype:block/ec9_processor_assembler",
-    "base": "neoecoprototype:block/ec9_processor_assembler"
+    "particle": "neoecoprototype:block/machines/assembler/ec9_processor_assembler",
+    "base": "neoecoprototype:block/machines/assembler/ec9_processor_assembler"
   },
   "render_type": "cutout",
   "elements": [

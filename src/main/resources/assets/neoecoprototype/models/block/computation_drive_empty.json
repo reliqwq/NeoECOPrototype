@@ -3,13 +3,13 @@
 	"credit": "Made with Blockbench, made by TedXenon",
 	"parent": "block/block",
 	"textures": {
-		"particle": "neoecoprototype:block/computation_recolor/casing",
-		"1": "neoecoprototype:block/computation_recolor/drive/drive_side",
-		"2": "neoecoprototype:block/computation_recolor/casing",
-		"3": "neoecoprototype:block/computation_recolor/casing_back",
-		"4": "neoecoprototype:block/computation_recolor/drive/drive_inside",
-		"5": "neoecoprototype:block/computation_recolor/drive/drive_inside_top",
-		"6": "neoecoprototype:block/computation_recolor/drive/drive_north"
+		"particle": "neoecoprototype:block/compute/casing",
+		"1": "neoecoprototype:block/compute/drive/drive_side",
+		"2": "neoecoprototype:block/compute/casing",
+		"3": "neoecoprototype:block/compute/casing_back",
+		"4": "neoecoprototype:block/compute/drive/drive_inside",
+		"5": "neoecoprototype:block/compute/drive/drive_inside_top",
+		"6": "neoecoprototype:block/compute/drive/drive_north"
 	},
 	"elements": [
 		{

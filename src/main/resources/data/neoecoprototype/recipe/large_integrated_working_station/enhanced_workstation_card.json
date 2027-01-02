@@ -1,0 +1,36 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "extendedae"
+    }
+  ],
+  "type": "neoecoae:large_integrated_working_station",
+  "inputItems": [
+    {
+      "count": 1,
+      "item": "neoecoprototype:processor_assembly_workstation_card"
+    },
+    {
+      "count": 1,
+      "item": "extendedae:circuit_cutter"
+    },
+    {
+      "count": 1,
+      "item": "extendedae:crystal_fixer"
+    },
+    {
+      "count": 8,
+      "item": "ae2:charged_certus_quartz_crystal"
+    },
+    {
+      "count": 32,
+      "item": "neoecoprototype:simplify_green_crystal_matrix"
+    }
+  ],
+  "itemOutput": {
+    "count": 1,
+    "id": "neoecoprototype:enhanced_workstation_card"
+  },
+  "energy": 20000
+}

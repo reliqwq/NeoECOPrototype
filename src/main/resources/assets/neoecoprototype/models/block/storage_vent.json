@@ -3,10 +3,10 @@
 	"credit": "Made with Blockbench",
 	"parent": "block/block",
 	"textures": {
-		"1": "neoecoprototype:block/storage_recolor/vents_south",
-		"2": "neoecoprototype:block/storage_recolor/vents_north",
-		"3": "neoecoprototype:block/storage_recolor/casing_side",
-		"particle": "neoecoprototype:block/storage_recolor/casing"
+		"1": "neoecoprototype:block/storage/vents_south",
+		"2": "neoecoprototype:block/storage/vents_north",
+		"3": "neoecoprototype:block/storage/casing_side",
+		"particle": "neoecoprototype:block/storage/casing"
 	},
 	"elements": [
 		{

@@ -29,12 +29,21 @@ public final class PagedCellConfigs {
     /** One page of marks - the size AE2's workbench config inventory and its screen grid are written for. */
     public static final int PAGE_SIZE = 63;
 
+    /**
+     * Hard cap of {@value #MAX_PAGES} pages ({@value #MAX_PAGES} x 63 = 315 slots) no matter how many
+     * types a cell advertises. Beyond the cap the leftover types simply stay unmarkable - a 512-type
+     * omni cell gets five pages of 315, the same shape as our 256-type L1 family and eco's 315-type
+     * 16M, which is the point: one bounded, predictable grid everywhere instead of a page count that
+     * scales with whatever the biggest cell on the market advertises.
+     */
+    public static final int MAX_PAGES = 5;
+
     private PagedCellConfigs() {
     }
 
-    /** Smallest page count that fits {@code totalTypes} marks, rounded up to whole 63-slot pages. */
+    /** Smallest page count that fits {@code totalTypes} marks, rounded up to whole 63-slot pages, capped at {@link #MAX_PAGES}. */
     static int pagesFor(int totalTypes) {
-        return Math.max(1, (totalTypes + PAGE_SIZE - 1) / PAGE_SIZE);
+        return Math.min(MAX_PAGES, Math.max(1, (totalTypes + PAGE_SIZE - 1) / PAGE_SIZE));
     }
 
     /**
@@ -47,12 +56,29 @@ public final class PagedCellConfigs {
      * a 315-entry component (AE2's own 63-slot regime shipped the same all-slots shape at 63, so the
      * trim is also what keeps our cells from carrying five times its bloat). Reading fills the front
      * slots and ignores the shorter list, so a trimmed write is invisible to every reader.</p>
+     *
+     * <p>Public because the paging mixins swap this in for stock big cells whose config inventory is
+     * pinned at 63 slots no matter how many types the cell advertises - same component, same format,
+     * so the swap is invisible to every reader. {@code EcoCellConfigPagingMixin} passes the cell's own
+     * key types; {@code CreativeCellConfigPagingMixin} passes {@code null}, which skips
+     * {@code supportedTypes} and lands on the builder default {@code AEKeyTypes.getAll()} - exactly
+     * what AE2's stock {@code CellConfig.create} builds with, so the creative cell's markable key
+     * space never narrows. Scope note: omni cells and the EAEP/lightning infinite disks also advertise
+     * more than 63 types, but injecting into other mods' class trees for a markable range nobody uses
+     * was declined - the widening deliberately stops at eco's own cells, our matrices, and the
+     * creative cell.</p>
+     *
+     * @param keyTypes   the supported key types, or {@code null} for "everything registered" (the
+     *                   {@code CellConfig.create} default)
      */
-    static ConfigInventory pagedInventory(ItemStack stack, Set<AEKeyType> keyTypes, int totalTypes) {
+    public static ConfigInventory pagedInventory(ItemStack stack, Set<AEKeyType> keyTypes, int totalTypes) {
         int slots = pagesFor(totalTypes) * PAGE_SIZE;
         ConfigInventory[] holder = new ConfigInventory[1];
-        holder[0] = ConfigInventory.configTypes(slots)
-                .supportedTypes(keyTypes)
+        var builder = ConfigInventory.configTypes(slots);
+        if (keyTypes != null) {
+            builder = builder.supportedTypes(keyTypes);
+        }
+        holder[0] = builder
                 .changeListener(() -> stack.set(AEComponents.STORAGE_CELL_CONFIG_INV,
                         trimTrailingNulls(holder[0].toList())))
                 .build();

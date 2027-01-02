@@ -1,8 +1,8 @@
 {
   "parent": "block/block",
   "textures": {
-    "particle": "neoecoprototype:block/energized_energy_cell/16g_face_4",
-    "all": "neoecoprototype:block/energized_energy_cell/16g_face_4"
+    "particle": "neoecoprototype:block/energy_cell/energized/16g_face_4",
+    "all": "neoecoprototype:block/energy_cell/energized/16g_face_4"
   },
   "elements": [
     {

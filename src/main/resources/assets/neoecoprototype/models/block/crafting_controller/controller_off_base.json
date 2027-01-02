@@ -4,13 +4,13 @@
 	"parent": "block/block",
 	"render_type": "cutout",
 	"textures": {
-		"back": "neoecoprototype:block/crafting_recolor/casing_back",
-		"particle": "neoecoprototype:block/crafting_recolor/casing",
-		"top": "neoecoprototype:block/crafting_recolor/casing",
-		"screen": "neoecoprototype:block/crafting_recolor/controller/screen_off",
-		"side": "neoecoprototype:block/crafting_recolor/casing_side",
-		"north": "neoecoprototype:block/crafting_recolor/controller/controller_north_a",
-		"bottom": "neoecoprototype:block/crafting_recolor/casing_bottom"
+		"back": "neoecoprototype:block/crafting/eco/casing_back",
+		"particle": "neoecoprototype:block/crafting/eco/casing",
+		"top": "neoecoprototype:block/crafting/eco/casing",
+		"screen": "neoecoprototype:block/crafting/eco/controller/screen_off",
+		"side": "neoecoprototype:block/crafting/eco/casing_side",
+		"north": "neoecoprototype:block/crafting/eco/controller/controller_north_a",
+		"bottom": "neoecoprototype:block/crafting/eco/casing_bottom"
 	},
 	"elements": [
 		{

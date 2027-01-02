@@ -29,7 +29,7 @@
 
 ## 贴图与模型
 
-猪咪工艺的 `pigmee_molecular_assembler` 模型就是继承 AE2 `block/molecular_assembler` 换底图，我们的做法相同：`models/block/pigmee_processor_assembler.json` 只写 `parent: neoecoprototype:block/stonecutting_assembler` + 换 `base`/`particle` 两张贴图（继承会带来 L1 的全部 elements），贴图 `block/pigmee_processor_assembler.png` 是 pigmeecraft 贴图的原样拷贝（作者授权放行，THIRD_PARTY_NOTICES 已记）。TESR 动画的灯层仍用 AE2 自己的 `MolecularAssemblerRenderer.LIGHTS_MODEL`，三家装配室共用，灯不带猪咪配色。
+猪咪工艺的 `pigmee_molecular_assembler` 模型就是继承 AE2 `block/molecular_assembler` 换底图，我们的做法相同：`models/block/pigmee_processor_assembler.json` 只写 `parent: neoecoprototype:block/stonecutting_assembler` + 换 `base`/`particle` 两张贴图（继承会带来 L1 的全部 elements），贴图 `block/machines/assembler/pigmee_processor_assembler.png` 是 pigmeecraft 贴图的原样拷贝（作者授权放行，THIRD_PARTY_NOTICES 已记）。TESR 动画的灯层仍用 AE2 自己的 `MolecularAssemblerRenderer.LIGHTS_MODEL`，三家装配室共用，灯不带猪咪配色。
 
 ## 测试坑：常量字段在字节码里没有名字
 

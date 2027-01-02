@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "neoecoprototype:block/communication_core",
-    "particle": "neoecoprototype:block/communication_core"
+    "all": "neoecoprototype:block/machines/communication/communication_core",
+    "particle": "neoecoprototype:block/machines/communication/communication_core"
   }
 }

@@ -63,7 +63,7 @@ final class CryotheumSupplyMatrixContractTest {
                 "#9C9EA3", "#A5A7AC", "#B9BBBF", "#C1C3C7", "#DEDFE2", "#FFFFFF", "#000000");
         for (String rel : new String[]{
                 "item/eco_cells/cryotheum_infinite_cell.png",
-                "block/storage_recolor/drive/cryotheum_infinite_cell_housing.png",
+                "block/storage/drive/cryotheum_infinite_cell_housing.png",
                 "item/eco_cells/cell_status_light.png"}) {
             BufferedImage image = ImageIO.read(ASSETS.resolve("textures/" + rel).toFile());
             assertEquals(16, image.getWidth(), rel);
@@ -129,7 +129,7 @@ final class CryotheumSupplyMatrixContractTest {
                     "assets/neoecoprototype/models/block/cell/storage_cell_l1_cryotheum_infinite.json",
                     "assets/neoecoprototype/textures/item/eco_cells/cryotheum_infinite_cell.png",
                     "assets/neoecoprototype/textures/item/eco_cells/cell_status_light.png",
-                    "assets/neoecoprototype/textures/block/storage_recolor/drive/cryotheum_infinite_cell_housing.png"}) {
+                    "assets/neoecoprototype/textures/block/storage/drive/cryotheum_infinite_cell_housing.png"}) {
                 assertNotNullEntry(jar, name);
             }
             for (String lang : new String[]{"en_us", "zh_cn"}) {

@@ -11,8 +11,8 @@
     "ERROR": "#CE2401"
   },
   "background": {
-    "texture": "neoecoprototype:textures/gui/energized_me_chest.png",
-    "srcRect": [19, 0, 182, 168]
+    "texture": "neoecoprototype:textures/guis/energized_me_chest.png",
+    "srcRect": [0, 0, 176, 168]
   },
   "slots": {
     "STORAGE_CELL": {

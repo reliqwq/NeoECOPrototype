@@ -2,7 +2,7 @@
 	"loader": "neoforge:composite",
 	"parent": "block/block",
 	"textures": {
-		"particle": "neoecoprototype:block/computation_recolor/transmitter/transmitter_side"
+		"particle": "neoecoprototype:block/compute/transmitter/transmitter_side"
 	},
 	"children": {
 		"base": {
@@ -11,7 +11,7 @@
 		"glass": {
 			"render_type": "translucent",
 			"textures": {
-				"glass": "neoecoprototype:block/computation_recolor/transmitter/transmitter_north_glass"
+				"glass": "neoecoprototype:block/compute/transmitter/transmitter_north_glass"
 			},
 			"elements": [
 				{

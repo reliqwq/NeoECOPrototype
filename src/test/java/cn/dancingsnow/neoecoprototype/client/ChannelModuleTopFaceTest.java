@@ -74,11 +74,11 @@ class ChannelModuleTopFaceTest {
     @Test
     void theSixFacesStillNameTheTexturesWeShip() throws Exception {
         JsonObject textures = json(MODEL).getAsJsonObject("textures");
-        String base = "neoecoprototype:block/subsystem_channel_module/";
+        String base = "neoecoprototype:block/machines/communication/subsystem_channel_module/";
         for (String face : new String[]{"north", "south", "east", "west", "up"}) {
             String id = textures.get(face).getAsString();
             String name = id.substring(id.lastIndexOf('/') + 1);
-            assertTrue(Files.isRegularFile(ASSETS.resolve("textures/block/subsystem_channel_module/"
+            assertTrue(Files.isRegularFile(ASSETS.resolve("textures/block/machines/communication/subsystem_channel_module/"
                             + name + ".png")),
                     face + " points at " + id + ", which is not in our textures folder");
         }

@@ -9,11 +9,11 @@
 
 	"textures": {
 
-		"0": "neoecoprototype:block/computation_recolor/cable/plug_a_normal",
+		"0": "neoecoprototype:block/compute/cable/plug_a_normal",
 
-		"1": "neoecoprototype:block/computation_recolor/cable/cable_a_normal",
+		"1": "neoecoprototype:block/compute/cable/cable_a_normal",
 
-		"particle": "neoecoprototype:block/computation_recolor/cable/plug_a_normal"
+		"particle": "neoecoprototype:block/compute/cable/plug_a_normal"
 
 	},
 

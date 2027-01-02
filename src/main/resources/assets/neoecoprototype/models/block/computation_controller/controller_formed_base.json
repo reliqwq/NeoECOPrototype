@@ -5,10 +5,10 @@
 	"render_type": "cutout",
 	"texture_size": [128, 128],
 	"textures": {
-		"coolant": "neoecoprototype:block/computation_recolor/coolant",
-		"base": "neoecoprototype:block/computation_recolor/controller_formed/controller_formed",
-		"screen": "neoecoprototype:block/computation_recolor/controller/screen_off",
-		"particle": "neoecoprototype:block/computation_recolor/casing"
+		"coolant": "neoecoprototype:block/compute/coolant",
+		"base": "neoecoprototype:block/compute/controller_formed/controller_formed",
+		"screen": "neoecoprototype:block/compute/controller/screen_off",
+		"particle": "neoecoprototype:block/compute/casing"
 	},
 	"elements": [
 		{

@@ -5,7 +5,7 @@
     "sidesStatus": "neoecoprototype:part/interface_status_ring",
     "particle": "neoecoprototype:part/green_pattern_provider_back",
     "back": "neoecoprototype:part/green_pattern_provider_back",
-    "front": "neoecoprototype:block/green_pattern_provider"
+    "front": "neoecoprototype:block/machines/interface/green_pattern_provider"
   },
   "elements": [
     {

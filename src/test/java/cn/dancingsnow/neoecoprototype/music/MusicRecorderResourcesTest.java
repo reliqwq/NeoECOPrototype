@@ -29,8 +29,9 @@ final class MusicRecorderResourcesTest {
     private static final Path SOURCES = Path.of("src/main/java/cn/dancingsnow/neoecoprototype");
 
     /** A block with several of its own faces keeps them in a folder named after the block. */
-    private static final List<String> OUR_FACES = List.of("music_recorder_front", "music_jukebox/front",
-            "music_jukebox/top", "music_jukebox/top_with_record");
+    private static final List<String> OUR_FACES = List.of("machines/audio/music_recorder_front",
+            "machines/audio/jukebox/front", "machines/audio/jukebox/top",
+            "machines/audio/jukebox/top_with_record");
 
     /** AE2's own casing ramp: the only greys the machines may be built from. */
     private static final List<Integer> AE_CASING = List.of(
@@ -42,18 +43,18 @@ final class MusicRecorderResourcesTest {
 
     @Test
     void thePanelAndTheBlockFaceAreDrawn() throws Exception {
-        BufferedImage panel = image(ASSETS.resolve("textures/gui/music_recorder.png"));
+        BufferedImage panel = image(ASSETS.resolve("textures/guis/music_recorder.png"));
         assertEquals(176, panel.getWidth(), "the recorder panel is " + panel.getWidth() + " px wide;"
                 + " MusicRecorderUI draws the title, the four-column slot block, the data cell and the two"
                 + " buttons against a 176-wide texture");
         assertEquals(204, panel.getHeight(), "the recorder panel is " + panel.getHeight() + " px tall;"
                 + " MusicRecorderUI places the player inventory half, copied from the dissociator panel,"
                 + " at that height");
-        BufferedImage buttons = image(ASSETS.resolve("textures/gui/music_recorder_buttons.png"));
-        assertEquals(48, buttons.getWidth(), "the button atlas is " + buttons.getWidth()
+        BufferedImage buttons = image(ASSETS.resolve("textures/gui/widget/widgets.png"));
+        assertEquals(256, buttons.getWidth(), "the shared button sheet is " + buttons.getWidth()
                 + " px wide; the code samples three 16 px plates and three 16 px glyph cells from it");
-        assertEquals(32, buttons.getHeight(), "the button atlas is " + buttons.getHeight()
-                + " px tall; row 0 is the plate states and row 1 the glyphs");
+        assertEquals(256, buttons.getHeight(), "the shared button sheet is " + buttons.getHeight()
+                + " px tall; MUSIC_PLATES and MUSIC_GLYPHS give the two 48x16 rows");
         for (String face : OUR_FACES) {
             BufferedImage art = image(ASSETS.resolve("textures/block/" + face + ".png"));
             assertEquals(16, art.getWidth(), face + " is " + art.getWidth() + " px wide");
@@ -70,7 +71,7 @@ final class MusicRecorderResourcesTest {
         assertEquals("minecraft:block/cube", model.get("parent").getAsString(),
                 "the recorder is no longer a six-faced cube; the casing on its sides and back needs a"
                         + " per-face model");
-        assertEquals("neoecoprototype:block/music_recorder_front",
+        assertEquals("neoecoprototype:block/machines/audio/music_recorder_front",
                 model.getAsJsonObject("textures").get("north").getAsString(),
                 "the recorder's front is not the front texture that was just checked");
 
@@ -97,10 +98,11 @@ final class MusicRecorderResourcesTest {
         record Machine(String model, String front, String top) {
         }
         for (Machine machine : List.of(
-                new Machine("music_recorder", "music_recorder_front", "ae2:block/generics/top"),
-                new Machine("music_jukebox", "music_jukebox/front", "music_jukebox/top"),
-                new Machine("music_jukebox_with_record", "music_jukebox/front",
-                        "music_jukebox/top_with_record"))) {
+                new Machine("music_recorder", "machines/audio/music_recorder_front", "ae2:block/generics/top"),
+                new Machine("music_jukebox", "machines/audio/jukebox/front",
+                        "machines/audio/jukebox/top"),
+                new Machine("music_jukebox_with_record", "machines/audio/jukebox/front",
+                        "machines/audio/jukebox/top_with_record"))) {
             JsonObject textures = json(ASSETS.resolve("models/block/" + machine.model() + ".json"))
                     .getAsJsonObject("textures");
             String top = machine.top().startsWith("ae2:")
@@ -332,7 +334,7 @@ final class MusicRecorderResourcesTest {
      */
     @Test
     void theArrowFillsWithTheSongItIsRecording() throws Exception {
-        BufferedImage panel = image(ASSETS.resolve("textures/gui/music_recorder.png"));
+        BufferedImage panel = image(ASSETS.resolve("textures/guis/music_recorder.png"));
         int minX = Integer.MAX_VALUE;
         int maxX = -1;
         int minY = Integer.MAX_VALUE;

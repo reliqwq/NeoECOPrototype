@@ -41,7 +41,8 @@ public abstract class TianshuPatternUploadRoutingMixin {
                                                                CallbackInfoReturnable<Boolean> cir) {
         if (id != null && "neoecoprototype".equals(id.getNamespace())
                 && ("simplify_crafting_system".equals(id.getPath())
-                || "processor_assembly_workstation_card".equals(id.getPath()))) {
+                || "processor_assembly_workstation_card".equals(id.getPath())
+                || "enhanced_workstation_card".equals(id.getPath()))) {
             cir.setReturnValue(true);
         }
     }

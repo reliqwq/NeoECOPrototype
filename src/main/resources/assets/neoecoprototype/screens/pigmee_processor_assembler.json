@@ -10,7 +10,7 @@
     "ERROR": "#CE2401"
   },
   "background": {
-    "texture": "neoecoprototype:textures/gui/pigmee_assembler.png",
+    "texture": "neoecoprototype:textures/guis/pigmee_assembler.png",
     "srcRect": [0, 0, 176, 199]
   },
   "slots": {
@@ -61,11 +61,11 @@
   },
   "images": {
     "progressBar": {
-      "texture": "neoecoprototype:textures/gui/pigmee_assembler.png",
+      "texture": "neoecoprototype:textures/guis/pigmee_assembler.png",
       "srcRect": [176, 0, 6, 18]
     },
     "toolbox": {
-      "texture": "ae2:textures/guis/extra_panels.png",
+      "texture": "neoecoprototype:textures/gui/vendor/ae2/extra_panels.png",
       "textureWidth": 128,
       "textureHeight": 128,
       "srcRect": [69, 62, 59, 66]

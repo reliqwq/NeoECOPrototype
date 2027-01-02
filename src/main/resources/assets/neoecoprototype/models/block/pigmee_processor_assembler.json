@@ -2,7 +2,7 @@
   "parent": "neoecoprototype:block/stonecutting_assembler",
   "render_type": "cutout",
   "textures": {
-    "particle": "neoecoprototype:block/pigmee_processor_assembler",
-    "base": "neoecoprototype:block/pigmee_processor_assembler"
+    "particle": "neoecoprototype:block/machines/assembler/pigmee_processor_assembler",
+    "base": "neoecoprototype:block/machines/assembler/pigmee_processor_assembler"
   }
 }

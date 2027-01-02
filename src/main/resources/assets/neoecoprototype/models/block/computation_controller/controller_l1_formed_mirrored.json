@@ -2,20 +2,20 @@
     "loader":"neoforge:composite",
 	"parent":"block/block",
 	"textures": {
-		"particle": "neoecoprototype:block/computation_recolor/casing"
+		"particle": "neoecoprototype:block/compute/casing"
 	},
     "children": {
         "base": {
             "parent": "neoecoprototype:block/computation_controller/controller_formed_base_mirrored",
             "textures": {
-                "light": "neoecoprototype:block/computation_recolor/controller_formed/controller_formed_light_a_switch",
-                "screen_light": "neoecoprototype:block/computation_recolor/controller/screen_on_a"
+                "light": "neoecoprototype:block/compute/controller_formed/controller_formed_light_a_switch",
+                "screen_light": "neoecoprototype:block/compute/controller/screen_on_a"
             }
         },
         "glass": {
             "render_type":"translucent",
 			"textures":{
-				"base": "neoecoprototype:block/computation_recolor/controller_formed/controller_formed_switch"
+				"base": "neoecoprototype:block/compute/controller_formed/controller_formed_switch"
 			},
             "elements": [
                 {

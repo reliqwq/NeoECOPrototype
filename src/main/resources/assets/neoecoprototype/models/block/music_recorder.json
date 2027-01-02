@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/cube",
   "textures": {
-    "particle": "neoecoprototype:block/music_recorder_front",
-    "north": "neoecoprototype:block/music_recorder_front",
+    "particle": "neoecoprototype:block/machines/audio/music_recorder_front",
+    "north": "neoecoprototype:block/machines/audio/music_recorder_front",
     "east": "ae2:block/generics/side",
     "south": "ae2:block/generics/back",
     "west": "ae2:block/generics/side",

@@ -5,9 +5,9 @@
 	"render_type": "cutout",
 	"texture_size": [128, 128],
 	"textures": {
-		"base": "neoecoprototype:block/crafting_recolor/controller_formed/controller_formed_switch",
-		"particle": "neoecoprototype:block/crafting_recolor/casing_formed",
-		"screen": "neoecoprototype:block/crafting_recolor/controller/screen_off"
+		"base": "neoecoprototype:block/crafting/eco/controller_formed/controller_formed_switch",
+		"particle": "neoecoprototype:block/crafting/eco/casing_formed",
+		"screen": "neoecoprototype:block/crafting/eco/controller/screen_off"
 	},
 	"elements": [
 		{

@@ -20,6 +20,7 @@ import appeng.menu.slot.DisabledSlot;
 import appeng.menu.SlotSemantics;
 import cn.dancingsnow.neoecoae.integration.jei.JeiBookmarkAccess;
 import cn.dancingsnow.neoecoprototype.NeoECOPrototype;
+import cn.dancingsnow.neoecoprototype.api.WidgetAtlas;
 import cn.dancingsnow.neoecoprototype.menu.PagedCellConfigMenu;
 import cn.dancingsnow.neoecoprototype.network.ImportJeiBookmarksPayload;
 import net.minecraft.client.Minecraft;
@@ -174,9 +175,6 @@ public class PagedCellConfigScreen extends AEBaseScreen<PagedCellConfigMenu> {
      * toolbar strip's background sprite), with the icon texture copied into our own assets.
      */
     private static final class ImportBookmarksButton extends Button {
-        private static final ResourceLocation ICON =
-                NeoECOPrototype.id("textures/gui/widget/upload.png");
-
         private ImportBookmarksButton(PagedCellConfigMenu menu) {
             super(0, 0, 16, 16, Component.translatable("gui.neoecoprototype.import_jei_bookmarks"),
                     btn -> sendBookmarks(menu), Button.DEFAULT_NARRATION);
@@ -193,7 +191,10 @@ public class PagedCellConfigScreen extends AEBaseScreen<PagedCellConfigMenu> {
                             ? cn.dancingsnow.neoecoae.gui.theme.ECOIcon.TOOLBAR_BUTTON_BACKGROUND_FOCUS
                             : cn.dancingsnow.neoecoae.gui.theme.ECOIcon.TOOLBAR_BUTTON_BACKGROUND;
             background.blit(graphics, getX() - 1, getY() + pressed, 100);
-            graphics.blit(ICON, getX(), getY() + 2 + pressed, 200, 0.0f, 0.0f, 16, 16, 16, 16);
+            var star = WidgetAtlas.JEI_STAR;
+            graphics.blit(WidgetAtlas.TEXTURE, getX(), getY() + 2 + pressed, 200,
+                    star.u(), star.v(), star.width(), star.height(),
+                    WidgetAtlas.SIZE, WidgetAtlas.SIZE);
         }
 
         private static void sendBookmarks(PagedCellConfigMenu menu) {

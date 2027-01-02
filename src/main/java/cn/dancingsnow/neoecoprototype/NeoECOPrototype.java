@@ -535,6 +535,7 @@ public class NeoECOPrototype {
         // revision-checked inside the recipe cache, so registering here - after registries are frozen, before
         // any level loads recipes - is the same window the three registrations above use.
         cn.dancingsnow.neoecoprototype.registration.ProcessorAssemblyWorkstationSupport.register();
+        cn.dancingsnow.neoecoprototype.registration.EnhancedWorkstationSupport.register();
         // AE2 only lets a card into a machine when the card is associated with that machine's item,
         // and the machine tooltip is generated from the same association. The slot count mirrors the
         // inherited molecular assembler, which allows five cards.

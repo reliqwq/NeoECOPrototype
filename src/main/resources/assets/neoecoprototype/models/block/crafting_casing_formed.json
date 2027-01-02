@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "neoecoprototype:block/crafting_recolor/casing_formed"
+    "all": "neoecoprototype:block/crafting/eco/casing_formed"
   }
 }

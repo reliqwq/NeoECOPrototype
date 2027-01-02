@@ -2,8 +2,8 @@
   "credit": "Made with Blockbench",
   "parent": "block/block",
   "textures": {
-    "particle": "neoecoprototype:block/stonecutting_assembler",
-    "base": "neoecoprototype:block/stonecutting_assembler"
+    "particle": "neoecoprototype:block/machines/assembler/stonecutting_assembler",
+    "base": "neoecoprototype:block/machines/assembler/stonecutting_assembler"
   },
   "render_type": "cutout",
   "elements": [

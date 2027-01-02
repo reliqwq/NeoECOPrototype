@@ -2,7 +2,8 @@ package cn.dancingsnow.neoecoprototype.blockentity.wireless;
 
 import appeng.api.inventories.InternalInventory;
 import appeng.api.networking.GridFlags;
-import appeng.api.networking.GridHelper;import appeng.api.networking.IGridConnection;
+import appeng.api.networking.GridHelper;import appeng.api.networking.IGrid;
+import appeng.api.networking.IGridConnection;
 import appeng.api.networking.IGridNode;
 import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.api.networking.IManagedGridNode;
@@ -193,6 +194,15 @@ public class WirelessChannelModuleBlockEntity extends AENetworkedBlockEntity
     @Override
     public IGridNode getGridNode(Direction side) {
         return getMainNode().getNode();
+    }
+
+    /**
+     * The grid this module is attached to, for the panel's device summary. Null while the block has no grid
+     * yet; the panel then falls back to the links it can read from the level attachment.
+     */
+    @javax.annotation.Nullable
+    public IGrid networkGrid() {
+        return getMainNode().getGrid();
     }
 
     @Override

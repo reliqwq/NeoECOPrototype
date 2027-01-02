@@ -4,8 +4,8 @@
 	"parent": "block/block",
 	"render_type": "cutout",
 	"textures": {
-		"particle": "neoecoprototype:block/computation_recolor/cable/plug_a",
-		"base": "neoecoprototype:block/computation_recolor/cable/plug_a"
+		"particle": "neoecoprototype:block/compute/cable/plug_a",
+		"base": "neoecoprototype:block/compute/cable/plug_a"
 	},
 	"elements": [
 		{

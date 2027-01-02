@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "neoecoprototype:block/green_pattern_provider"
+    "all": "neoecoprototype:block/machines/interface/green_pattern_provider"
   }
 }

@@ -32,11 +32,13 @@ import java.util.List;
  * {@code LargeWorkstationRecipes.getAll} asks for every recipe holder whose own type is not one of eco's
  * compat types.</p>
  *
- * <p>Registering a module also takes our recipe type out of eco's catch-all. {@code sourceTypes} is consulted
- * before {@code LargeWorkstationModule.fromSourceType}, whose namespace switch does not know us, so until
- * this class runs our type classified as {@code OTHER} - which every card grants, and which therefore granted
- * nothing either, because no adapter existed. That is why both registrations are one change: a family with no
- * recipes behind it would only remove access.</p>
+ * <p>The module owns {@code sourceTypes} so {@code LargeWorkstationRecipeSources.direct} binds our family
+ * to this module id alone and eco's builtin cards cannot unlock it. When ExtendedAE is installed the module
+ * also claims the three ExtendedAE source types, and {@code WorkstationEnhancedCardAliasMixin} makes both
+ * the base card and the enhanced card resolve to this one module: {@code ECOWorkstationModules.unlocks}
+ * compares custom modules by exact id, so two separate custom modules could never share the L1 assembler
+ * family. The card side gives the panel its title and appearance; the adapter side is what actually supplies
+ * the recipes.</p>
  *
  * <p>The numbers are ours: one AE per run, so the cost of running this family is the ingredients and the
  * time, not a second energy gate on top of them. The adapted recipe states {@link #RECIPE_SCALE} runs at
@@ -118,12 +120,24 @@ public final class ProcessorAssemblyWorkstationSupport {
 
     /** Called from commonSetup alongside the other eco extension registrations. */
     public static void register() {
-        ResourceLocation card = BuiltInRegistries.ITEM.getKey(
-                ModRegistration.PROCESSOR_ASSEMBLY_WORKSTATION_CARD.get());
+        boolean enhanced = net.neoforged.fml.ModList.get().isLoaded("extendedae")
+                && ModRegistration.ENHANCED_WORKSTATION_CARD != null;
+        ResourceLocation card = BuiltInRegistries.ITEM.getKey((enhanced
+                ? ModRegistration.ENHANCED_WORKSTATION_CARD
+                : ModRegistration.PROCESSOR_ASSEMBLY_WORKSTATION_CARD).get());
+        var sourceTypes = new java.util.HashSet<ResourceLocation>();
+        sourceTypes.add(SOURCE_TYPE);
+        if (enhanced) {
+            sourceTypes.addAll(EnhancedWorkstationSupport.ADAPTER_SOURCE_TYPES);
+        }
         ECOWorkstationModules.register(100, new ECOWorkstationModules.Module(MODULE_ID, card,
-                java.util.Set.of(SOURCE_TYPE), Component.translatable(TITLE_KEY),
-                Component.translatable(SHORT_TITLE_KEY), MODULE_COLOR,
-                ICON_TEXTURE, CIRCUIT_TEXTURE, IDLE_MODEL, WORKING_MODEL));
+                sourceTypes,
+                Component.translatable(enhanced ? "gui.neoecoprototype.workstation.module.enhanced_workstation"
+                        : TITLE_KEY),
+                Component.translatable(enhanced
+                        ? "gui.neoecoprototype.workstation.module_short.enhanced_workstation"
+                        : SHORT_TITLE_KEY),
+                MODULE_COLOR, ICON_TEXTURE, CIRCUIT_TEXTURE, IDLE_MODEL, WORKING_MODEL));
         ECOWorkstationRecipeAdapters.register(MODULE_ID, 100, SOURCE_TYPE,
                 (recipe, registries) -> adapt(recipe));
     }

@@ -2,7 +2,7 @@
 	"parent": "neoecoprototype:block/storage_controller/controller_formed_base_mirrored",
 	"textures":
 	{
-		"light": "neoecoprototype:block/storage_recolor/controller_formed/controller_formed_light_a_switch",
-		"screen_light": "neoecoprototype:block/storage_recolor/controller_formed/screen_a_light"
+		"light": "neoecoprototype:block/storage/controller_formed/controller_formed_light_a_switch",
+		"screen_light": "neoecoprototype:block/storage/controller_formed/screen_a_light"
 	}
 }

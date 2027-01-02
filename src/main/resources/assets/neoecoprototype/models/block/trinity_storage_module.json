@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "neoecoprototype:block/trinity_storage_module"
+    "all": "neoecoprototype:block/trinity/trinity_storage_module"
   }
 }

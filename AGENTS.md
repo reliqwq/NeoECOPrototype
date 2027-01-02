@@ -19,6 +19,7 @@
 9. **发布面**：被 gitignore 的 `resources` 照样进 jar；CRLF 文件别用 `sed -i`；语言文件写盘前必须解析 JSON。—— §10
 10. **对外边界**：`src/main/resources/assets` 的 JSON/MCMeta 不许出现 `neoecoae:`；显示名不许逐字抄上游；贴图交接一律进 `贴图工作区/`。—— §11 §14 §17
 11. **写法与文案**：先追调用链、复用优先、不在任务外叠补丁；标识符 / 注释 / 日志用英文，中文只进语言 JSON，两份语言文件手写对齐。—— §18
+12. **GUI 交互硬约束**：按钮列复用 sheet 现成的「框 + 面 + 图标」，不手画合成图；指针进入或按下时面层切亮蓝、图标整体下移 1px，框与面不动，同列相邻框共用 1 行分隔边框、不留间隙；升级卡列按 `通用.png` 四帧切法，`SINGLE` 留给单卡列、四槽列用 `FIRST + MIDDLE + MIDDLE + LAST` 共享 1 行分隔边框拼接，悬停按 AE2 原版与 eco 的 `ItemSlot` 默认高亮，不下移也不加额外边框。—— §19
 
 ---
 
@@ -306,3 +307,15 @@ Java 写法上，局部变量里的 `String` 和基本类型显式声明，其�
 标识符、代码注释、日志和异常消息一律英文，游戏内中文只落在语言 JSON 里。按钮、状态和提示用最少的字说清动作或结果，同一信息别在两处重复显示；条件和操作说明放 Tooltip。游戏内文本统一走翻译键，按 `tools/resource_ids.py` 的 `lang_key` 口径拼（`item.neoecoprototype.<id>` 这种形式），`src/main/resources/assets/neoecoprototype/lang/` 下 `en_us.json` 与 `zh_cn.json` 键集要对齐、占位符逐个核；本仓没有自动生成流程，改键时两份手写同步，写盘前按 §10 过一遍 JSON 解析。README 与 `README_ZH_CN.md` 除用户明确点名或任务确实需要外不动。
 
 改完向用户交代具体动了什么、怎么实现的、验到哪一步、哪些没验。IDE 静态检查可用就顺手修掉不必要的警告，Mixin 引起的误报说清位置和原因，别为消警告改注入。
+
+---
+
+## 19. GUI 按钮与图标槽的悬停硬约束
+
+这条按 eco 的 `HostSideButtonBar` + `AE2IconButton` 定死，ae2lt 顶部工具栏和 `贴图工作区` 的 `通用.png` 也是同一套：指针进入或按下时**面层切换、图标整体下移 1px，框和面不动**。之前反复返工都出在「只换面不下移」「单独画一个问号格」「给按钮列留空隙」，新增或修改任何交互控件时先按这一条对齐，别等截图再补。
+
+`WirelessChannelModuleUI.HOVER_ICON_SHIFT = 1` 是面板内唯一的悬停偏移常量，只给左侧 `?` + 五枚动作按钮用（`FramedButton.setButtonState` 里 `glyph.transform(...)`），不许再出现第二份偏移或只换面不移动图案的按钮。同列框用 `BUTTON_FRAME_FIRST` + `MIDDLE` + `LAST` 连续叠放，相邻框共用 1 行逐像素相同的分隔边框；别用 `BUTTON_FRAME_SINGLE` 拼进列——它的末行与 `FIRST` 首行不同，会裂开。
+
+升级卡槽另按 AE2 原版与 eco 的 `IntegratedWorkstationUI` + `HostSideButtonBar.rightSlots` 口径，不套按钮的悬停规则：AE2 19.2.17 `AEBaseScreen.renderAppEngSlot` 用 `AppEngSlot.getIcon().getBlitter().dest(slot.x, slot.y)` 画占位图标、`drawItem` 与 `AbstractContainerScreen.renderSlot` 在固定槽坐标画物品，`renderSlotHighlight` 只画高亮线，`UpgradesPanel.drawSlot` 只画 18×18 背景——都按固定坐标，不下移；eco 的升级槽 `slotStyle` 设 `AETextures.icon(ECOIcon.BACKGROUND_UPGRADE)` + `showSlotOverlayOnlyEmpty(true)`，hoverOverlay 用 LDLib2 默认（0x80000000 的半透明黑），没有冰蓝边框、蓝色洗色和图标下移 1px；下移 1px 是 eco 侧栏按钮（`AE2IconButton.drawContents`）的规则。我们把占位图换成 `BOOSTER_CARD_TEXTURE`，其余照搬：`slotStyle(style -> style.slotOverlay(BOOSTER_CARD_TEXTURE).showSlotOverlayOnlyEmpty(true))`，`style.backgroundTexture(IGuiTexture.EMPTY)` 保留底板的槽底，tooltip 仍由 `IntegratedWorkstationUI.lambda$createRoot$7` 同款 `hoverTooltips` 监听接管。槽框本身按 `通用.png` (96,0,24,128) 的四帧原样拷贝进 `widgets.png`：`SINGLE / FIRST / MIDDLE / LAST` 各占 24×32 源格，其中 `SINGLE` 是只有一张卡时用的整框，剩下三帧专给多卡列——四槽列拼 `FIRST + two MIDDLE + LAST`，实际绘制高度 23 / 18 / 18 / 25，相邻帧共享 1 行分隔边框，帧顶 `{0,22,39,56}`、窗口顶 `BOOSTER_ICON_TOP={6,23,40,57}`，既不留 32px 步进的空隙，也不在贴图上手补接缝像素；`BOOSTER_X=174` 让帧的第 1 列盖在底板填充上、第 2 列白边正好落在底板 x=175 的高光线上，不把高光线吃掉。图标来自 `widgets.png` 现成格或 vendor 进来的 `states.png` HELP 格，不给它手画新贴图。
+
+守卫在 `WirelessModuleBoosterDeckTest`、`WirelessModuleGuideChipTest` 和 `WidgetAtlasContractTest`：既钉常量与接线，也从 sheet 实量框、面、图标的开口与逐像素分隔行。新增按钮或图标槽时同步补守卫，别只靠肉眼看截图；判据和 eco 原实现见 [eco-side-button-bar.md](docs/internals/eco-side-button-bar.md)。

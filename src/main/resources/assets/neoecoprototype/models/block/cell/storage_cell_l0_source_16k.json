@@ -3,10 +3,10 @@
 	"credit": "Based on Neo ECO AE Extension chemical storage cell model",
 	"render_type": "cutout",
 	"textures": {
-		"level": "neoecoprototype:block/storage_recolor/drive/cell_level_lower",
-		"type": "neoecoprototype:block/storage_recolor/drive/cell_type_lower",
-		"particle": "neoecoprototype:block/storage_recolor/drive/cell_housing_lower",
-		"base": "neoecoprototype:block/storage_recolor/drive/cell_housing_lower"
+		"level": "neoecoprototype:block/storage/drive/cell_level_lower",
+		"type": "neoecoprototype:block/storage/drive/cell_type_lower",
+		"particle": "neoecoprototype:block/storage/drive/cell_housing_lower",
+		"base": "neoecoprototype:block/storage/drive/cell_housing_lower"
 	},
 	"elements": [
 		{

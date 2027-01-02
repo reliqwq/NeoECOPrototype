@@ -47,6 +47,12 @@ public final class TianshuUploadRoutingProbe {
                     ResourceLocation.fromNamespaceAndPath("neoecoprototype",
                             "processor_assembly_workstation_card")),
                     "our large-workstation upgrade card id must be in the crafting upload whitelist");
+            if (ModRegistration.ENHANCED_WORKSTATION_CARD != null) {
+                helper.assertTrue((Boolean) byId.invoke(null,
+                        ResourceLocation.fromNamespaceAndPath("neoecoprototype",
+                                "enhanced_workstation_card")),
+                        "our enhanced workstation card id must be in the crafting upload whitelist");
+            }
             helper.assertTrue((Boolean) byId.invoke(null,
                     ResourceLocation.fromNamespaceAndPath("neoecoae", "crafting_system_l4")),
                     "control: eco's upstream L4 controller must stay in the whitelist");

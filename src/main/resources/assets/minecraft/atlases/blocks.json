@@ -19,7 +19,7 @@
     {
       "type": "neoecoprototype:workstation_palette",
       "palettes": {
-        "neoecoprototype:l1": "neoecoprototype:block/workstation/controller/colormap/neoecoprototype"
+        "neoecoprototype:l1": "neoecoprototype:block/working_station/controller/colormap/neoecoprototype"
       }
     }
   ]

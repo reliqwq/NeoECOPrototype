@@ -1,6 +1,6 @@
 {
     "parent": "neoecoprototype:block/crafting_controller/controller_off_base",
     "textures": {
-        "screen_light": "neoecoprototype:block/crafting_recolor/controller/screen_a_off"
+        "screen_light": "neoecoprototype:block/crafting/eco/controller/screen_a_off"
     }
 }

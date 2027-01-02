@@ -23,9 +23,8 @@
 
   "gui.neoecoprototype.out_of_power": "电量不足",
 
-  "gui.neoecoprototype.energized_me_chest.configure": "配置已安装的存储元件",
+  "gui.neoecoprototype.energized_me_chest.configure": "盈能配置已安装的存储元件",
 
-  "gui.neoecoprototype.energized_me_chest.guide": "打开盈能 ME箱子指南",
   "gui.neoecoprototype.paged_cell_config": "盈能元件工作台",
   "gui.neoecoprototype.paged_cell_config.prev_page": "上一页",
   "gui.neoecoprototype.paged_cell_config.next_page": "下一页",
@@ -198,13 +197,13 @@
 
   "item.neoecoprototype.all_items_creative_cell": "创造全物品存储矩阵",
 
-  "item.neoecoprototype.all_items_creative_cell.desc": "仅创造模式。挂在驱动器上时，本模组与 eco 的每一件物品都能无限取出；它不收取任何存入，所以不会把别的矩阵里的东西吸走。",
+  "item.neoecoprototype.all_items_creative_cell.desc": "测试物品，另一种创造元件",
 
   "eco_cell_type.neoecoprototype.all_items": "全物品",
 
   "item.neoecoprototype.pattern_generator": "样板生成器",
 
-  "item.neoecoprototype.pattern_generator.desc": "仅创造模式。右键获得最多 9 张编码样板，覆盖本模组与 eco 的配方；每次都会跳过背包里已有的，重复点击即可集齐整套。",
+  "item.neoecoprototype.pattern_generator.desc": "右键随机获得9张样板。范围涵盖eco与ecop，默认不会重复获得已经在物品栏中存在的样板",
 
   "message.neoecoprototype.pattern_generator.given": "已放入 %s 张样板，再右键继续（共 %s 张可生成）。",
 
@@ -230,6 +229,8 @@
 
   "item.neoecoprototype.processor_assembly_workstation_card": "L1装配室集成工作站升级卡",
 
+  "item.neoecoprototype.enhanced_workstation_card": "L1装配室集成工作站强化卡",
+
   "item.neoecoprototype.aluminum_helmet": "铝头盔",
   "item.neoecoprototype.aluminum_chestplate": "铝胸甲",
   "item.neoecoprototype.aluminum_leggings": "铝护腿",
@@ -247,6 +248,10 @@
   "gui.neoecoprototype.workstation.module.processor_assembly": "L1装配室集成工作站升级卡",
 
   "gui.neoecoprototype.workstation.module_short.processor_assembly": "L1 装配室",
+
+  "gui.neoecoprototype.workstation.module.enhanced_workstation": "L1装配室集成工作站强化卡",
+
+  "gui.neoecoprototype.workstation.module_short.enhanced_workstation": "L1 装配室·强化",
 
   "card.neoecoprototype.upgrade.not_full": "还没满配：这台升格迁移驱动要 %s 格长的机器，驱动未生效",
 
@@ -501,7 +506,7 @@
 
   "block.neoecoprototype.fumo_doll_yang120_cpu": "yang咪口算单元",
 
-  "item.neoecoprototype.fumo_doll_yang120_cpu.desc": "120 MiB 合成存储 · 120 并行",
+  "item.neoecoprototype.fumo_doll_yang120_cpu.desc": "120 MiB 合成存储与120 并行",
 
   "block.neoecoprototype.fumo_doll_yang120_giant": "巨大的 Yang120 Fumo 玩偶",
 
@@ -839,31 +844,24 @@
 
   "gui.neoecoprototype.wireless_module.title": "ECOP 网络子系统频道通讯核心",
 
-  "gui.neoecoprototype.wireless_module.available_upgrade": "可用升级：L1信号增幅卡",
+  "gui.neoecoprototype.wireless_module.search_hint": "搜索设备…",
+
 
   "gui.neoecoprototype.wireless_module.page": "%1$s/%2$s",
 
-  "gui.neoecoprototype.wireless_module.port_line_free": "空闲%1$s",
+  "gui.neoecoprototype.wireless_module.level_tip_base": "网络状态：基础范围 %1$s 格",
 
-  "gui.neoecoprototype.wireless_module.info_available": "可用：%1$s",
+  "gui.neoecoprototype.wireless_module.level_tip_range": "网络状态：范围增加，%1$s 格",
 
-  "gui.neoecoprototype.wireless_module.info_adhoc": "无控制器",
+  "gui.neoecoprototype.wireless_module.level_tip_unlimited": "网络状态：无限范围",
 
-  "gui.neoecoprototype.wireless_module.info_state": "状态 %1$s",
+  "gui.neoecoprototype.wireless_module.level_tip_crossdim": "存在跨维度链路",
 
-  "gui.neoecoprototype.wireless_module.info_dimension": "%1$s",
+  "message.neoecoprototype.wireless_module.open_cross_dimension": "跨维度设备无法从这里打开界面",
 
-  "gui.neoecoprototype.wireless_module.dim_overworld": "主世界",
+  "message.neoecoprototype.wireless_module.open_unloaded": "目标设备所在区块未加载，无法打开界面",
 
-  "gui.neoecoprototype.wireless_module.dim_nether": "下界",
-
-  "gui.neoecoprototype.wireless_module.dim_end": "末地",
-
-  "gui.neoecoprototype.wireless_module.btn_highlight": "亮",
-
-  "gui.neoecoprototype.wireless_module.btn_refresh": "刷",
-
-  "gui.neoecoprototype.wireless_module.btn_unlink": "断",
+  "message.neoecoprototype.wireless_module.open_no_menu": "该设备没有可打开的界面",
 
   "gui.neoecoprototype.wireless_module.tip_highlight": "高亮选中链路的两端",
 
@@ -871,29 +869,46 @@
 
   "gui.neoecoprototype.wireless_module.tip_unlink": "断开选中的链路",
 
-  "gui.neoecoprototype.wireless_module.tip_guide": "打开这台机器的指南页",
 
   "gui.neoecoprototype.wireless_module.tip_prev": "上一页",
 
   "gui.neoecoprototype.wireless_module.tip_next": "下一页",
 
-  "gui.neoecoprototype.wireless_module.port_current": "节点%1$s",
+  "gui.neoecoprototype.wireless_module.tip_switch_controller": "绿灯亮表示已接入主控制器",
 
-  "gui.neoecoprototype.wireless_module.tip_prev_port": "上一个节点",
+  "gui.neoecoprototype.wireless_module.tip_switch_free": "绿灯亮表示仍有空闲通道",
 
-  "gui.neoecoprototype.wireless_module.tip_next_port": "下一个节点",
+  "gui.neoecoprototype.wireless_module.tip_switch_fault": "绿灯亮表示设备全部在线，熄灭表示有设备离线",
 
-  "gui.neoecoprototype.wireless_module.tip_port": "列出节点%1$s上的链路",
+  "gui.neoecoprototype.wireless_module.tip_bar_channels": "通道占用 %1$s/%2$s",
 
-  "gui.neoecoprototype.wireless_module.info_tip_idle": "空闲：%1$s/%2$s 个节点在载网络，剩余 %3$s 个频道",
+  "gui.neoecoprototype.wireless_module.tip_bar_ports": "端口占用 %1$s/6",
 
-  "gui.neoecoprototype.wireless_module.info_tip_healthy": "良好：%1$s 个节点都在载网络，剩余 %2$s 个频道",
+  "gui.neoecoprototype.wireless_module.bar_channels": "总消耗 %1$s 频道 %2$s",
 
-  "gui.neoecoprototype.wireless_module.node_details": "节点详情",
+  "gui.neoecoprototype.wireless_module.bar_ports": "节点占比 %1$s/6 %2$s",
+
+  "gui.neoecoprototype.wireless_module.node_name": "节点 %1$s",
+
+  "gui.neoecoprototype.wireless_module.node_unassigned": "未落位链路",
+
+  "gui.neoecoprototype.wireless_module.node_free": "空闲",
+
+  "gui.neoecoprototype.wireless_module.tip_node_row": "点击展开或收起该节点的设备",
+
+  "gui.neoecoprototype.wireless_module.tip_group_expand": "%1$s 个设备 · 点击展开",
+
+  "gui.neoecoprototype.wireless_module.tip_group_collapse": "%1$s 个设备 · 点击收起",
+
+  "gui.neoecoprototype.wireless_module.link_node_badge": "节点",
+
+  "gui.neoecoprototype.wireless_module.tip_link_node": "链路卡直连的在线设备",
+
+  "gui.neoecoprototype.wireless_module.device_offline": "设备离线",
+
+  "gui.neoecoprototype.wireless_module.port_card_tip": "节点 %1$s：通道 %2$s/%3$s",
 
   "commands.neoecoprototype.wireless.clear_recent_nodes": "已清除当前维度最近建立的 %s 条节点连接。",
-
-  "gui.neoecoprototype.wireless_module.info_tip_congested": "拥塞：%1$s 个频道已全部占用",
 
   "jade.neoecoprototype.wireless_link.live": "频分复用链路：虚拟化节点已接入",
 

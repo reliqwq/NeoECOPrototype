@@ -6,7 +6,7 @@ import cn.dancingsnow.neoecoae.api.IHostPanelTextureProvider;
 import cn.dancingsnow.neoecoae.api.multiblock.ECOMultiblockReplacement;
 import cn.dancingsnow.neoecoae.blocks.NEBlock;
 import cn.dancingsnow.neoecoae.menu.HostDiskMenu;
-import cn.dancingsnow.neoecoprototype.NeoECOPrototype;
+import cn.dancingsnow.neoecoprototype.api.PanelSpriteAtlas;
 import cn.dancingsnow.neoecoprototype.blockentity.storage.SimplifyStorageHostBlockEntity;
 import com.lowdragmc.lowdraglib2.gui.factory.BlockUIMenuType;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
@@ -39,10 +39,8 @@ public class SimplifyStorageControllerBlock extends NEBlock<SimplifyStorageHostB
      * {@code HostPanelTextureState.capture} asks the host block - through the item's default state - so this
      * is the only place the storage panel can be re-skinned by an addon.
      */
-    private static final ResourceLocation PANEL_TIER = ResourceLocation.fromNamespaceAndPath(
-            NeoECOPrototype.MOD_ID, "textures/gui/panel/storage_tier.png");
-    private static final ResourceLocation PANEL_MARKER = ResourceLocation.fromNamespaceAndPath(
-            NeoECOPrototype.MOD_ID, "textures/gui/panel/storage_marker.png");
+    private static final ResourceLocation PANEL_TIER = PanelSpriteAtlas.STORAGE_TIER.alias();
+    private static final ResourceLocation PANEL_MARKER = PanelSpriteAtlas.STORAGE_MARKER.alias();
 
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty MIRRORED = BooleanProperty.create("mirrored");

@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 final class L1EnergyCellModelContractTest {
 
     private static final Path ASSETS = Path.of("src/main/resources/assets/neoecoprototype");
-    private static final Path TEXTURES = ASSETS.resolve("textures/block/storage_recolor");
+    private static final Path TEXTURES = ASSETS.resolve("textures/block/storage");
 
     @Test
     void fourSidesShareReadoutAndGlowAndCapsUseCasing() throws Exception {
@@ -30,9 +30,9 @@ final class L1EnergyCellModelContractTest {
         JsonObject baseTextures = base.getAsJsonObject("textures");
         assertEquals("#top", cubeFaces.getAsJsonObject("up").get("texture").getAsString());
         assertEquals("#bottom", cubeFaces.getAsJsonObject("down").get("texture").getAsString());
-        assertEquals("neoecoprototype:block/l1_energy_cell/top",
+        assertEquals("neoecoprototype:block/energy_cell/l1/top",
                 baseTextures.get("top").getAsString());
-        assertEquals("neoecoprototype:block/storage_recolor/casing_back",
+        assertEquals("neoecoprototype:block/storage/casing_back",
                 baseTextures.get("bottom").getAsString());
 
         boolean[] litSides = new boolean[4];
@@ -57,14 +57,14 @@ final class L1EnergyCellModelContractTest {
         for (int level = 0; level < 5; level++) {
             JsonObject model = read(ASSETS.resolve("models/block/l1_energy_cell/cell_" + level + ".json"));
             JsonObject tex = model.getAsJsonObject("textures");
-            assertEquals("neoecoprototype:block/storage_recolor/energy_cell/cell_north_" + level,
+            assertEquals("neoecoprototype:block/storage/energy_cell/cell_north_" + level,
                     tex.get("north").getAsString());
-            assertEquals("neoecoprototype:block/storage_recolor/energy_cell/cell_north_light_" + level,
+            assertEquals("neoecoprototype:block/storage/energy_cell/cell_north_light_" + level,
                     tex.get("light").getAsString());
             assertTrue(Files.exists(TEXTURES.resolve("energy_cell/cell_north_" + level + ".png")));
             assertTrue(Files.exists(TEXTURES.resolve("energy_cell/cell_north_light_" + level + ".png")));
         }
-        assertTrue(Files.exists(ASSETS.resolve("textures/block/l1_energy_cell/top.png")));
+        assertTrue(Files.exists(ASSETS.resolve("textures/block/energy_cell/l1/top.png")));
         assertTrue(Files.exists(TEXTURES.resolve("casing_back.png")));
     }
 

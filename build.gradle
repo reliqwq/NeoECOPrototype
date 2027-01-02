@@ -367,15 +367,17 @@ dependencies {
     compileOnly files("libs/ae2_pattern_disk-0.5.0.jar")
     // Optional at runtime: the local Pattern Disk build requires Jade >= 15.10.6,
     // while the current dev runtime intentionally uses Jade 15.10.4.
-    // 可选参考依赖：ExtendedAE（非强制，仅编译期可见，用于对齐其无限元件的处理方式）。
-    // 运行时不需要它；当前代码没有引用其类。
+    // 可选参考依赖：ExtendedAE（非强制，仅编译期可见）。工作站强化卡只在扩展 AE 加载时注册并调用其
+    // 配方适配器，无扩展 AE 的整合包不会解析到这些类；Glodium 是它配方栈的硬依赖，同样仅编译期可见。
     compileOnly files("libs/extendedae-892005-7478960.jar") // ExtendedAE 1.21-2.2.28
+    compileOnly files("libs/Glodium-1.21-2.2-neoforge.jar") // Glodium 1.21-2.2 (ExtendedAE dependency)
     // 可选参考依赖：Extended AE Plus（modId extendedae_plus，EAEP）。取 1.6.3 而不是 1.6.4.2：后者把
     // jei 的 optional 版本闸抬到 [19.64.0.455,)，而我们 dev 的 JEI 是 19.57.0.445（那颗同时满足 LDLib2
     // 与 ae2_pattern_disk，见下方 JEI 注释）——「装了但版本不够」的 optional 依赖会让 FML 在依赖校验期
     // 直接拒绝。1.6.3 的闸是 [19.56.0,)，且不再点名 neoecoae / ftbteams / jecharacters。
     // 它自己的硬依赖只有 extendedae（*）+ neoforge [21.1.1,) + minecraft [1.21.1]，ExtendedAE 那颗在上一行。
-    // 当前代码不引用 EAEP 的类，所以 compileOnly 只为编译期可见；运行时共存验证由 run/mods 与
+    // 工作站强化卡在 EAEP 在场时适配其超级电路切片机配方，所以 compileOnly 只为编译期可见；
+    // 运行时共存验证由 run/mods 与
     // run-gametest/mods 里同 md5 的那份提供（GameTest 侧还要 ExtendedAE，它是 EAEP 的硬依赖）。
     compileOnly files("libs/extendedae_plus-1.6.3.jar") // Extended AE Plus 1.6.3
     // 可选集成：KubeJS（compileOnly，非强制）。KJSPlugin 仅在 KubeJS 在场时被其自身

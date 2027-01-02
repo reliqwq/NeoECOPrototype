@@ -48,3 +48,5 @@
 | `communicationTowerModulesStayWithheld` | 通讯核心塔模块隐藏（§15.2） | 恢复隐藏模块即红；恢复时移回 `_removed_sources/` 四份配方、恢复两条 `output.accept`、补回双语指南与 `docs/guides/配方总览.md` |
 | `ourWorkstationModuleUnlocksOurOwnRecipes` | 工作站模块卡外观与配方（§15.2） | 恢复本地重烤动画副本即红；`shippedAssetReferencesResolve` 同时检查模型槽、palette、atlas 闭包 |
 | `addonMachineIdlePowerInventory` | 机器 idle power 逐行等价（§15.2） | 只改 tier 会让 `tier == null` 的机器退回 eco 的 16.0；必须逐行等价 |
+| `EnhancedWorkstationSupportTest` | 强化卡期望换算与条件注册（§15.2） | 改坏 chance 倍数、去掉 `extendedae` 门控或漏掉别名 Mixin 的 `require = 1` 即红；`ourWorkstationModuleUnlocksOurOwnRecipes` 同时钉住两张卡解析到同一模块且内置卡拿不到 L1 与扩展 AE 配方 |
+| `enhancedWorkstationAdaptsCuttingAndExpectedFixing` | 真实工作站目录里的适配产物（§15.2） | 直接扫 `LargeWorkstationRecipes.getAvailable`：`extendedae:cutter/logic_processor` 必须 2000 AE 单入单出，`extendedae:fixer/certus_flawed` 必须 20 进 1 出、40000 AE；适配器静默返回 null 即红 |

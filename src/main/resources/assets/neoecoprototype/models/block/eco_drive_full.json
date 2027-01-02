@@ -1,6 +1,6 @@
 {
 	"parent": "neoecoprototype:block/eco_drive_empty",
 	"textures": {
-		"light": "neoecoprototype:block/storage_recolor/drive/drive_light_2"
+		"light": "neoecoprototype:block/storage/drive/drive_light_2"
 	}
 }

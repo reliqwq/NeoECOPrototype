@@ -1435,6 +1435,17 @@ public class ModRegistration {
             ITEMS.register("processor_assembly_workstation_card",
                     () -> new Item(l1Name("processor_assembly_workstation_card").stacksTo(1)));
 
+    /**
+     * The enhanced workstation card, crafted from the card above plus ExtendedAE hardware. Only exists
+     * when ExtendedAE is loaded, because its whole purpose is adapting ExtendedAE's cutter and fixer
+     * recipes; {@link EnhancedWorkstationSupport} holds the matching module and adapters.
+     */
+    @org.jetbrains.annotations.Nullable
+    public static final Supplier<Item> ENHANCED_WORKSTATION_CARD = ModList.get().isLoaded("extendedae")
+            ? ITEMS.register("enhanced_workstation_card",
+                    () -> new Item(l1Name("enhanced_workstation_card").stacksTo(1)))
+            : null;
+
     public static final Supplier<Item> AE2_PATTERN_PROVIDER_TO_L1_CARD = ITEMS.register(
             "ae2_pattern_provider_to_l1_card", () -> new Ae2ToL1UpgradeCardItem(
                     l1Name("ae2_pattern_provider_to_l1_card"),
@@ -2620,6 +2631,9 @@ private static Supplier<BlockEntityType<SimplifyStorageVentBlockEntity>> registe
                         // slot. In the tab next to the card above so the two directions of "insert a card" can
                         // be held at once, and it does have a survival recipe.
                         output.accept(PROCESSOR_ASSEMBLY_WORKSTATION_CARD.get());
+                        if (ENHANCED_WORKSTATION_CARD != null) {
+                            output.accept(ENHANCED_WORKSTATION_CARD.get());
+                        }
                         // In the tab so the pour path can be held in hand without first overflowing a bag:
                         // in game the card only ever produces one when the refund genuinely had nowhere to
                         // go, and it never carries a recipe.

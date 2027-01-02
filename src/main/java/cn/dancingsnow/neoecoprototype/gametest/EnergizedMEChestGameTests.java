@@ -723,4 +723,353 @@ public final class EnergizedMEChestGameTests {
         }
         helper.succeed();
     }
+
+    /**
+     * The chest accepts eco's own 16M/64M/256M cells (tier ≤ 2), and EcoCellConfigPagingMixin swaps
+     * their stock 63-slot config inventory for the paged one - this test proves the swap end to end:
+     * the menu reports every page the cell's type count needs, and a mark written on page 2 lands in
+     * component slot 63, past anything the stock 63-slot regime could hold.
+     */
+    @GameTest(template = "empty", batch = "energized_me_chest", timeoutTicks = 100)
+    public static void ecoStockCellGetsPagedConfig(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, ModRegistration.ENERGIZED_ME_CHEST_BLOCK.get());
+        var chest = (EnergizedMEChestBlockEntity) helper.getBlockEntity(pos);
+        var cell = new ItemStack(NEItems.ECO_ITEM_CELL_16M.get());
+        chest.getCellSlotInventory().setItemDirect(0, cell);
+
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var menu = new cn.dancingsnow.neoecoprototype.menu.PagedCellConfigMenu(3,
+                player.getInventory(), chest);
+        var types = ((cn.dancingsnow.neoecoae.api.storage.IBasicECOCellItem) cell.getItem()).getTotalTypes();
+        int expectedPages = Math.max(1, (types + 62) / 63);
+        if (types <= 63) {
+            helper.fail("eco's 16M cell advertises " + types + " types - the paging premise is gone, "
+                    + "check the eco baseline before keeping this test");
+            return;
+        }
+        if (menu.getPageCount() != expectedPages) {
+            helper.fail("eco 16M cell (" + types + " types) reports " + menu.getPageCount()
+                    + " pages, expected " + expectedPages);
+            return;
+        }
+
+        // Page 2, slot 0 = component slot 63 - unreachable by the stock 63-slot inventory.
+        menu.switchPage(1);
+        menu.setEditingSlot(0, new GenericStack(AEItemKey.of(Items.AMETHYST_SHARD), 0));
+        var reloaded = ((appeng.api.storage.cells.ICellWorkbenchItem) cell.getItem())
+                .getConfigInventory(chest.getCellStack());
+        if (reloaded.size() <= 63) {
+            helper.fail("the paged inventory collapsed back to " + reloaded.size() + " slots");
+            return;
+        }
+        var slot63 = reloaded.getStack(63);
+        if (slot63 == null || !AEItemKey.of(Items.AMETHYST_SHARD).equals(slot63.what())) {
+            helper.fail("the page-2 mark did not write through to component slot 63: " + slot63);
+            return;
+        }
+        var saved = chest.getCellStack().get(appeng.api.ids.AEComponents.STORAGE_CELL_CONFIG_INV);
+        if (saved == null || saved.size() < 64
+                || !AEItemKey.of(Items.AMETHYST_SHARD).equals(saved.get(63).what())) {
+            helper.fail("the component lost the page-2 mark: " + saved);
+            return;
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Control group: an AE2 stock cell is 63 types in a 63-slot inventory - one page, no paging
+     * wanted, and the mixin must not touch it (it only fires on eco's own item class). The single
+     * page must still edit and persist through the same paged menu path.
+     */
+    @GameTest(template = "empty", batch = "energized_me_chest", timeoutTicks = 100)
+    public static void ae2StockCellKeepsSinglePage(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, ModRegistration.ENERGIZED_ME_CHEST_BLOCK.get());
+        var chest = (EnergizedMEChestBlockEntity) helper.getBlockEntity(pos);
+        var cell = new ItemStack(AEItems.ITEM_CELL_256K.get());
+        chest.getCellSlotInventory().setItemDirect(0, cell);
+
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var menu = new cn.dancingsnow.neoecoprototype.menu.PagedCellConfigMenu(3,
+                player.getInventory(), chest);
+        if (menu.getPageCount() != 1) {
+            helper.fail("AE2 256k cell reports " + menu.getPageCount() + " pages, expected 1 - "
+                    + "AE2's own 63-slot config inventory must not be widened");
+            return;
+        }
+        menu.setEditingSlot(0, new GenericStack(AEItemKey.of(Items.SLIME_BALL), 0));
+        var reloaded = ((appeng.api.storage.cells.ICellWorkbenchItem) cell.getItem())
+                .getConfigInventory(chest.getCellStack());
+        var slot0 = reloaded.getStack(0);
+        if (slot0 == null || !AEItemKey.of(Items.SLIME_BALL).equals(slot0.what())) {
+            helper.fail("the AE2 cell edit did not write through: " + slot0);
+            return;
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The player-visible paging loop for an eco stock cell: mark page 1, flip to page 2, mark there,
+     * flip back and forth, close and reopen the menu, and drive a reload in between (the page switch
+     * does that on every turn). Whatever step drops a mark is the bug the report described as "page 2
+     * marks vanish".
+     */
+    @GameTest(template = "empty", batch = "energized_me_chest", timeoutTicks = 100)
+    public static void ecoStockPagedMarksSurvivePaging(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, ModRegistration.ENERGIZED_ME_CHEST_BLOCK.get());
+        var chest = (EnergizedMEChestBlockEntity) helper.getBlockEntity(pos);
+        var cell = new ItemStack(NEItems.ECO_ITEM_CELL_16M.get());
+        chest.getCellSlotInventory().setItemDirect(0, cell);
+        var shard = AEItemKey.of(Items.AMETHYST_SHARD);
+        var slime = AEItemKey.of(Items.SLIME_BALL);
+
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var menu = new cn.dancingsnow.neoecoprototype.menu.PagedCellConfigMenu(3,
+                player.getInventory(), chest);
+        menu.setEditingSlot(0, new GenericStack(shard, 0));
+        menu.switchPage(1);
+        if (!menu.isPartitionSlotEnabled(0)) {
+            helper.fail("page 2 slot 0 read as disabled - the grid gating collapsed");
+            return;
+        }
+        menu.setEditingSlot(0, new GenericStack(slime, 0));
+        menu.broadcastChanges();
+        var afterEdit = chest.getCellStack().get(appeng.api.ids.AEComponents.STORAGE_CELL_CONFIG_INV);
+        helper.assertTrue(afterEdit != null && afterEdit.size() >= 64,
+                "after page-2 edit the component holds " + (afterEdit == null ? "null" : afterEdit.size() + " entries"));
+
+        // Isolate: does the reload inside a page flip alone wipe the component?
+        chest.reloadCellConfiguration();
+        var afterReload = chest.getCellStack().get(appeng.api.ids.AEComponents.STORAGE_CELL_CONFIG_INV);
+        helper.assertTrue(afterReload != null && afterReload.size() >= 64,
+                "after a bare reloadCellConfiguration the component holds "
+                        + (afterReload == null ? "null" : afterReload.size() + " entries; first="
+                                + afterReload.get(0) + " 63rd=" + afterReload.get(62)
+                                + " 64th=" + (afterReload.size() > 63 ? afterReload.get(63) : "n/a")));
+
+        // Engine-level guard: PigmeeStorageCellEcoBridgeMixin short-circuits the engine's
+        // getConfigInventory at HEAD for IBasicECOCellItem stacks and answers with the item-level
+        // inventory, so the engine must see the enlarged partition EcoCellConfigPagingMixin built -
+        // if either injection regresses, this read collapses back to 63 slots.
+        var engine = (cn.dancingsnow.neoecoae.grid.storage.cell.ECOStorageCell) chest.getCellInventory();
+        if (engine.getConfigInventory().size() <= cn.dancingsnow.neoecoprototype.items.PagedCellConfigs.PAGE_SIZE) {
+            helper.fail("the engine-facing config inventory collapsed to " + engine.getConfigInventory().size()
+                    + " slots - the item-level paging never reached the engine");
+            return;
+        }
+
+        // Flip back to page 1, then to page 2 again - the marks must survive the round trip.
+        menu.switchPage(-1);
+        menu.broadcastChanges();
+        var page1 = menu.getSlots(appeng.menu.SlotSemantics.CONFIG).get(0).getItem();
+        if (page1.isEmpty() || !shard.equals(AEItemKey.of(page1))) {
+            helper.fail("page 1 lost its mark after paging back: " + page1);
+            return;
+        }
+        menu.switchPage(1);
+        menu.broadcastChanges();
+        var page2 = menu.getSlots(appeng.menu.SlotSemantics.CONFIG).get(0).getItem();
+        if (page2.isEmpty() || !slime.equals(AEItemKey.of(page2))) {
+            helper.fail("page 2 lost its mark after paging back: " + page2);
+            return;
+        }
+
+        // The page switch drove reloadCellConfiguration; make sure the component survived it.
+        var component = chest.getCellStack().get(appeng.api.ids.AEComponents.STORAGE_CELL_CONFIG_INV);
+        if (component == null || component.size() < 64
+                || !slime.equals(component.get(63).what())) {
+            helper.fail("the component lost the page-2 mark after reload: " + component);
+            return;
+        }
+
+        // Close and reopen: a fresh menu must page to the marks still on file.
+        var reopened = new cn.dancingsnow.neoecoprototype.menu.PagedCellConfigMenu(4,
+                player.getInventory(), chest);
+        reopened.switchPage(1);
+        var again = reopened.getSlots(appeng.menu.SlotSemantics.CONFIG).get(0).getItem();
+        if (again.isEmpty() || !slime.equals(AEItemKey.of(again))) {
+            helper.fail("a reopened menu lost the page-2 mark: " + again);
+            return;
+        }
+        helper.succeed();
+    }
+
+    /**
+     * AE2's creative cell advertises unbounded type capacity but {@code CreativeCellItem} routes
+     * {@code getConfigInventory} through AE2's single-arg {@code CellConfig.create} with its hard-wired
+     * 63 slots - {@code CreativeCellConfigPagingMixin} widens it to the five-page cap. This mirrors the
+     * eco paging test: the menu must show exactly 5 pages, a page-2 mark must land at component slot 63
+     * (a position the stock 63-slot inventory physically cannot hold - the free red control), and
+     * everything must survive a bare engine rebuild, a paging round trip, and a menu reopen. The
+     * creative cell also doubles as the scope guard for the cap decision: omni cells and the
+     * EAEP/lightning infinite disks advertise more than 63 types too, but were deliberately left at
+     * their stock 63-slot inventories rather than injecting into other mods' class trees.
+     */
+    @GameTest(template = "empty", batch = "energized_me_chest", timeoutTicks = 100)
+    public static void creativeStockPagedMarksSurvivePaging(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, ModRegistration.ENERGIZED_ME_CHEST_BLOCK.get());
+        var chest = (EnergizedMEChestBlockEntity) helper.getBlockEntity(pos);
+        var cell = new ItemStack(appeng.core.definitions.AEItems.CREATIVE_CELL.asItem());
+        chest.getCellSlotInventory().setItemDirect(0, cell);
+        var shard = AEItemKey.of(Items.AMETHYST_SHARD);
+        var slime = AEItemKey.of(Items.SLIME_BALL);
+
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var menu = new cn.dancingsnow.neoecoprototype.menu.PagedCellConfigMenu(3,
+                player.getInventory(), chest);
+        if (menu.getPageCount() != cn.dancingsnow.neoecoprototype.items.PagedCellConfigs.MAX_PAGES) {
+            helper.fail("the creative cell menu shows " + menu.getPageCount()
+                    + " pages, expected the 5-page cap");
+            return;
+        }
+        menu.setEditingSlot(0, new GenericStack(shard, 0));
+        menu.switchPage(1);
+        if (!menu.isPartitionSlotEnabled(0)) {
+            helper.fail("creative page 2 slot 0 read as disabled - the grid gating collapsed");
+            return;
+        }
+        menu.setEditingSlot(0, new GenericStack(slime, 0));
+        menu.broadcastChanges();
+        var afterEdit = chest.getCellStack().get(appeng.api.ids.AEComponents.STORAGE_CELL_CONFIG_INV);
+        helper.assertTrue(afterEdit != null && afterEdit.size() >= 64,
+                "after creative page-2 edit the component holds "
+                        + (afterEdit == null ? "null" : afterEdit.size() + " entries"));
+        if (afterEdit == null || afterEdit.size() < 64
+                || !slime.equals(afterEdit.get(63).what())) {
+            helper.fail("the creative page-2 mark never reached component slot 63: " + afterEdit);
+            return;
+        }
+
+        chest.reloadCellConfiguration();
+        var afterReload = chest.getCellStack().get(appeng.api.ids.AEComponents.STORAGE_CELL_CONFIG_INV);
+        helper.assertTrue(afterReload != null && afterReload.size() >= 64
+                        && slime.equals(afterReload.get(63).what()),
+                "after a bare reloadCellConfiguration the creative component holds "
+                        + (afterReload == null ? "null" : afterReload.size() + " entries"));
+
+        // Engine-level guard: AE2's CreativeCell engine rebuilds its partition from the item's
+        // getConfigInventory - the same call site CreativeCellConfigPagingMixin widens. A regression in
+        // the paging mixin would collapse this read back to 63 slots.
+        var engineView = ((appeng.api.storage.cells.ICellWorkbenchItem) chest.getCellStack().getItem())
+                .getConfigInventory(chest.getCellStack());
+        if (engineView.size() <= cn.dancingsnow.neoecoprototype.items.PagedCellConfigs.PAGE_SIZE) {
+            helper.fail("the creative partition read collapsed to " + engineView.size()
+                    + " slots - the paging mixin never reached the engine's rebuild call site");
+            return;
+        }
+
+        menu.switchPage(-1);
+        menu.broadcastChanges();
+        var page1 = menu.getSlots(appeng.menu.SlotSemantics.CONFIG).get(0).getItem();
+        if (page1.isEmpty() || !shard.equals(AEItemKey.of(page1))) {
+            helper.fail("creative page 1 lost its mark after paging back: " + page1);
+            return;
+        }
+        menu.switchPage(1);
+        menu.broadcastChanges();
+        var page2 = menu.getSlots(appeng.menu.SlotSemantics.CONFIG).get(0).getItem();
+        if (page2.isEmpty() || !slime.equals(AEItemKey.of(page2))) {
+            helper.fail("creative page 2 lost its mark after paging back: " + page2);
+            return;
+        }
+
+        var reopened = new cn.dancingsnow.neoecoprototype.menu.PagedCellConfigMenu(4,
+                player.getInventory(), chest);
+        reopened.switchPage(1);
+        var again = reopened.getSlots(appeng.menu.SlotSemantics.CONFIG).get(0).getItem();
+        if (again.isEmpty() || !slime.equals(AEItemKey.of(again))) {
+            helper.fail("a reopened creative menu lost the page-2 mark: " + again);
+            return;
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Our omni matrices ({@code SimplifyUniversalStorageCellItem}, 512 advertised types) widen their
+     * partition by overriding {@code getConfigInventory} in Java - no mixin involved, the storage backend
+     * is eco's own {@code neoecoae:omni} cell type reading the partition from that same method. This
+     * mirrors the eco/creative paging tests: exactly the 5-page cap, a page-2 mark at component slot 63
+     * (a position the stock 63-slot inventory physically cannot hold), and survival across a bare engine
+     * rebuild, a paging round trip, and a menu reopen. The engine here is OmniCells' registry entry, so
+     * the engine-level guard asserts the partition read at its rebuild call site.
+     */
+    @GameTest(template = "empty", batch = "energized_me_chest", timeoutTicks = 100)
+    public static void omniPagedMarksSurvivePaging(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, ModRegistration.ENERGIZED_ME_CHEST_BLOCK.get());
+        var chest = (EnergizedMEChestBlockEntity) helper.getBlockEntity(pos);
+        var cell = new ItemStack(ModRegistration.OPTIONAL_UNIVERSAL_CELL_1K.get());
+        chest.getCellSlotInventory().setItemDirect(0, cell);
+        var shard = AEItemKey.of(Items.AMETHYST_SHARD);
+        var slime = AEItemKey.of(Items.SLIME_BALL);
+
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var menu = new cn.dancingsnow.neoecoprototype.menu.PagedCellConfigMenu(3,
+                player.getInventory(), chest);
+        if (menu.getPageCount() != cn.dancingsnow.neoecoprototype.items.PagedCellConfigs.MAX_PAGES) {
+            helper.fail("the omni cell menu shows " + menu.getPageCount()
+                    + " pages, expected the 5-page cap for its 512 advertised types");
+            return;
+        }
+        menu.setEditingSlot(0, new GenericStack(shard, 0));
+        menu.switchPage(1);
+        if (!menu.isPartitionSlotEnabled(0)) {
+            helper.fail("omni page 2 slot 0 read as disabled - the grid gating collapsed");
+            return;
+        }
+        menu.setEditingSlot(0, new GenericStack(slime, 0));
+        menu.broadcastChanges();
+        var afterEdit = chest.getCellStack().get(appeng.api.ids.AEComponents.STORAGE_CELL_CONFIG_INV);
+        helper.assertTrue(afterEdit != null && afterEdit.size() >= 64,
+                "after omni page-2 edit the component holds "
+                        + (afterEdit == null ? "null" : afterEdit.size() + " entries"));
+        if (afterEdit == null || afterEdit.size() < 64
+                || !slime.equals(afterEdit.get(63).what())) {
+            helper.fail("the omni page-2 mark never reached component slot 63: " + afterEdit);
+            return;
+        }
+
+        chest.reloadCellConfiguration();
+        var afterReload = chest.getCellStack().get(appeng.api.ids.AEComponents.STORAGE_CELL_CONFIG_INV);
+        helper.assertTrue(afterReload != null && afterReload.size() >= 64
+                        && slime.equals(afterReload.get(63).what()),
+                "after a bare reloadCellConfiguration the omni component holds "
+                        + (afterReload == null ? "null" : afterReload.size() + " entries"));
+
+        var engineView = ((appeng.api.storage.cells.ICellWorkbenchItem) chest.getCellStack().getItem())
+                .getConfigInventory(chest.getCellStack());
+        if (engineView.size() <= cn.dancingsnow.neoecoprototype.items.PagedCellConfigs.PAGE_SIZE) {
+            helper.fail("the omni partition read collapsed to " + engineView.size()
+                    + " slots - the override never reached the engine's rebuild call site");
+            return;
+        }
+
+        menu.switchPage(-1);
+        menu.broadcastChanges();
+        var page1 = menu.getSlots(appeng.menu.SlotSemantics.CONFIG).get(0).getItem();
+        if (page1.isEmpty() || !shard.equals(AEItemKey.of(page1))) {
+            helper.fail("omni page 1 lost its mark after paging back: " + page1);
+            return;
+        }
+        menu.switchPage(1);
+        menu.broadcastChanges();
+        var page2 = menu.getSlots(appeng.menu.SlotSemantics.CONFIG).get(0).getItem();
+        if (page2.isEmpty() || !slime.equals(AEItemKey.of(page2))) {
+            helper.fail("omni page 2 lost its mark after paging back: " + page2);
+            return;
+        }
+
+        var reopened = new cn.dancingsnow.neoecoprototype.menu.PagedCellConfigMenu(4,
+                player.getInventory(), chest);
+        reopened.switchPage(1);
+        var again = reopened.getSlots(appeng.menu.SlotSemantics.CONFIG).get(0).getItem();
+        if (again.isEmpty() || !slime.equals(AEItemKey.of(again))) {
+            helper.fail("a reopened omni menu lost the page-2 mark: " + again);
+            return;
+        }
+        helper.succeed();
+    }
 }

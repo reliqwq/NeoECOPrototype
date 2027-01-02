@@ -1,6 +1,6 @@
 {
     "parent": "neoecoprototype:block/computation_cooling_controller/controller_off_base",
     "textures": {
-        "screen_light": "neoecoprototype:block/computation_recolor/cooling_controller/screen_light_a_off"
+        "screen_light": "neoecoprototype:block/compute/cooling_controller/screen_light_a_off"
     }
 }

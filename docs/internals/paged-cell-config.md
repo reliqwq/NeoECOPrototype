@@ -84,8 +84,9 @@ id 比对只发生在服务端（`lambda$drive$0`，配合他们自家同步过�
    菜单不是它。自建 `ImportJeiBookmarksPayload(containerId, List<AEKey>)`（AEKey.writeKey/readKey，
    256 上限），服务端校验 `containerMenu instanceof PagedCellConfigMenu && containerId 相同 &&
    stillValid` 后 `importKeys`：顺序写入 cellConfig、按 typeCapacity 截断、loadPage(0) + reload。
-   按钮是 18×18 原生 Button，画 `neoecoae:textures/gui/widget/upload.png`（eco JeiBookmarkButton
-   同款贴图），JEI 不在场不创建。
+   按钮是 18×18 原生 Button，画 `WidgetAtlas.JEI_STAR`（统一 GUI 组件图集
+   `textures/gui/widget/widgets.png` 中的 16×16 上托盘箭头，与 eco JeiBookmarkButton 同款像素），
+   JEI 不在场不创建。
 2. **升级卡槽**：eco 元件的升级栏就是 `UpgradeInventories.forItem(stack, 4)`。菜单用三参重载
    `forItem(stack, 4, this::onUpgradesChanged)` 拿到组件背书、写穿活栈的升级栏，回调里
    `drive.reloadCellConfiguration()`（装模糊卡必须让细胞引擎重读）。槽位
@@ -115,7 +116,7 @@ id 比对只发生在服务端（`lambda$drive$0`，配合他们自家同步过�
 `GuiText.CompatibleUpgrades + getTooltipLinesForMachine(item)`——UpgradeableScreen 同款
 「可用升级」悬停列表。
 
-工具条按钮核对：⇲ 卡片箭头图标 = AE2 COPY_MODE_OFF（复制模式，可见），eco 的 upload.png 是
+工具条按钮核对：⇲ 卡片箭头图标 = AE2 COPY_MODE_OFF（复制模式，可见），`WidgetAtlas.JEI_STAR` 是
 上托盘箭头 ↑（★ 按钮贴图，与复制模式长得像但不同）。悬停提示框会盖住按钮图标。
 
 ## ★ 按钮不可见的根因：blit 的 z 层级（2027-01-01 二次实机）
@@ -125,7 +126,8 @@ id 比对只发生在服务端（`lambda$drive$0`，配合他们自家同步过�
 我第一次写 `blit(ICON, x+1, y+1, 0, 0, 16, 16, 16, 16)` 走的是 float 版（z=0），图标被压在
 toolbar strip 背景精灵之下；eco 的 JeiBookmarkButton 用 `z=200` 画图标、`ECOIcon` 工具条背景
 `z=100`，压在条带之上。照抄：16×16 按钮（eco 同款）、`ECOIcon.TOOLBAR_BUTTON_BACKGROUND/_HOVER/
-_FOCUS` 复用（eco 公开主题类）、贴图直接复制进我们 assets（`textures/gui/widget/upload.png`）。
+_FOCUS` 复用（eco 公开主题类）、图标收进统一 GUI 组件图集 `textures/gui/widget/widgets.png` 的
+`WidgetAtlas.JEI_STAR` 格位（后续自绘按钮共用这一张）。
 
 排查教训：screenshots 是 2560×1440 原生分辨率，量像素先确认缩放（displayed≈raw/2.37），
 把世界背景像素算进 GUI 剖面会得出假偏移。
@@ -190,3 +192,61 @@ CLEAR_ON_REMOVE 清视图 / KEEP_ON_REMOVE 保视图并写穿新元件。
 `GenericStackInv.toList()` 字节码是照 `size()` 全量拷贝，315 格里 313 个 null 也照写。一个只标两种的元件，NBT 里 `STORAGE_CELL_CONFIG_INV` 带 315 项。`readFromList` 填前 N 格、短列表无副作用，所以 changeListener 写回前把尾部 null 截掉（`subList(0, lastNonNull)`）对每个读者都不可见，AE2 原版 63 格全量写的包袱也顺手瘦了五倍。GameTest 直接抓过这个：断言组件 size 时拿到的是 315 而不是 1，等于免费的红法控制组。
 
 顺带修掉的：KEEP 取出元件后 `pageCount` 不再重置为 1、`currentPage` 保留，标题「第 4/5 页」和屏幕上存活的视图对得上；CLEAR 取出则页码归零（视图正被清空，显示无意义）。
+
+### 扩大到盈能箱子支持的全部元件：`EcoCellConfigPagingMixin`
+
+箱子 `acceptsCell` 的口径是「AE2 全家族 + eco tier≤2 + eco 无限元件」，比「我们的可编辑元件」大得多。逐类核对 `ICellWorkbenchItem` 判据（AE2 `IBasicCellItem`、eco `IBasicECOCellItem` 都继承它）后发现：AE2 原版元件、我们的全家族都能直接进翻页菜单，真正的缺口是 **eco 原版 16M/64M/256M 元件**——它们广告的类型容量远超 63，但 `ECOStorageCellItem.getConfigInventory` 钉死返回 63 格栏，标不满。
+
+解法是 `@Inject` 打在 eco `ECOStorageCellItem.getConfigInventory` 的 **HEAD**（cancellable）：totalTypes > 63 时短路返回 `PagedCellConfigs.pagedInventory`（同组件同格式，旧标记落第 0 页），63 内放行原方法。**注入点从 ModifyReturnValue 改成 HEAD 是血换来的**：ModifyReturnValue 只换返回值，eco 原方法体照样执行——`CellConfig.create` 的 `Holder.load()` 走的是**无 batch 的 readFromList**，每项 setStack 都经 `GenericStackInv.onChange` 触发一次 `Holder.save()`，把 63 格栏当时的全部内容整体写回组件。于是任何引擎重建（翻页就会触发 `reloadCellConfiguration`）都会把组件截断回 63 项，第 2 页刚写的标记当场蒸发——这正是实机「第二页打开后消失」。HEAD 短路后 63 格栏根本不创建、不 load、不 save。三个此前已经就位的东西让这个 mixin 的连带风险很小：
+
+1. 元件引擎的分区读取走 `getConfigInventory().keySet()`，放大后自动生效，不用碰引擎；
+2. `WorkbenchPagedTailGuardMixin` 已经保护任何 >63 格的栏不被 AE2 原版工作台尾清；
+3. 我们的 L1 家族和小宗族都覆写了 `getConfigInventory`，子类覆写不经过这个注入点，mixin 只命中 eco 原版实现。
+
+写穿实测：GameTest 用 eco 原版 16M 元件翻到第 2 页写 slot 0，断言组件第 63 项拿到标记——这是 63 格栏物理上放不下的位置，等于免费的红法；控制组用 AE2 原版 256K 元件断言单页（AE2 自己 63 类型配 63 格栏是原版设计，不放大）。
+
+### OmniCells 元件第二页：注入点在 OmniCells 的类树之外
+
+实机反馈「omni 也不生效第二页」。排查结论：不是菜单屏蔽——菜单拿配置栏走 `ICellWorkbenchItem.getConfigInventory(cellStack)`（`PagedCellConfigMenu` 构造器第 111 行），omni 元件是合法的 `ICellWorkbenchItem`，第 1 页本来就通。真缺口在类树：我们的 omni 家族继承 OmniCells 的 `AEUniversalCellItem`（eco 的 `ECOUniversalStorageCellItem extends com.wintercogs.ae2omnicells.common.items.AEUniversalCellItem`），**不在 eco `ECOStorageCellItem` 继承链上**，`EcoCellConfigPagingMixin` 对它根本不触发。
+
+OmniCells 侧的墙和 eco 是同一堵：`AEUniversalCellItem`、`AEBigIntegerCellItem`、`AEPortableUniversalCellItem` 三个类的 `getConfigInventory` 全部直调 AE2 单参 `CellConfig.create(ItemStack)`，字节码 `bipush 63`——512 类型（我们的 `simplify_universal_storage_cell_1k`）只拿得到 63 格。 Builder 缺省 `supportedTypes = AEKeyTypes.getAll()`（`GenericStackInv` 构造器对 null 会 NPE，所以这个缺省不是 null），即 omni 原栏的键空间是「全部注册键类型」。
+
+**2027-01-01 定案（三轮收敛后的最终范围）。** 逐盘核查后，箱子能装的东西里超过 63 类型的只有：eco 原版大元件、我们的 omni 矩阵、eco 原版 omni 矩阵、AE2 创造元件、EAEP 与闪电的无限存储盘。定案口径是「不为别的模组的类树做注入」——OmniCells 的 `AEUniversalCellItem` 不动，EAEP 与闪电无限盘不碰，但 **eco 后端的全都要**：我们的 omni 矩阵存储后端骑 eco 的 `neoecoae:omni`（pure Java 覆写，`SimplifyUniversalStorageCellItem` / `SimplifyComplexUniversalStorageCellItem` / `SimplifyQuantumStorageCellItem` 三类各自覆写 `getConfigInventory`，量子矩阵类型无限直接喂 `MAX_PAGES * 63`，乏核废料 1 类型不覆写）；eco 原版 omni 矩阵后端同样是 eco 的 `ECOStorageCell`，但 `ECOUniversalStorageCellItem` 自己没声明 `getConfigInventory`（继承 OmniCells 的一行 `CellConfig.create`）——`EcoUniversalCellConfigPagingMixin` 用 `@Unique @Override` 把覆写加到该类上（`PigmeePortableCellEcoInterfaceMixin` 的先例模式，mixin 类 `implements ICellWorkbenchItem` 只实现这一个方法，≤63 走内联的 `CellConfig.create` 原路径）。创造元件同上一版：`CreativeCellConfigPagingMixin` 打 `CellConfig.create` HEAD（引擎 `CreativeCellInventory` 直调静态绕过 item 方法，见下）。
+
+最终注入/覆写清单：`EcoCellConfigPagingMixin`（eco `ECOStorageCellItem`）+ `EcoUniversalCellConfigPagingMixin`（eco `ECOUniversalStorageCellItem`，@Unique 覆写）+ `CreativeCellConfigPagingMixin`（AE2 `CellConfig.create` HEAD）+ 我们 L1 家族与 omni 三类的 Java 覆写。其余一律 63 格原样。
+
+GameTest `omniStockPagedMarksSurvivePaging`：512 类型触 5 页硬上限、菜单恰好 5 页、第 2 页标记落到组件第 63 项（63 格栏物理放不下的位置）、bare reload / 翻页往返 / 重开菜单三段存活。
+
+### 分页 mixin 组的守卫与注入点冲突排查（全仓唯一一组同链多注入）
+
+每个新 mixin 都要过一遍冲突排查：同类注入、同方法注入、闸门互斥、判据是否依赖别的注入结果、守卫测试有没有把链钉住。分页组是全仓唯一一条链上挂了四个注入的地方，矩阵记录如下。
+
+**注入点分布**：物品级 `EcoCellConfigPagingMixin`（eco `ECOStorageCellItem.getConfigInventory` HEAD）→ 物品级 `OmniCellConfigPagingMixin`（AE2 `CellConfig.create(ItemStack)` HEAD）→ 引擎级 `PigmeeStorageCellEcoBridgeMixin`（eco `ECOStorageCell.getConfigInventory()` HEAD，注释里的 `configViaInterface`）→ 守卫 `WorkbenchPagedTailGuardMixin`（AE2 `CellWorkbenchBlockEntity.copy` 的尾清 WrapOperation）。同一方法上没有任何两个注入共存；`PigmeeDisassemblySoundMixin` 与 `EcoCellConfigPagingMixin` 同在 `ECOStorageCellItem` 类上但方法不同（`disassembleDrive` RETURN），无交集。
+
+**闸门矩阵**（元件 → 谁短路、谁放行）：
+
+| 元件 | 物品级 eco | 物品级 omni | 引擎级 bridge | 尾清守卫判据 |
+|---|---|---|---|---|
+| 我们 L1/猪咪（覆写 getConfigInventory） | 不命中（子类覆写不走原体） | create 不被调 | 猪咪引擎走自家 handler | size>63 生效 |
+| eco 大元件（>63） | HEAD 短路→放大栏 | 不触发（原体没跑到 create） | bridge 闸门命中→返回物品级放大栏 | 生效 |
+| eco 小元件（≤63） | 闸门放行→原体 | create 被调，非 IAEUniversalCell 挡下→63 格 | bridge 命中→物品级 63 栏，与原体等价 | 63 栏→原语义 |
+| omni 全家族（>63） | 不命中（类树不同） | HEAD 短路→放大栏（null 键集=全键类型） | 非 IBasicECOCellItem→原体=构造时缓存的放大栏 | 生效 |
+| AE2 原版元件/便携 | 不命中 | 闸门挡→63 格 | 引擎不是 ECOStorageCell | 63 栏→原语义 |
+
+**两条易踩的耦合**：
+
+1. **`PigmeePortableCellEcoInterfaceMixin` 把 `IBasicECOCellItem` 挂到了整个 AE2 `PortableCellItem` 类上**（含 AE2 原版便携元件），而物品级 eco 注入和引擎级 bridge 的闸门都判这个接口。当前无害靠两个外部事实：物品级注入的目标类是 `ECOStorageCellItem`（便携元件不在其中，注入按目标类方法体生效，与物品实例的接口无关）；引擎级 bridge 需要先有 `ECOStorageCell` 实例，而没有任何 handler 会把 AE2 原版便携交付给它。就算将来有人交付，bridge 返回的是物品自己的 `getConfigInventory`（63 格），与原体语义等价——闸门面扩大不产生行为差分，但这两条事实变了要重新量。
+
+2. **尾清守卫的判据 `target.size() > 63` 依赖 paging 注入的结果**。这是设计上的依赖不是冲突：撤掉任一 paging mixin，size 回 63，守卫自动回到 AE2 原语义，不会误保护也不会漏保护。反过来，守卫撤掉而 paging 还在，AE2 原版工作台会把放大栏的尾巴清掉——`NeoECOPrototypeGameTests` 的尾清守卫与控制组测试钉的就是这个方向。
+
+**引擎级守卫断言**：eco 元件引擎 `ECOStorageCell` cast 后断言 `getConfigInventory().size() > 63`（钉 bridge→物品级 paging 链）；omni 元件走 AE2 registry 交付 OmniCells 自家引擎（`AEUniversalCellInventory` 重建分区调的就是物品级 `getConfigInventory`，`IECOStorageCell` 接口没有 `getConfigInventory`，箱子 `getCellInventory()` 的 eco 分支对 omni 返回 null），守卫断言用「AE2 registry 引擎非 null + 引擎重建所读的同一调用点返回放大栏」。注意箱子引擎获取是双 registry 顺序：先 AE2 `StorageCells`，null 才走 eco `ECOStorageCells`——omni 元件被 AE2 registry 截住，eco 引擎路径根本不参与。
+
+### 五页硬上限（2027-01-01 用户定案）
+
+`PagedCellConfigs.MAX_PAGES = 5`：不管元件广告多少类型容量，放大一律封顶 315 槽（5 × 63）。63 < 容量 ≤ 126 是 2 页，依此类推，512 类型的 omni 元件和 315 类型的 eco 16M 一样只有 5 页。超上限的类型不可标记——换来的是「一处有界、处处可预测」的格子形状，页数不随市面上最大的元件广告膨胀。菜单 `typeCapacity()`、`pageCount` 与屏幕页码都从 `cellConfig.size()` 推导，封顶自动生效；引擎分区读 `keySet()` 同样全量生效。omni 测试的页数断言从「9 页」改为「恰好 `MAX_PAGES`」，这条断言同时就是封顶行为的守卫。
+
+### 创造元件的引擎路径：为什么注入点必须在 `CellConfig.create`
+
+首版 `CreativeCellConfigPagingMixin` 打在 `CreativeCellItem.getConfigInventory` HEAD，GameTest 的 bare reload 一轮就抓回：**AE2 的 `CreativeCellInventory` 构造器直接调 `CellConfig.create(ItemStack)`**（字节码 21 行 `invokestatic CellConfig.create`），完全不经过 item 方法——菜单/tooltip 走 item，引擎走静态，两条路只共享 `CellConfig.create`。注入点移到 `CellConfig.create` HEAD（闸门 `CreativeCellItem`）后两条路同时覆盖，HEAD 短路防 `Holder.load()` 截断的因果不变。这是 omni 方案当时选择 `CellConfig.create` 的原因的再现：**引擎绕过 item 方法是常态而非例外**，给一个元件做分页注入时先 `javap -c` 它的引擎类，确认分区栏从哪条链进来，再选注入点。
+
+创造元件的类型数恒给 `MAX_PAGES * 63`（315）：创造元件类型无限，没有 `getTotalTypes` 可问，直接喂上限值让 `pagesFor` 收敛到 5 页。

@@ -38,22 +38,22 @@ final class EnergizedMEChestResourceContractTest {
     private static final Set<String> STATES = Set.of("off", "absent", "empty", "partial", "types_full", "full");
     private static final Set<String> HANDOFF_REDRAWN_TEXTURES = Set.of("side.png", "back.png");
     private static final Map<String, String> FINAL_ART_SHA256 = Map.ofEntries(
-            Map.entry("textures/block/ec1_me_chest/back.png",
+            Map.entry("textures/block/machines/me_chest/ec1/back.png",
                     "12ae2d59950db1df226a1a1e953743a645e8a360c2045a21c0c3afc9cc6028cd"),
-            Map.entry("textures/block/ec1_me_chest/bottom.png",
+            Map.entry("textures/block/machines/me_chest/ec1/bottom.png",
                     "ecb2cee5ead9c1303a6ecd65adce2110974ac488b3eedcd30f370af7ebc6ac42"),
-            Map.entry("textures/block/ec1_me_chest/details.png",
+            Map.entry("textures/block/machines/me_chest/ec1/details.png",
                     "65aa443c8aa78bdf7ce01160ff7681c12f1b3dac0ed470e5326fa17d370fbcdc"),
-            Map.entry("textures/block/ec1_me_chest/front_eco_drive.png",
+            Map.entry("textures/block/machines/me_chest/ec1/front_eco_drive.png",
                     "af277f38d592122205c6a1a1999b146f94c32716b34eb1840c1f09fe9139ced2"),
-            Map.entry("textures/block/ec1_me_chest/front_eco_drive_on.png",
+            Map.entry("textures/block/machines/me_chest/ec1/front_eco_drive_on.png",
                     "2bc1e842d99b7cefd59fb7d12f8a81c2a22d7c18227ab1db9a0fe8774b2418bd"),
-            Map.entry("textures/block/ec1_me_chest/side.png",
+            Map.entry("textures/block/machines/me_chest/ec1/side.png",
                     "6739059360c80a6cb5d7880ef249ac7699a020123f3fed40fd08ec7506813299"),
-            Map.entry("textures/block/ec1_me_chest/top.png",
+            Map.entry("textures/block/machines/me_chest/ec1/top.png",
                     "056aa25dad766567746550aca4f593970362655f4e42a9492a48aafcf6e71c2e"),
-            Map.entry("textures/gui/energized_me_chest.png",
-                    "7c101a6d55cd0ca5e59ce4c6c922d04b6491d8065de7592643dc73e5459a36b6"));
+            Map.entry("textures/guis/energized_me_chest.png",
+                    "4806337c3123de45eebff2b794749f443bdbadf5f3cbb67f91059326f997ca1e"));
 
     @Test
     void finalHandoffArtMatchesPinnedBytes() throws Exception {
@@ -99,10 +99,10 @@ final class EnergizedMEChestResourceContractTest {
         }
 
         JsonObject localStyle = json(ASSETS.resolve("screens/energized_me_chest.json"));
-        assertEquals("neoecoprototype:textures/gui/energized_me_chest.png",
+        assertEquals("neoecoprototype:textures/guis/energized_me_chest.png",
                 localStyle.getAsJsonObject("background").get("texture").getAsString());
         var srcRect = localStyle.getAsJsonObject("background").getAsJsonArray("srcRect");
-        assertEquals(List.of(19, 0, 182, 168), List.of(srcRect.get(0).getAsInt(),
+        assertEquals(List.of(0, 0, 176, 168), List.of(srcRect.get(0).getAsInt(),
                 srcRect.get(1).getAsInt(), srcRect.get(2).getAsInt(), srcRect.get(3).getAsInt()));
         assertFalse(localStyle.has("includes"), "the locally loaded style must be self-contained");
 
@@ -175,7 +175,10 @@ final class EnergizedMEChestResourceContractTest {
                 "the title must be left-aligned in code, not only in a reloadable style file");
         assertTrue(screenSource.contains("titlePosition.setLeft(14)"),
                 "the title must keep its explicit left position");
-        assertTrue(constants.contains("energized_me_chest.png"));
+        assertTrue(constants.contains("WidgetAtlas"),
+                "the toolbar buttons must come from the shared button sheet, not a per-GUI texture");
+        assertFalse(constants.contains("energized_me_chest.png"),
+                "the toolbar buttons must no longer be blitted from the chest background");
         assertTrue(constants.contains("ToolbarButton"));
         assertFalse(constants.contains("renderFakeItem"));
         assertFalse(constants.contains("SIMPLIFY_ITEM_CELL_1K"));
@@ -370,14 +373,14 @@ final class EnergizedMEChestResourceContractTest {
         JsonObject baseTextures = base.getAsJsonObject("textures");
         assertEquals(Set.of("2", "3", "4", "top", "bottom", "side", "back", "details", "particle"),
                 baseTextures.keySet());
-        assertEquals("neoecoprototype:block/energized_me_chest/front_eco_drive_on",
+        assertEquals("neoecoprototype:block/machines/me_chest/energized/front_eco_drive_on",
                 baseTextures.get("2").getAsString());
-        assertEquals("neoecoprototype:block/storage_recolor/drive/drive_inside_top_bottom",
+        assertEquals("neoecoprototype:block/storage/drive/drive_inside_top_bottom",
                 baseTextures.get("3").getAsString());
-        assertEquals("neoecoprototype:block/storage_recolor/drive/drive_inside",
+        assertEquals("neoecoprototype:block/storage/drive/drive_inside",
                 baseTextures.get("4").getAsString());
         for (String slot : Set.of("top", "bottom", "side", "back", "details")) {
-            assertEquals("neoecoprototype:block/energized_me_chest/" + slot,
+            assertEquals("neoecoprototype:block/machines/me_chest/energized/" + slot,
                     baseTextures.get(slot).getAsString());
         }
         assertFalse(baseTextures.has("light"), "the chest must not add an energized status-light overlay");
@@ -424,7 +427,7 @@ final class EnergizedMEChestResourceContractTest {
         JsonObject off = json(ASSETS.resolve("models/block/energized_me_chest_off.json"));
         assertEquals("neoecoprototype:block/energized_me_chest_base", off.get("parent").getAsString());
         assertEquals(Set.of("2"), off.getAsJsonObject("textures").keySet());
-        assertEquals("neoecoprototype:block/energized_me_chest/front_eco_drive",
+        assertEquals("neoecoprototype:block/machines/me_chest/energized/front_eco_drive",
                 off.getAsJsonObject("textures").get("2").getAsString());
         String block = Files.readString(Path.of(
                 "src/main/java/cn/dancingsnow/neoecoprototype/block/storage/EnergizedMEChestBlock.java"));
@@ -481,38 +484,53 @@ final class EnergizedMEChestResourceContractTest {
     @Test
     void returnedExteriorAndGuiTexturesKeepTheirHandoffSizes() throws Exception {
         for (String texture : Set.of("front_eco_drive", "top", "side", "back", "bottom", "details")) {
-            assertImageSize(ASSETS.resolve("textures/block/energized_me_chest/" + texture + ".png"),
+            assertImageSize(ASSETS.resolve("textures/block/machines/me_chest/energized/" + texture + ".png"),
                     16, 16, texture);
         }
-        assertImageSize(ASSETS.resolve("textures/gui/energized_me_chest.png"), 256, 256, "GUI");
-        try (InputStream input = Files.newInputStream(ASSETS.resolve("textures/gui/energized_me_chest.png"))) {
+        assertImageSize(ASSETS.resolve("textures/guis/energized_me_chest.png"), 256, 256, "GUI");
+        try (InputStream input = Files.newInputStream(ASSETS.resolve("textures/guis/energized_me_chest.png"))) {
             BufferedImage gui = ImageIO.read(input);
             assertNotNull(gui, "GUI did not decode");
-            for (int[] pixel : List.of(new int[]{3, 4}, new int[]{20, 23}, new int[]{208, 0},
-                    new int[]{3, 26}, new int[]{24, 45}, new int[]{208, 32},
-                    new int[]{98, 36}, new int[]{115, 53})) {
-                assertEquals(255, gui.getRGB(pixel[0], pixel[1]) >>> 24,
-                        "missing button frame at " + pixel[0] + "," + pixel[1]);
+            // The handoff background is now the clean 176x168 panel alone; the toolbar buttons live on
+            // WidgetAtlas, so the rest of the 256x256 sheet must stay transparent instead of carrying a
+            // second baked-in copy.
+            for (int y = 0; y < 168; y++) {
+                for (int x = 0; x < 176; x++) {
+                    assertEquals(255, gui.getRGB(x, y) >>> 24,
+                            "the clean panel has a hole at " + x + "," + y);
+                }
+                for (int x = 176; x < 256; x++) {
+                    assertEquals(0, gui.getRGB(x, y) >>> 24,
+                            "the GUI background still carries baked toolbar art at " + x + "," + y);
+                }
+            }
+            for (int y = 168; y < 256; y++) {
+                for (int x = 0; x < 256; x++) {
+                    assertEquals(0, gui.getRGB(x, y) >>> 24,
+                            "the GUI background still carries art below the panel at " + x + "," + y);
+                }
             }
         }
         String screen = Files.readString(Path.of(
                 "src/main/java/cn/dancingsnow/neoecoprototype/client/EnergizedMEChestScreen.java"));
         assertTrue(screen.contains("guideButton.setPosition(leftPos - 19, topPos)"),
-                "the guide button must align with the supplied GUI toolbar");
-        assertTrue(screen.contains("cellWorkbenchButton.setPosition(leftPos - 19, topPos + 25)"),
-                "the workbench button must align with the supplied GUI toolbar");
-        assertTrue(screen.contains("new ToolbarButton(Icon.HELP, 0, 25, 0, 4, 18,"),
-                "the question button must use the supplied normal and hover rows");
-        assertTrue(screen.contains("new ToolbarButton(Icon.COG, 25, 27, 32, 1, 22,"),
-                "the gear hover must replace source x=3..24, y=26..45 in place");
-        assertTrue(screen.contains("private static final int TEXTURE_WIDTH = 25;"),
-                "the toolbar blit must include the supplied right edge at x=24");
-        assertTrue(screen.contains("graphics.blit(GUI_TEXTURE, getX(), getY(), 0, slotY, TEXTURE_WIDTH, slotHeight, 256, 256)"),
-                "toolbar slots must come directly from the supplied GUI image");
-        assertTrue(screen.contains("graphics.blit(GUI_TEXTURE, getX() + 3, getY() + hoverOffsetY, 208, hoverY,"),
-                "toolbar hover frames must use the supplied right-hand frames");
-        assertTrue(screen.contains("hoverWidth, ICON_HEIGHT, 256, 256)"),
-                "the gear hover must fill the full supplied normal-icon width");
+                "the guide button frame must align with the clean panel's top edge and left border");
+        assertTrue(screen.contains("cellWorkbenchButton.setPosition(leftPos - 19, topPos + 23)"),
+                "the workbench button frame must continue the guide button frame");
+        assertTrue(screen.contains("new ToolbarButton(Icon.HELP, WidgetAtlas.BUTTON_FRAME_FIRST, 3,"),
+                "the question button must use the first frame and shared button cells");
+        assertTrue(screen.contains("new ToolbarButton(Icon.COG, WidgetAtlas.BUTTON_FRAME_LAST, 1,"),
+                "the gear button must use the last frame and shared button cells");
+        assertTrue(screen.contains("graphics.blit(WidgetAtlas.TEXTURE, getX(), getY(),"),
+                "toolbar button frames must come from the shared button sheet");
+        assertTrue(screen.contains("graphics.blit(WidgetAtlas.TEXTURE, getX() + BUTTON_INSET_X, getY() + buttonInsetY,"),
+                "toolbar button art must be inset inside its frame");
+        assertTrue(screen.contains("ButtonToolTips.OpenGuide.text(), ButtonToolTips.OpenGuideDetail.text()"),
+                "the chest guide button must use AE2's two-line guide tooltip");
+        assertTrue(screen.contains("public List<Component> getTooltipMessage()"),
+                "toolbar tooltips must go through AE2's ITooltip header/detail route");
+        assertTrue(screen.contains("WidgetAtlas cell = isHovered() ? hover : normal;"),
+                "toolbar hover frames must come from the shared button sheet");
         assertFalse(screen.contains("renderSlot("),
                 "the matrix icon is already embedded in the supplied GUI image");
         assertTrue(screen.contains("cellWorkbenchButton.setVisibility(true)"),
@@ -520,7 +538,7 @@ final class EnergizedMEChestResourceContractTest {
         assertTrue(screen.contains("cellWorkbenchButton.active = ECOStorageCellSettings.canConfigure(cellSlot.getItem())"),
                 "the visible workbench button must be disabled without a configurable cell");
         try (InputStream input = Files.newInputStream(
-                ASSETS.resolve("textures/block/energized_me_chest/top.png"))) {
+                ASSETS.resolve("textures/block/machines/me_chest/energized/top.png"))) {
             BufferedImage top = ImageIO.read(input);
             assertNotNull(top, "top texture did not decode");
             for (int x = 0; x < top.getWidth(); x++) {
@@ -534,7 +552,7 @@ final class EnergizedMEChestResourceContractTest {
 
     @Test
     void poweredFrontKeepsEcosSixFrameAnimation() throws Exception {
-        Path animation = ASSETS.resolve("textures/block/energized_me_chest/front_eco_drive_on.png");
+        Path animation = ASSETS.resolve("textures/block/machines/me_chest/energized/front_eco_drive_on.png");
         BufferedImage strip;
         try (InputStream input = Files.newInputStream(animation)) {
             strip = ImageIO.read(input);
@@ -571,7 +589,7 @@ final class EnergizedMEChestResourceContractTest {
         }
         assertEquals(5, changedFrames, "the powered front does not animate between all six frames");
         JsonObject metadata = json(ASSETS.resolve(
-                "textures/block/energized_me_chest/front_eco_drive_on.png.mcmeta"));
+                "textures/block/machines/me_chest/energized/front_eco_drive_on.png.mcmeta"));
         JsonObject animationMetadata = metadata.getAsJsonObject("animation");
         assertTrue(animationMetadata.get("interpolate").getAsBoolean());
         assertEquals(10, animationMetadata.get("frametime").getAsInt());
@@ -705,7 +723,7 @@ final class EnergizedMEChestResourceContractTest {
         assertEquals("neoecoprototype:block/energized_me_chest_base", ec1Base.get("parent").getAsString());
         JsonObject ec1Textures = ec1Base.getAsJsonObject("textures");
         for (String slot : List.of("top", "bottom", "side", "back", "details", "particle")) {
-            assertEquals("neoecoprototype:block/ec1_me_chest/" + (slot.equals("particle") ? "side" : slot),
+            assertEquals("neoecoprototype:block/machines/me_chest/ec1/" + (slot.equals("particle") ? "side" : slot),
                     ec1Textures.get(slot).getAsString(), slot);
         }
         assertEquals("neoecoprototype:block/ec1_me_chest_base",
@@ -732,6 +750,7 @@ final class EnergizedMEChestResourceContractTest {
     void workingLightsOverlayUsesBakedColorsAndNonOverlappingLayers() throws Exception {
         Set<String> working = Set.of("empty", "partial", "types_full", "full");
         for (String chest : List.of("energized_me_chest", "ec1_me_chest")) {
+            String textureDir = "machines/me_chest/" + ("energized_me_chest".equals(chest) ? "energized" : "ec1");
             Path modelPath = ASSETS.resolve("models/block/" + chest + "_lights_on.json");
             String raw = Files.readString(modelPath);
             assertFalse(raw.contains("tintindex"), chest + " overlay must not rely on tintindex");
@@ -740,7 +759,7 @@ final class EnergizedMEChestResourceContractTest {
             assertEquals("cutout", model.get("render_type").getAsString());
             JsonObject textures = model.getAsJsonObject("textures");
             for (String layer : List.of("dark", "medium", "bright")) {
-                assertEquals("neoecoprototype:block/" + chest + "/lights_on_" + layer,
+                assertEquals("neoecoprototype:block/" + textureDir + "/lights_on_" + layer,
                         textures.get(layer).getAsString());
             }
             var elements = model.getAsJsonArray("elements");
@@ -759,7 +778,7 @@ final class EnergizedMEChestResourceContractTest {
                 String name = List.of("bright", "medium", "dark").get(i);
                 BufferedImage img;
                 try (InputStream in = Files.newInputStream(
-                        ASSETS.resolve("textures/block/" + chest + "/lights_on_" + name + ".png"))) {
+                        ASSETS.resolve("textures/block/" + textureDir + "/lights_on_" + name + ".png"))) {
                     img = ImageIO.read(in);
                 }
                 assertNotNull(img, chest + " lights_on_" + name + " missing");
@@ -813,11 +832,11 @@ final class EnergizedMEChestResourceContractTest {
         BufferedImage source;
         BufferedImage green;
         try (InputStream input = Files.newInputStream(
-                ASSETS.resolve("textures/block/energized_me_chest/" + name))) {
+                ASSETS.resolve("textures/block/machines/me_chest/energized/" + name))) {
             source = ImageIO.read(input);
         }
         try (InputStream input = Files.newInputStream(
-                ASSETS.resolve("textures/block/ec1_me_chest/" + name))) {
+                ASSETS.resolve("textures/block/machines/me_chest/ec1/" + name))) {
             green = ImageIO.read(input);
         }
         assertNotNull(source, name + " source did not decode");

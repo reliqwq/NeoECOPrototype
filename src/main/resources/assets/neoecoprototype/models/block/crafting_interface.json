@@ -1,6 +1,6 @@
 {
   	"parent": "minecraft:block/cube_all",
   	"textures": {
-    	"all": "neoecoprototype:block/crafting_recolor/me_bus"
+    "all": "neoecoprototype:block/crafting/eco/me_bus"
   	}
 }

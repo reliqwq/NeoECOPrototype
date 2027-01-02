@@ -1,17 +1,21 @@
 package cn.dancingsnow.neoecoprototype.items;
 
 import appeng.api.networking.IGridNode;
-import appeng.api.networking.pathing.ControllerState;
+import appeng.core.localization.GuiText;
 import cn.dancingsnow.neoecoae.gui.common.ECOModularUI;
 import cn.dancingsnow.neoecoprototype.NeoECOPrototype;
+import cn.dancingsnow.neoecoprototype.api.WidgetAtlas;
 import cn.dancingsnow.neoecoprototype.blockentity.wireless.WirelessChannelModuleBlockEntity;
+import cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig;
 import cn.dancingsnow.neoecoprototype.event.WirelessLinks;
 import cn.dancingsnow.neoecoprototype.registration.ModRegistration;
 import com.lowdragmc.lowdraglib2.gui.sync.bindings.IBindable;
 import com.lowdragmc.lowdraglib2.gui.sync.bindings.IDataSource;
 import com.lowdragmc.lowdraglib2.gui.sync.bindings.impl.DataBindingBuilder;
+import com.lowdragmc.lowdraglib2.gui.texture.ColorBorderTexture;
 import com.lowdragmc.lowdraglib2.gui.texture.ColorRectTexture;
 import com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture;
+import com.lowdragmc.lowdraglib2.gui.texture.ItemStackTexture;
 import com.lowdragmc.lowdraglib2.gui.texture.SpriteTexture;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -20,39 +24,65 @@ import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Button;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
+import com.lowdragmc.lowdraglib2.gui.ui.elements.TextField;
 import com.lowdragmc.lowdraglib2.gui.ui.event.HoverTooltips;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
 import dev.vfyjxf.taffy.style.TaffyPosition;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 
 /**
- * The subsystem channel module's panel, laid into a hand-drawn 177x247 plate, with the booster deck hanging
- * off the plate's right edge as a second hand-drawn strip.
+ * The communication core's panel, redrawn 2027-01-02 around the new one-sheet plate
+ * ({@code textures/guis/wireless_channel_module.png}, 512x512): the plate is the left 177x247 block, and every
+ * dynamic sprite - the network-state frames, node colour rings, tree row strips, the progress fill,
+ * scrollbar thumb, switches, pager and action icons - is a cell of the same sheet's right-hand component
+ * column. Nothing is
+ * read from a second texture any more, which is what makes the sheet "the working texture": the empty space
+ * beyond the components is where the multiblock faces will be drawn once the module grows them.
  *
- * <p>Every widget is absolutely positioned onto a recess the art already draws, and every widget's own
- * background is {@link IGuiTexture#EMPTY}: the pictures are the whole screen, so a second bevel under a label
- * would read as a second panel. Only two things are painted by code - the selection tint on a device row and
- * the hover tint on a button - and both are translucent so the recess still shows through.
+ * <p>The three regions and what they answer:
  *
- * <p>The three columns are one reading done in order: the left column is the module's six outlets and clicking
- * one chooses it, the right column is the links hanging on the chosen outlet, and the middle column is what the
- * whole module is carrying plus the three actions that work on the chosen link. The selector under the left
- * column names the outlet the right column is showing, and its arrows move that choice without the player
- * having to hit a 48-pixel line.
+ * <ul>
+ *   <li>The six small cards down the left edge are the six channel ports - the module's virtual node faces.
+ *   Each carries its own colour ring and an occupancy bar; the tooltip names it and quotes its channels. A
+ *   card's click selects the port and opens its node in the tree.</li>
+ *   <li>The big recessed box in the middle is the tree: a device summary in the Lightning Tech
+ *   network-management grammar - devices on the module's AE2 grid grouped by type with an xN count, each
+ *   expandable to its individual machines and coordinates. The first device of each wireless link group is
+ *   marked as that group's node, the machine the link card brought online rather than the neighbours wired
+ *   in around it. A grey strip is a plain row, an ice-blue strip is the selected one, and a device that has
+ *   dropped off the network reads in red - the panel's extra-fault colour. The two pager arrows and the
+ *   three action buttons hang off the plate's left edge, and the sliver on the box's right edge is the
+ *   scrollbar thumb.</li>
+ *   <li>The middle band: three switches that read the module's health (controller, free channels, devices all
+ *   online), and two recessed bars that meter the whole module - total channel drain on the top one, each
+ *   node's share underneath. Each bar carries a label and value in the gap above it, like the storage host.</li>
+ * </ul>
  *
  * <p>Nothing here is a GameTest surface - LDLib2 screens never run headless - so the layout claims are intent
  * and the client pass is the reading.
@@ -60,128 +90,236 @@ import javax.annotation.Nullable;
 public final class WirelessChannelModuleUI {
 
     private static final ResourceLocation TEXTURE =
-            NeoECOPrototype.id("textures/gui/wireless_channel_module.png");
-
-    /** Eight 8x8 chips, four across and two down: one colour per outlet, so the column reads at a glance. */
-    private static final ResourceLocation OUTLET_CHIPS =
-            NeoECOPrototype.id("textures/gui/wireless_channel_bars.png");
-    private static final int CHIP_SIZE = 8;
+            NeoECOPrototype.id("textures/guis/wireless_channel_module.png");
 
     /**
-     * Three 10x11 lamps in one row: green = channels left, blue = carrying a network, red = its 32 are gone.
-     * The whole module's state, so it belongs beside the module-wide reading rather than beside an outlet.
-     */
-    private static final ResourceLocation OUTLET_STATE =
-            NeoECOPrototype.id("textures/gui/wireless_channel_state.png");
-    private static final int LAMP_WIDTH = 10;
-    private static final int LAMP_HEIGHT = 11;
-    private static final int LAMP_FREE = 0;
-    private static final int LAMP_USED = 1;
-    private static final int LAMP_FULL = 2;
-
-    /**
-     * The three text colours, taken from the lamps so a number and the light beside it agree: the amount in
-     * use is blue, the ceiling it is measured against is red, and what is left is green.
+     * The three text colours: the amount in use is blue, the ceiling it is measured against is red, and what
+     * is left is green. Red doubles as the extra-fault colour of the tree's dead rows.
      */
     private static final int TEXT_USED = 0x337FF0;
     private static final int TEXT_FULL = 0xEC283C;
     private static final int TEXT_FREE = 0x61D389;
 
+    /** RGB, not ARGB: the text renderer keeps the low 24 bits, so an {@code 0xff} prefix would read as pink. */
+    private static final int COLOR = 0x404040;
+
     /** The plate's own size; the art is exactly this, with no transparent margin left. */
     private static final int WIDTH = 177;
     private static final int HEIGHT = 247;
 
-    /** RGB, not ARGB: the text renderer keeps the low 24 bits, so an {@code 0xff} prefix would read as pink. */
-    private static final int COLOR = 0x404040;
+    // ==================== the working sheet's component column ====================
 
-    private static final int TITLE_X = 8;
-    private static final int TITLE_Y = 7;
-    private static final int TITLE_WIDTH = 161;
-    private static final int TITLE_HEIGHT = 9;
+    /**
+     * The network-state icons: the sheet's green ring at (192, 0) for a healthy link and its red ring at
+     * (192, 8) for an extra fault. Only faults are red; the blue, orange and purple rings alongside them
+     * stay in the sheet as art and are not painted over this button.
+     */
+    private static final int FRAME_SIZE = 8;
+    private static final int FRAME_OK_U = 192;
+    private static final int FRAME_OK_V = 0;
+    private static final int FRAME_FAULT_U = 192;
+    private static final int FRAME_FAULT_V = 8;
 
-    /** Six outlet recesses, 48x14, seventeen pixels apart. Each one is a click target. */
+    /** One 120x19 grey strip per tree row, and its ice-blue twin for the selected row. */
+    private static final int ROW_WIDTH = 120;
+    private static final int ROW_HEIGHT = 19;
+    private static final int ROW_PLAIN_U = 192;
+    private static final int ROW_PLAIN_V = 32;
+    private static final int ROW_ACTIVE_V = 64;
+
+    /** Eighteen 8x8 node-colour cards, twelve across then six under: one colour per node face. */
+    private static final int CARD_SIZE = 8;
+
+    /**
+     * The 15x3 blue fill of an occupancy bar - one dark-blue lip row over two bright-blue rows - drawn
+     * across the recessed track by the panel's share of its capacity.
+     */
+    private static final int FILL_U = 192;
+    private static final int FILL_V = 118;
+    private static final int FILL_W = 15;
+    private static final int FILL_H = 3;
+
+    /**
+     * The framed 5x15 scrollbar thumb from the working sheet, the same navy-bordered bar AE2 uses. It
+     * starts on the groove's left white line at x=157, so both navy borders sit on the white lines 157
+     * and 161 while its three light-blue centre pixels ride the recess 158..160.
+     */
+    private static final int THUMB_U = 192;
+    private static final int THUMB_V = 128;
+    private static final int THUMB_W = 5;
+    private static final int THUMB_H = 15;
+
+    /** Two 15x23 switch faces: the first pair's green indicator is up, the second pair's is down. */
+    private static final int SWITCH_W = 15;
+    private static final int SWITCH_H = 23;
+    private static final int SWITCH_ON_U = 240;
+    private static final int SWITCH_OFF_U = 270;
+    private static final int SWITCH_V = 128;
+
+    /**
+     * The five action buttons hang off the plate's left edge as the tail of the same framed column the
+     * guide chip caps: the guide is FIRST (22x24) at y=0, these five follow with MIDDLE (22x22) and LAST
+     * (22x27), all 22 wide, and the panel sheet's 16x14 white glyph cell rides in each frame's open centre.
+     * The frames touch: each one's bottom border row is pixel-identical to the next one's top border row,
+     * so the two boxes share that one-pixel divider row (the same splice the chest screen's guide and
+     * workbench buttons use) and the whole six-button column is 134 tall, from y=0 down to y=134, with
+     * no gap between the ? and the first action. Inside each opening sits the widget sheet's own 18x20
+     * button face - the resting slate cell at rest, the lit blue cell under the pointer - so the composed
+     * column reads the way the sheet's sample buttons do. Row order is ? then prev, next, refresh,
+     * highlight, unlink - the same layout eco's HostSideButtonBar uses for its L1 pattern provider.
+     */
+    private static final int SIDE_X = -19;
+    private static final int SIDE_Y = 0;
+    /** The one border row two neighbouring frames share instead of stacking doubled. */
+    private static final int SIDE_SHARED_ROW = 1;
+    /**
+     * Panel-wide hover rule, matching eco's AE2IconButton and the lightning toolbar: under the pointer the
+     * icon shifts down one pixel while the frame and the face stay put. Applies to the six side buttons and
+     * to the four booster upgrade cards alike.
+     */
+    private static final int HOVER_ICON_SHIFT = 1;
+    private static final int SIDE_BUTTONS = 5;
+    /** The 18x20 face fills the frame's opening: column 3 from the frame's left, row 1 from the top. */
+    private static final int SIDE_FACE_X = 3;
+    private static final int SIDE_FACE_W = 18;
+    private static final int SIDE_FACE_H = 20;
+    private static final int[] SIDE_FACE_Y = {1, 1, 1, 1, 1};
+    /** Each frame's interior is 18 wide from column 3; the 16-wide glyph centres on column 4. */
+    private static final int SIDE_GLYPH_X = 4;
+    /** MIDDLE and LAST both open at row 1, so the 14-tall glyph centres at row 4. */
+    private static final int[] SIDE_GLYPH_Y = {4, 4, 4, 4, 4};
+    /** The glyph strip in the panel sheet: five 16x14 cells stacked at x=192, each one a clean cut. */
+    private static final int SIDE_GLYPH_U = 192;
+    private static final int SIDE_GLYPH_W = 16;
+    private static final int SIDE_GLYPH_H = 14;
+    private static final int[] SIDE_GLYPH_V = {162, 179, 193, 211, 226};
+
+    // ==================== header ====================
+
+    /** The title rides the plate's empty top band, leaving the framed search slot below it for typing. */
+    private static final int TITLE_X = 10;
+    private static final int TITLE_Y = 4;
+    private static final int TITLE_WIDTH = 165;
+    private static final int TITLE_HEIGHT = 12;
+    private static final float TITLE_FONT = 7;
+
+    /**
+     * The framed search slot right of the lattice icon: a white 107x12 recess at (51, 21) whose two-pixel
+     * dark header leaves an eight-pixel grey-blue interior at (52, 24). The field's hit box covers the whole
+     * recess so clicking the white rim still focuses it, while its padding places the text on the interior.
+     */
+    private static final int SEARCH_X = 51;
+    private static final int SEARCH_Y = 21;
+    private static final int SEARCH_WIDTH = 107;
+    private static final int SEARCH_HEIGHT = 12;
+    private static final int SEARCH_TEXT_X = 52;
+    private static final int SEARCH_TEXT_Y = 24;
+    private static final int SEARCH_TEXT_WIDTH = 105;
+    private static final int SEARCH_TEXT_HEIGHT = 8;
+
+    /**
+     * The network-status button is the plate's baked 12x12 chip at (13, 21), left of the dotted lattice.
+     * Its 8x8 centre (15, 23) carries the grey broken-corner box; repainting just that centre lets the
+     * button answer for the network - one of the five coloured gears for the booster ladder, or the red
+     * broken-corner frame for an extra fault - while the chip's frame, its two legs and the dotted lattice
+     * at (35, 19) stay as the artist drew them. Child coordinates are parent-relative in Taffy, so the
+     * icon's offset is inside the face, not a plate coordinate.
+     */
+    private static final int STATUS_X = 13;
+    private static final int STATUS_Y = 21;
+    private static final int STATUS_WIDTH = 12;
+    private static final int STATUS_HEIGHT = 12;
+    private static final int STATUS_ICON_X = 2;
+    private static final int STATUS_ICON_Y = 2;
+
+    // ==================== the six node cards ====================
+
     private static final int PORT_X = 9;
-    private static final int PORT_Y = 25;
-    private static final int PORT_WIDTH = 48;
-    private static final int PORT_HEIGHT = 14;
-    private static final int PORT_PITCH = 17;
+    private static final int PORT_Y = 39;
+    private static final int PORT_WIDTH = 19;
+    private static final int PORT_HEIGHT = 12;
+    private static final int PORT_PITCH = 13;
+    /** The 4x4 hollow ring lands on the plate's baked circle (11,43); the blue bar on its slot (12,49). */
+    private static final int PORT_CHIP_X = 2;
+    private static final int PORT_CHIP_DY = 4;
+    private static final int PORT_BAR_X = 3;
+    private static final int PORT_BAR_DY = 10;
+    private static final int PORT_BAR_WIDTH = 15;
+    private static final int PORT_BAR_HEIGHT = 3;
+    private static final int RING_SIZE = 4;
+
+    // ==================== the tree box ====================
+
+    /** The plate's white inner frame is x 36 / 157 and y 38 / 121, so the rows fill x 37..156, y 39..118. */
+    private static final int TREE_X = 37;
+    private static final int TREE_Y = 39;
+    private static final int TREE_WIDTH = 120;
+    private static final int TREE_ROW_HEIGHT = 20;
+    /** Four 20-pixel rows fill the box's 82 interior pixels with room for the row shadow. */
+    private static final int TREE_ROWS = 4;
+    private static final int TREE_TOGGLE_X = 2;
     /**
-     * The chip takes the "node 1" prefix's place: 8 pixels of chip, three of gap, and the read-out right
-     * aligned against the recess's inner edge so a two-digit and a one-digit count line up.
+     * The fold arrows come verbatim from 贴图工作区/最新内容/加号与减号.png: a right-pointing chevron at
+     * (3,5,8,8) for a folded group and a downward chevron at (19,5,8,8) for an expanded one, replacing the
+     * text plus and minus that did not fit the panel's 7-pixel font.
      */
-    private static final int PORT_CHIP_X = 11;
-    private static final int PORT_CHIP_Y = 3;
-    private static final int PORT_TEXT_X = 21;
-    private static final int PORT_TEXT_WIDTH = 33;
-    /**
-     * Eight pixels, not the default nine: a recess is 48 wide and the line reads "node 1: 0/32", which is
-     * wider than 46 at nine. Measured against the recess rather than guessed - the art leaves one pixel of
-     * padding on each side.
-     */
-    private static final float LINE_FONT = 8;
-    /** The selector under the outlets: one size down, because "节点6" is three glyphs in a 19-pixel box. */
-    private static final float SELECTOR_FONT = 7;
-    /** The module-wide reading, one size down so {@code 161/192} fits the recess after the lamp. */
-    private static final float INFO_FONT = 7;
-
-    /** The outlet selector under the column: two arrows and the outlet they last moved onto. */
-    private static final int PORT_PAGER_Y = 133;
-    private static final int PORT_PAGER_PREV_X = 9;
-    private static final int PORT_PAGER_PAGE_X = 24;
-    private static final int PORT_PAGER_PAGE_WIDTH = 19;
-    private static final int PORT_PAGER_NEXT_X = 45;
-    private static final int PAGER_ARROW_WIDTH = 12;
-    private static final int PAGER_ARROW_HEIGHT = 12;
-
-    /**
-     * The middle column's three read-outs, each 48x14. The first one carries the state lamp at its left edge,
-     * so its text starts after the lamp and is right aligned against the recess's inner edge.
-     */
-    private static final int INFO_TEXT_X = 68;
-    private static final int INFO_TEXT_WIDTH = 44;
-    private static final int[] INFO_Y = {25, 43, 68};
-    private static final int INFO_LAMP_X = 67;
-    private static final int INFO_LAMP_Y = 26;
-    private static final int INFO_USED_TEXT_X = 78;
-    private static final int INFO_USED_TEXT_WIDTH = 35;
-
-    /** The middle column's two button rows: a pager over the device list, then the three actions. */
-    private static final int MID_PAGER_WIDTH = 14;
-    private static final int MID_PAGER_HEIGHT = 14;
-    private static final int MID_PAGER_Y = 94;
-    private static final int MID_PAGER_PREV_X = 67;
-    private static final int MID_PAGER_PAGE_X = 82;
-    private static final int MID_PAGER_NEXT_X = 97;
-    private static final int MID_ACTION_HEIGHT = 14;
-    private static final int MID_ACTION_Y = 118;
-    private static final int MID_ACTION_HIGHLIGHT_X = 67;
-    private static final int MID_ACTION_HIGHLIGHT_WIDTH = 15;
-    private static final int MID_ACTION_REFRESH_X = 82;
-    private static final int MID_ACTION_REFRESH_WIDTH = 14;
-    private static final int MID_ACTION_DELETE_X = 97;
-    private static final int MID_ACTION_DELETE_WIDTH = 14;
-    private static final float DEVICE_PAGE_FONT = 6;
-    private static final int NODE_DETAILS_X = 121;
-    private static final int NODE_DETAILS_Y = 24;
-    private static final int NODE_DETAILS_WIDTH = 17;
-    private static final int NODE_DETAILS_HEIGHT = 8;
-
-    /** Eight device rows, 47x12, fifteen pixels apart. */
-    private static final int DEVICE_X = 122;
-    private static final int DEVICE_Y = 34;
-    private static final int DEVICE_WIDTH = 47;
-    private static final int DEVICE_HEIGHT = 12;
-    private static final int DEVICE_PITCH = 15;
-    /** A 16x16 icon hard against the left edge of the 47x12 cell, two pixels proud of it top and bottom. */
+    private static final ResourceLocation TOGGLE_SHEET =
+            NeoECOPrototype.id("textures/gui/widget/tree_toggle.png");
+    private static final int TOGGLE_SIZE = 8;
+    private static final int TOGGLE_COLLAPSED_U = 3;
+    private static final int TOGGLE_EXPANDED_U = 19;
+    private static final int TOGGLE_V = 5;
+    private static final int TREE_CHIP_X = 14;
+    private static final int TREE_INDENT = 12;
+    private static final int TREE_NAME_X = 30;
+    private static final int TREE_NAME_WIDTH = 58;
+    private static final int TREE_CHAN_WIDTH = 26;
     private static final int DEVICE_ICON_SIZE = 16;
-    private static final int DEVICE_ICON_INSET = 0;
-    /** The position after the icon: right aligned, one size down so a five-digit coordinate still fits. */
-    private static final int DEVICE_TEXT_X = 138;
-    private static final int DEVICE_TEXT_WIDTH = 30;
-    private static final float DEVICE_FONT = 7;
-    private static final int DEVICES_PER_PAGE = 8;
+    private static final float TREE_FONT = 7;
 
-    /** The player inventory block the plate draws at the bottom: nine columns, four rows, eighteen apart. */
+    /**
+     * The scrollbar: the plate's 3-pixel groove at x 158..160, between its white lines at 157 and 161.
+     * The framed 5-pixel thumb starts at 157 so its navy borders sit exactly on those white lines and its
+     * three centre pixels ride the groove itself; the whole 5x80 column is the wheel, click and drag target.
+     */
+    private static final int SCROLL_THUMB_X = 157;
+    private static final int SCROLL_Y = 39;
+    private static final int SCROLL_TRACK_HEIGHT = 80;
+
+    // ==================== the middle band ====================
+
+    /** Three 15x23 switch faces, the plate spacing them twenty-two apart. */
+    private static final int[] SWITCH_X = {10, 32, 54};
+    private static final int SWITCH_Y = 133;
+
+    /** Two 91x10 recessed bars: actual channel occupancy on top, busy-node share underneath. */
+    private static final int BAR_X = 77;
+    private static final int BAR_WIDTH = 91;
+    /** The readings sit in the gaps above each recess, like the host's energy and byte labels. */
+    private static final int BAR1_READING_Y = 122;
+    private static final int BAR2_READING_Y = 142;
+    private static final int BAR_READING_HEIGHT = 6;
+    private static final int BAR1_Y = 132;
+    private static final int BAR2_Y = 149;
+    /** Both middle bars start their chip fill on the recess's first inner column, flush against the white frame. */
+    private static final int BAR_FILL_X = 77;
+    /**
+     * Both bars are built from the same eight-by-seven slices of the sheet's port-coloured cards, eleven
+     * across. The top bar's fill area is the actual used / total channel share; the lower bar's fill area
+     * is the busy / six node share. Each chip is cropped to its visible width so the fill stays proportional.
+     */
+    private static final int SHARE_CHIP_W = 8;
+    private static final int SHARE_CHIP_H = 7;
+    private static final int SHARE_CHIP_CELLS = 11;
+    private static final int SHARE_CHIP_DY = 2;
+
+    /** The tree's page number still rides the first bar; its arrows and the three actions moved left. */
+    private static final int PAGER_Y = 131;
+    private static final int PAGE_TEXT_X = 98;
+    private static final int PAGE_TEXT_WIDTH = 52;
+
+    // ==================== bottom grid and booster column ====================
+
     /**
      * The art draws the slot interiors at (8, 167) and every eighteen pixels after, 16x16 each. The widget is
      * an 18-pixel box with one pixel of padding, so the item lands on the recess only when the box starts one
@@ -194,50 +332,92 @@ public final class WirelessChannelModuleUI {
     private static final int SLOT_PADDING = 1;
 
     /**
-     * The booster column, attached to the plate's right edge: a hand-drawn deck of four cards, 23x90, drawn
-     * once at native size. It starts at 175, the plate's own highlight column: measured, columns 175 and 176
-     * of {@code wireless_channel_module.png} are the highlight line (242,242,242) and the dark outline
-     * (65,63,84), and the deck repaints both - its first column is the same white, its last is the same dark,
-     * so the highlight runs on unbroken and the deck closes itself against the screen beyond the plate.
+     * The booster column, attached to the plate's right edge: FIRST + two MIDDLE + LAST from the four
+     * 24x32 mirrored slot frames in {@link WidgetAtlas}, verbatim from 通用.png (96,0,24,128) and spliced
+     * with one shared divider row. The fourth cell SINGLE is for a one-card column and is not used here.
+     * Each frame carries a 16-wide transparent window for the 16x16 card icon.
      *
-     * <p>Each card is an 18x17 face - a white frame around a recess at local x=1..16 - and the faces start six
-     * rows down and repeat every twenty. The slot widget is an 18-pixel box with one pixel of padding, so a
-     * slot at a face's own origin lands the 16x16 booster exactly on the drawn recess.
+     * <p>It starts at 174, one pixel left of the plate's highlight column: measured, columns 175 and 176
+     * of {@code wireless_channel_module.png} are the highlight line (242,242,242) and the dark outline
+     * (65,63,84). At 174 the frame's first column (fill) lands on the plate's fill and its second column
+     * (white) lands exactly on the highlight line, so the highlight runs unbroken down the seam; the card
+     * window starts at 176, right after the highlight. The slot widget is an 18-pixel box with one pixel
+     * of padding, so a slot one pixel left and one above an icon lands the 16x16 booster exactly on that
+     * window, whether the slot holds a card or not.
      */
-    private static final ResourceLocation BOOSTER_DECK =
-            NeoECOPrototype.id("textures/gui/wireless_channel_boosters.png");
-    private static final int BOOSTER_X = 175;
+    private static final int BOOSTER_X = 174;
     private static final int BOOSTER_Y = 0;
-    private static final int BOOSTER_WIDTH = 23;
-    private static final int BOOSTER_HEIGHT = 90;
-    private static final int BOOSTER_CELL_TOP = 6;
-    private static final int BOOSTER_CELL_PITCH = 20;
+    private static final int BOOSTER_WIDTH = 24;
+    private static final int BOOSTER_ICON_INSET_X = 2;
+    /**
+     * The four mirrored frames in 通用.png (96,0,24,128) are two views of the same grammar: SINGLE is for a
+     * one-card column, while FIRST / MIDDLE / LAST splice into a multi-card column. Our four booster slots
+     * are the latter, sharing one divider row between neighbours the way the left button column does.
+     * Their drawn heights inside the 32-pixel source cells are 23 / 18 / 18 / 25, so the frames land at
+     * 0 / 22 / 39 / 56 and each 16-pixel card window starts +6 / +1 / +1 / +1 from its own frame top.
+     */
+    private static final WidgetAtlas[] BOOSTER_FRAMES = {
+            WidgetAtlas.BUTTON_FRAME_MIRROR_FIRST,
+            WidgetAtlas.BUTTON_FRAME_MIRROR_MIDDLE,
+            WidgetAtlas.BUTTON_FRAME_MIRROR_MIDDLE,
+            WidgetAtlas.BUTTON_FRAME_MIRROR_LAST};
+    private static final int[] BOOSTER_FRAME_TOP = {0, 22, 39, 56};
+    private static final int[] BOOSTER_ICON_TOP = {6, 23, 40, 57};
 
-    /** A pale wash over the selected device row, per the hand-off spec. */
+    /** A pale wash over the selected tree row. */
     private static final ColorRectTexture SELECTED_TINT = new ColorRectTexture(0x55_FF_FF_FF);
     private static final ColorRectTexture HOVER_TINT = new ColorRectTexture(0x66_9C_D3_FF);
     private static final ColorRectTexture PRESSED_TINT = new ColorRectTexture(0x66_9C_D3_FF);
+    /** The booster card's grey placeholder, shown only while the slot is empty, as in eco's upgrade slots. */
+    private static final SpriteTexture BOOSTER_CARD_TEXTURE = SpriteTexture.of(WidgetAtlas.TEXTURE)
+            .setSprite(WidgetAtlas.BOOSTER_CARD_ICON.u(), WidgetAtlas.BOOSTER_CARD_ICON.v(),
+                    WidgetAtlas.BOOSTER_CARD_ICON.width(), WidgetAtlas.BOOSTER_CARD_ICON.height());
+    /**
+     * The chip's baked 12x12 face: a dark 0x787E97 outer ring around the 8x8 broken-corner recess. The
+     * status icon covers only the recess, so the outer ring stays visible as the artist drew it.
+     */
+    private static final SpriteTexture STATUS_FACE = SpriteTexture.of(TEXTURE)
+            .setSprite(STATUS_X, STATUS_Y, STATUS_WIDTH, STATUS_HEIGHT);
 
     /**
-     * The guide chip is one hand-drawn picture per pointer state: 22x30 of strip, button box and HELP glyph
-     * already composed, with the second state 32 pixels to the right on the same sheet. The hand-off names
-     * the two placements as source-to-panel pairs - the idle frame's (20, 1) and the hovered frame's (52, 1)
-     * both land on the plate's (1, 1) - so the frame's own corner sits at (-19, 0) and only the pointer swaps
-     * which frame is drawn. The frame repaints the plate's three own colours (highlight white, fill, outline
-     * dark) and AE2's two button fills, so the chip reads as part of the machine and its pointer blue is the
-     * blue every other AE2 machine answers with.
+     * The guide chip is the FIRST button of the same side column as the five actions, not a separate
+     * floating chip: FIRST (22x24) shares its bottom border row with the MIDDLE frame below, so there is
+     * no gap between the ? and the column. Like the rest of the column it is spliced from the hollow white
+     * frame, the same 18x20 blank face (resting slate, lit blue on hover) in the opening at (3,3), and a
+     * 16x16 icon laid centred on the face at device pixel resolution. The icon is AE2's HELP glyph out of
+     * the vendored states sheet, which is how eco's HostSideButtonBar stacks its own chips too
+     * (button_slot_* + an 18x20 button base + an icon); nothing is painted into our panel sheet for it.
+     * The frame starts at (-19, 0), aligning its top dark row with the plate's top outline and its inset
+     * button's right dark column with the plate's white highlight at x=1, the same alignment eco's
+     * integrated workstation uses. Its 22nd column lands on the plate's fill at x=2.
      *
-     * <p>Its bounds are the whole frame, not just the box inside it, so the strip's three-pixel border and
-     * shadow band are part of the hit target as well - at that size the difference is a few pixels nobody
-     * aims at, and a button that is smaller than the thing the player sees reads as a dead edge.
+     * <p>Its bounds are the whole frame, not just the box inside it, so the frame's border and shadow band
+     * are part of the hit target as well - at that size the difference is a few pixels nobody aims at, and a
+     * button that is smaller than the thing the player sees reads as a dead edge.
      */
-    private static final ResourceLocation GUIDE_CHIP =
-            NeoECOPrototype.id("textures/gui/wireless_channel_guide_button.png");
     private static final int GUIDE_CHIP_X = -19;
     private static final int GUIDE_CHIP_Y = 0;
-    private static final int GUIDE_CHIP_WIDTH = 22;
-    private static final int GUIDE_CHIP_HEIGHT = 30;
-    private static final int GUIDE_CHIP_HOVER_U = 32;
+    private static final int GUIDE_CHIP_WIDTH = WidgetAtlas.BUTTON_FRAME_FIRST.width();
+    private static final int GUIDE_CHIP_HEIGHT = WidgetAtlas.BUTTON_FRAME_FIRST.height();
+    /** The FIRST frame's opening is the same 18x20 window, inset 3 from the frame's left and top. */
+    private static final int GUIDE_FACE_X = 3;
+    private static final int GUIDE_FACE_Y = 3;
+    private static final int GUIDE_FACE_WIDTH = WidgetAtlas.BUTTON_BASE_NORMAL.width();
+    private static final int GUIDE_FACE_HEIGHT = WidgetAtlas.BUTTON_BASE_NORMAL.height();
+    /**
+     * The ? glyph is AE2's own HELP icon out of the vendored states sheet, read the way eco's
+     * HostSideButtonBar reads its icons: a 16x16 transparent cell at (176,0), no sixth cell on the
+     * panel sheet.
+     */
+    private static final ResourceLocation GUIDE_GLYPH_SHEET =
+            NeoECOPrototype.id("textures/gui/vendor/ae2/states.png");
+    private static final int GUIDE_GLYPH_U = 176;
+    private static final int GUIDE_GLYPH_V = 0;
+    private static final int GUIDE_GLYPH_W = 16;
+    private static final int GUIDE_GLYPH_H = 16;
+    /** The icon sits centred on the 18x20 face: one pixel either side, two above and two below. */
+    private static final int GUIDE_GLYPH_X = 4;
+    private static final int GUIDE_GLYPH_Y = 5;
 
     /**
      * Where the chip takes the player: AE2's guide id, and our own page inside it. Pages are found by the
@@ -261,73 +441,62 @@ public final class WirelessChannelModuleUI {
                 .style(style -> style.overflowVisible(true).backgroundTexture(
                         SpriteTexture.of(TEXTURE).setSprite(0, 0, WIDTH, HEIGHT)));
 
-        // Left aligned like every AE2 machine's title: the plate's header band is 161 wide, and a centred
-        // string of this length reads as floating rather than as the name of the block.
+        // Header: title on the plate's empty top band, the search slot and network status below it.
         root.addChild(label(Component.translatable("gui.neoecoprototype.wireless_module.title"),
-                Horizontal.LEFT, TITLE_X, TITLE_Y, TITLE_WIDTH, TITLE_HEIGHT, COLOR, 9));
+                Horizontal.CENTER, TITLE_X, TITLE_Y, TITLE_WIDTH, TITLE_HEIGHT, COLOR, TITLE_FONT));
+        root.addChild(panel.searchField());
+        root.addChild(panel.levelDisplay());
 
-        // Left column: six outlet lines, each a click target, then the selector under it. Choosing an outlet is
-        // what the right column then lists, so the column is a selector first and a read-out second.
+        // Left edge: the six node cards, each a click target with its colour ring and occupancy bar.
         for (int index = 0; index < WirelessChannelModuleBlockEntity.MAX_PORTS; index++) {
-            root.addChild(panel.portRow(index));
+            root.addChild(panel.portCard(index));
         }
-        root.addChild(pagerArrow(PORT_PAGER_PREV_X, PORT_PAGER_Y, PAGER_ARROW_WIDTH, PAGER_ARROW_HEIGHT,
-                "gui.neoecoprototype.wireless_module.tip_prev_port", () -> panel.turnPortSelection(-1)));
-        root.addChild(bound(() -> panel.portPageText, Horizontal.CENTER,
-                PORT_PAGER_PAGE_X, PORT_PAGER_Y + 3, PORT_PAGER_PAGE_WIDTH, TITLE_HEIGHT,
-                COLOR, SELECTOR_FONT, TextWrap.NONE));
-        root.addChild(pagerArrow(PORT_PAGER_NEXT_X, PORT_PAGER_Y, PAGER_ARROW_WIDTH, PAGER_ARROW_HEIGHT,
-                "gui.neoecoprototype.wireless_module.tip_next_port", () -> panel.turnPortSelection(1)));
 
-        // Middle column: used/available/dimension, then the device pager, then the three actions.
-        for (int index = 0; index < INFO_Y.length; index++) {
-            int line = index;
-            // The used line starts after the state lamp at the recess's left edge, and the available line
-            // keeps the same text box so the two numbers land in one column; the dimension line has nothing
-            // to align with and takes the full recess width.
-            boolean numbered = index != 2;
-            root.addChild(bound(() -> panel.infoLines[line],
-                    numbered ? Horizontal.RIGHT : Horizontal.CENTER,
-                    numbered ? INFO_USED_TEXT_X : INFO_TEXT_X, INFO_Y[index] + 4,
-                    numbered ? INFO_USED_TEXT_WIDTH : INFO_TEXT_WIDTH, 8, COLOR, INFO_FONT, TextWrap.NONE));
+        // The tree box: four visible rows over the plate's recess, plus the framed scrollbar on its groove.
+        ScrollBar scrollBar = panel.scrollBar();
+        for (int slot = 0; slot < TREE_ROWS; slot++) {
+            root.addChild(panel.treeRow(slot));
         }
-        root.addChild(panel.moduleLamp());
-        root.addChild(panel.infoTooltip());
-        root.addChild(pagerArrow(MID_PAGER_PREV_X, MID_PAGER_Y, MID_PAGER_WIDTH, MID_PAGER_HEIGHT,
-                "gui.neoecoprototype.wireless_module.tip_prev", () -> panel.turnDevicePage(-1)));
-        root.addChild(bound(() -> panel.devicePageText, Horizontal.CENTER,
-                MID_PAGER_PAGE_X, MID_PAGER_Y + 3, MID_PAGER_WIDTH, TITLE_HEIGHT, TEXT_USED, DEVICE_PAGE_FONT,
-                TextWrap.NONE));
-        root.addChild(pagerArrow(MID_PAGER_NEXT_X, MID_PAGER_Y, MID_PAGER_WIDTH, MID_PAGER_HEIGHT,
-                "gui.neoecoprototype.wireless_module.tip_next", () -> panel.turnDevicePage(1)));
-        root.addChild(label(Component.translatable("gui.neoecoprototype.wireless_module.node_details"),
-                Horizontal.CENTER, NODE_DETAILS_X, NODE_DETAILS_Y, NODE_DETAILS_WIDTH, NODE_DETAILS_HEIGHT,
-                COLOR, 7));
+        root.addChild(scrollBar);
+        root.addChild(panel.scrollRequest());
+        // A drag continues even when the pointer leaves the narrow groove, so mouse move and release are
+        // watched on the root, which every mouse event bubbles up to.
+        root.addEventListener(UIEvents.MOUSE_MOVE, scrollBar::onMouseMove);
+        root.addEventListener(UIEvents.MOUSE_UP, scrollBar::onMouseUp);
+        root.addChild(panel.portTooltip());
+        root.addEventListener(UIEvents.MOUSE_MOVE,
+                event -> panel.updatePortTooltip(event.x, event.y));
 
-        root.addChild(actionButton(MID_ACTION_HIGHLIGHT_X, MID_ACTION_Y, MID_ACTION_HIGHLIGHT_WIDTH,
-                "gui.neoecoprototype.wireless_module.tip_highlight", panel::highlightSelected));
-        root.addChild(actionButton(MID_ACTION_REFRESH_X, MID_ACTION_Y, MID_ACTION_REFRESH_WIDTH,
-                "gui.neoecoprototype.wireless_module.tip_refresh", panel::refresh));
-        root.addChild(actionButton(MID_ACTION_DELETE_X, MID_ACTION_Y, MID_ACTION_DELETE_WIDTH,
-                "gui.neoecoprototype.wireless_module.tip_unlink", panel::unlinkSelected));
+        // Middle band: three health switches, two metered bars, pager and actions riding the bars.
+        root.addChild(panel.healthSwitch(0, "gui.neoecoprototype.wireless_module.tip_switch_controller"));
+        root.addChild(panel.healthSwitch(1, "gui.neoecoprototype.wireless_module.tip_switch_free"));
+        root.addChild(panel.healthSwitch(2, "gui.neoecoprototype.wireless_module.tip_switch_fault"));
+        root.addChild(bound(() -> panel.barReadings[0], Horizontal.LEFT,
+                BAR_X, BAR1_READING_Y, BAR_WIDTH, BAR_READING_HEIGHT, COLOR, 7, TextWrap.NONE));
+        root.addChild(panel.drainBar());
+        root.addChild(bound(() -> panel.barReadings[1], Horizontal.LEFT,
+                BAR_X, BAR2_READING_Y, BAR_WIDTH, BAR_READING_HEIGHT, COLOR, 7, TextWrap.NONE));
+        root.addChild(panel.shareBar());
+        root.addChild(bound(() -> panel.treePageText, Horizontal.CENTER,
+                PAGE_TEXT_X, PAGER_Y + 3, PAGE_TEXT_WIDTH, TITLE_HEIGHT, COLOR, 7, TextWrap.NONE));
 
-        // The guide chip hangs off the plate's left edge: strip, button box and HELP glyph in one picture per
-        // pointer state, so there is nothing left to compose over it.
+        // The guide chip and the five action buttons hang off the plate's left edge.
         root.addChild(guideButton(panel::openGuidePage));
         root.addChild(panel.guideChipPulse());
+        root.addChild(sideButton(0, "gui.neoecoprototype.wireless_module.tip_prev",
+                () -> panel.turnTreePage(-1)));
+        root.addChild(sideButton(1, "gui.neoecoprototype.wireless_module.tip_next",
+                () -> panel.turnTreePage(1)));
+        root.addChild(sideButton(2, "gui.neoecoprototype.wireless_module.tip_refresh", panel::refresh));
+        root.addChild(sideButton(3, "gui.neoecoprototype.wireless_module.tip_highlight",
+                panel::highlightSelected));
+        root.addChild(sideButton(4, "gui.neoecoprototype.wireless_module.tip_unlink", panel::unlinkSelected));
 
         // Four L1 signal booster cards, in the column AE2 keeps for upgrades. What they buy is the bind range:
-        // the config's limit doubled per card installed, and no limit once all four are in. The deck is one
-        // texture drawn at its own size - the four faces are already in it, so nothing here is composed.
-        root.addChild(filled(SpriteTexture.of(BOOSTER_DECK).setSprite(0, 0, BOOSTER_WIDTH, BOOSTER_HEIGHT),
-                BOOSTER_X, BOOSTER_Y, BOOSTER_WIDTH, BOOSTER_HEIGHT));
+        // the config's limit doubled per card installed, and no limit once all four are in.
+        addBoosterColumn(root);
         for (int index = 0; index < WirelessChannelModuleBlockEntity.MAX_BOOSTERS; index++) {
             addBoosterCell(root, module, index);
-        }
-
-        // Right column: the device rows, each a click target with a bound name and a bound selection tint.
-        for (int index = 0; index < DEVICES_PER_PAGE; index++) {
-            root.addChild(panel.deviceRow(index));
         }
 
         // Bottom: the player's own inventory, drawn by the plate as a nine-by-four block.
@@ -381,17 +550,36 @@ public final class WirelessChannelModuleUI {
     }
 
     /**
-     * One pager arrow. The art paints the arrow itself, so the button is an invisible hit box over it: a hover
-     * wash is the only thing code adds, so the plate's own arrow stays the thing the player sees.
+     * One side button, spliced rather than painted: the widget sheet's hollow white frame is the button
+     * texture, the same sheet's 18x20 button face fills the frame's opening, and the panel sheet's white
+     * glyph cell rides on the face. The face swaps the resting slate for the lit blue one while the
+     * pointer is over the button, and the glyph shifts down one pixel under the pointer. Row order is prev,
+     * next, refresh, highlight, unlink.
      */
-    private static Button pagerArrow(int x, int y, int width, int height, String tooltipKey, Runnable action) {
-        Button button = new Button().noText();
-        button.buttonStyle(style -> style
-                .baseTexture(IGuiTexture.EMPTY)
-                .hoverTexture(HOVER_TINT)
-                .pressedTexture(PRESSED_TINT));
+    private static Button sideButton(int row, String tooltipKey, Runnable action) {
+        WidgetAtlas frame = sideFrame(row);
+        FramedButton button = new FramedButton(frame,
+                WidgetAtlas.BUTTON_BASE_NORMAL, WidgetAtlas.BUTTON_BASE_HOVER);
         button.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
-                .left(x).top(y).width(width).height(height).paddingAll(0));
+                .left(SIDE_X).top(sideTop(row))
+                .width(frame.width()).height(frame.height()).paddingAll(0));
+        UIElement face = new UIElement();
+        face.setAllowHitTest(false);
+        face.style(style -> style.backgroundTexture(widgetFace(WidgetAtlas.BUTTON_BASE_NORMAL)));
+        face.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                .left(SIDE_FACE_X).top(SIDE_FACE_Y[row])
+                .width(SIDE_FACE_W).height(SIDE_FACE_H));
+        UIElement glyph = new UIElement();
+        glyph.setAllowHitTest(false);
+        glyph.style(style -> style.backgroundTexture(SpriteTexture.of(TEXTURE)
+                .setSprite(SIDE_GLYPH_U, SIDE_GLYPH_V[row], SIDE_GLYPH_W, SIDE_GLYPH_H)));
+        glyph.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                .left(SIDE_GLYPH_X).top(SIDE_GLYPH_Y[row])
+                .width(SIDE_GLYPH_W).height(SIDE_GLYPH_H));
+        button.addChild(face);
+        button.addChild(glyph);
+        button.setGlyph(glyph);
+        button.setFace(face);
         button.setOnServerClick(event -> action.run());
         button.addEventListener(UIEvents.HOVER_TOOLTIPS, event ->
                 event.hoverTooltips = new HoverTooltips(List.of(Component.translatable(tooltipKey)),
@@ -400,147 +588,122 @@ public final class WirelessChannelModuleUI {
     }
 
     /**
-     * The chip. Both states are the same 21x29 frame, so the pointer swaps one picture for another and the
-     * strip around the button - the part that has to stay put - is pixel-identical between them. Pressed
-     * reuses the hovered frame: the art carries no third state.
+     * A framed button: the frame stays put as the button's own texture, and the pointer state is spent on
+     * the face cell sitting in the opening (resting slate to lit blue) and on the icon, which shifts down
+     * one pixel under the pointer - the same translation eco's AE2IconButton.drawContents applies.
+     */
+    private static final class FramedButton extends Button {
+        private final WidgetAtlas idleFace;
+        private final WidgetAtlas litFace;
+        private UIElement face;
+        private UIElement glyph;
+
+        private FramedButton(WidgetAtlas frame, WidgetAtlas idleFace, WidgetAtlas litFace) {
+            super();
+            noText();
+            this.idleFace = idleFace;
+            this.litFace = litFace;
+            buttonStyle(style -> style
+                    .baseTexture(widgetFace(frame))
+                    .hoverTexture(widgetFace(frame))
+                    .pressedTexture(widgetFace(frame)));
+        }
+
+        private void setGlyph(UIElement glyph) {
+            this.glyph = glyph;
+        }
+
+        private void setFace(UIElement face) {
+            this.face = face;
+            paintFace(State.DEFAULT);
+        }
+
+        @Override
+        protected void setButtonState(State state) {
+            super.setButtonState(state);
+            paintFace(state);
+        }
+
+        private void paintFace(State state) {
+            if (face == null) {
+                return;
+            }
+            WidgetAtlas cell = state == State.DEFAULT ? idleFace : litFace;
+            face.style(style -> style.backgroundTexture(widgetFace(cell)));
+            if (glyph != null) {
+                glyph.transform(transform -> transform.translate(
+                        0, state == State.DEFAULT ? 0 : HOVER_ICON_SHIFT));
+            }
+        }
+    }
+
+    /** The action rows continue the column the guide chip caps with FIRST: MIDDLE fills it, LAST closes it. */
+    private static WidgetAtlas sideFrame(int row) {
+        if (row == SIDE_BUTTONS - 1) {
+            return WidgetAtlas.BUTTON_FRAME_LAST;
+        }
+        return WidgetAtlas.BUTTON_FRAME_MIDDLE;
+    }
+
+    /**
+     * The first action starts right below the guide chip's FIRST frame, sharing its bottom border row;
+     * each later frame's own height pushes the next down minus that same shared row.
+     */
+    private static int sideTop(int row) {
+        int top = SIDE_Y + WidgetAtlas.BUTTON_FRAME_FIRST.height() - SIDE_SHARED_ROW;
+        for (int index = 0; index < row; index++) {
+            top += sideFrame(index).height() - SIDE_SHARED_ROW;
+        }
+        return top;
+    }
+
+    /** One button cell off the shared widget sheet at its own native size. */
+    private static IGuiTexture widgetFace(WidgetAtlas cell) {
+        return SpriteTexture.of(WidgetAtlas.TEXTURE).setSprite(
+                cell.u(), cell.v(), cell.width(), cell.height());
+    }
+
+    /**
+     * The chip is spliced the same way the side buttons are: the FIRST white frame (22x24) caps the column
+     * and shares its bottom border row with the first action below, the same blank 18x20 face fills the
+     * opening at (3,3) - resting slate, lit blue under the pointer - and the vendored states sheet's HELP
+     * icon rides on the face at device pixel resolution. The frame never moves and the pointer swaps the
+     * face under the ? while shifting the icon down one pixel, the same way eco's AE2IconButton answers.
+     * Pressed reuses the hovered face and shift: the art carries no third state.
      */
     private static Button guideButton(Runnable action) {
-        Button button = new Button().noText();
-        button.buttonStyle(style -> style
-                .baseTexture(SpriteTexture.of(GUIDE_CHIP)
-                        .setSprite(0, 0, GUIDE_CHIP_WIDTH, GUIDE_CHIP_HEIGHT))
-                .hoverTexture(SpriteTexture.of(GUIDE_CHIP)
-                        .setSprite(GUIDE_CHIP_HOVER_U, 0, GUIDE_CHIP_WIDTH, GUIDE_CHIP_HEIGHT))
-                .pressedTexture(SpriteTexture.of(GUIDE_CHIP)
-                        .setSprite(GUIDE_CHIP_HOVER_U, 0, GUIDE_CHIP_WIDTH, GUIDE_CHIP_HEIGHT)));
+        WidgetAtlas frame = WidgetAtlas.BUTTON_FRAME_FIRST;
+        FramedButton button = new FramedButton(frame,
+                WidgetAtlas.BUTTON_BASE_NORMAL, WidgetAtlas.BUTTON_BASE_HOVER);
         button.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
                 .left(GUIDE_CHIP_X).top(GUIDE_CHIP_Y)
                 .width(GUIDE_CHIP_WIDTH).height(GUIDE_CHIP_HEIGHT).paddingAll(0));
+        UIElement face = new UIElement();
+        face.setAllowHitTest(false);
+        face.style(style -> style.backgroundTexture(widgetFace(WidgetAtlas.BUTTON_BASE_NORMAL)));
+        face.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                .left(GUIDE_FACE_X).top(GUIDE_FACE_Y)
+                .width(GUIDE_FACE_WIDTH).height(GUIDE_FACE_HEIGHT));
+        UIElement glyph = new UIElement();
+        glyph.setAllowHitTest(false);
+        glyph.style(style -> style.backgroundTexture(SpriteTexture.of(GUIDE_GLYPH_SHEET)
+                .setSprite(GUIDE_GLYPH_U, GUIDE_GLYPH_V, GUIDE_GLYPH_W, GUIDE_GLYPH_H)));
+        glyph.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                .left(GUIDE_GLYPH_X).top(GUIDE_GLYPH_Y)
+                .width(GUIDE_GLYPH_W).height(GUIDE_GLYPH_H));
+        button.addChild(face);
+        button.addChild(glyph);
+        button.setGlyph(glyph);
+        button.setFace(face);
         button.setOnServerClick(event -> action.run());
         button.addEventListener(UIEvents.HOVER_TOOLTIPS, event ->
                 event.hoverTooltips = new HoverTooltips(
-                        List.of(Component.translatable("gui.neoecoprototype.wireless_module.tip_guide")),
+                        List.of(
+                                Component.translatable("gui.tooltips.ae2.OpenGuide"),
+                                Component.translatable("gui.tooltips.ae2.OpenGuideDetail")
+                                        .withStyle(ChatFormatting.GRAY)),
                         null, null, null));
         return button;
-    }
-
-    private static Button actionButton(int x, int y, int width, String tooltipKey, Runnable action) {
-        Button button = new Button().noText();
-        button.buttonStyle(style -> style
-                .baseTexture(IGuiTexture.EMPTY)
-                .hoverTexture(HOVER_TINT)
-                .pressedTexture(PRESSED_TINT));
-        button.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
-                .left(x).top(y).width(width).height(MID_ACTION_HEIGHT).paddingAll(0));
-        button.setOnServerClick(event -> action.run());
-        button.addEventListener(UIEvents.HOVER_TOOLTIPS, event ->
-                event.hoverTooltips = new HoverTooltips(List.of(Component.translatable(tooltipKey)),
-                        null, null, null));
-        return button;
-    }
-
-    /** One 8x8 colour chip from the outlet sheet, in reading order, at the recess's left edge. */
-    private static UIElement chip(int slot) {
-        return new UIElement()
-                .style(style -> style.backgroundTexture(
-                        SpriteTexture.of(OUTLET_CHIPS).setSprite(
-                                (slot % 4) * CHIP_SIZE, (slot / 4) * CHIP_SIZE, CHIP_SIZE, CHIP_SIZE)))
-                .setAllowHitTest(false)
-                .layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
-                        .left(PORT_CHIP_X - PORT_X).top(PORT_CHIP_Y)
-                        .width(CHIP_SIZE).height(CHIP_SIZE));
-    }
-
-    /**
-     * The hover box over the used/free recess: it draws nothing, it just holds the state sentence.
-     */
-    private static final class InfoTooltip extends UIElement implements IBindable<Component> {
-        private Component text = Component.empty();
-
-        private InfoTooltip() {
-            layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
-                    .left(INFO_TEXT_X - 1).top(INFO_Y[0] - 1)
-                    .width(INFO_TEXT_WIDTH + 2).height(TITLE_HEIGHT + 4));
-            style(style -> style.tooltips(text));
-        }
-
-        @Override
-        public Component getValue() {
-            return text;
-        }
-
-        @Override
-        public IDataSource<Component> setValue(@Nullable Component value) {
-            if (value == null || value.getString().isEmpty()) {
-                return this;
-            }
-            text = value;
-            style(style -> style.tooltips(value));
-            return this;
-        }
-    }
-
-    /**
-     * The module's state lamp: green while it has channels left, blue while it carries a network, red once its
-     * thirty-two are spent. A widget of its own because the state is one server-side integer and the button's
-     * textures are static.
-     */
-    private static final class OutletLamp extends UIElement implements IBindable<Integer> {
-        private int state = LAMP_FREE;
-
-        private OutletLamp(int x, int y) {
-            setAllowHitTest(false);
-            layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
-                    .left(x).top(y).width(LAMP_WIDTH).height(LAMP_HEIGHT));
-            paint();
-        }
-
-        @Override
-        public Integer getValue() {
-            return state;
-        }
-
-        @Override
-        public IDataSource<Integer> setValue(@Nullable Integer value) {
-            state = value == null ? LAMP_FREE : value;
-            paint();
-            return this;
-        }
-
-        private void paint() {
-            style(style -> style.backgroundTexture(SpriteTexture.of(OUTLET_STATE)
-                    .setSprite(state * LAMP_WIDTH, 0, LAMP_WIDTH, LAMP_HEIGHT)));
-        }
-    }
-
-    /** The art draws every cell, so the widget contributes no recess of its own. */
-    private static ItemSlot inventorySlot(Inventory inventory, int index, int x, int y) {
-        ItemSlot widget = new ItemSlot(new Slot(inventory, index, 0, 0));
-        widget.style(style -> style.backgroundTexture(IGuiTexture.EMPTY));
-        widget.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
-                .left(x).top(y).width(SLOT_SIZE).height(SLOT_SIZE).paddingAll(SLOT_PADDING));
-        return widget;
-    }
-
-    /**
-     * One booster cell: the deck already paints the card and its recess, so the widget adds nothing but the
-     * slot itself. Its one pixel of padding is what lands the 16x16 booster on the drawn recess.
-     */
-    private static void addBoosterCell(UIElement root, WirelessChannelModuleBlockEntity module, int index) {
-        int cellTop = BOOSTER_Y + BOOSTER_CELL_TOP + index * BOOSTER_CELL_PITCH;
-        ItemSlot widget = new ItemSlot(module.boosterSlot(index));
-        widget.style(style -> style.backgroundTexture(IGuiTexture.EMPTY));
-        widget.slotStyle(style -> style.hoverOverlay(HOVER_TINT));
-        widget.addEventListener(UIEvents.HOVER_TOOLTIPS, event -> {
-            var availableUpgrade = Component.translatable("gui.neoecoprototype.wireless_module.available_upgrade");
-            event.hoverTooltips = event.hoverTooltips == null
-                    ? new HoverTooltips(List.of(availableUpgrade), null, null, null)
-                    : event.hoverTooltips.append(availableUpgrade);
-        });
-        widget.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
-                .left(BOOSTER_X).top(cellTop).width(SLOT_SIZE).height(SLOT_SIZE)
-                .paddingAll(SLOT_PADDING));
-        root.addChild(widget);
     }
 
     /** A flat coloured box or sprite slice, used where the plate has no art to sit a widget on. */
@@ -553,25 +716,690 @@ public final class WirelessChannelModuleUI {
         return element;
     }
 
+    private static UIElement atlasTile(WidgetAtlas cell, int x, int y) {
+        return filled(SpriteTexture.of(WidgetAtlas.TEXTURE)
+                .setSprite(cell.u(), cell.v(), cell.width(), cell.height()), x, y, cell.width(), cell.height());
+    }
+
+    /** The art draws every cell, so the widget contributes no recess of its own. */
+    private static ItemSlot inventorySlot(Inventory inventory, int index, int x, int y) {
+        ItemSlot widget = new ItemSlot(new Slot(inventory, index, 0, 0));
+        widget.style(style -> style.backgroundTexture(IGuiTexture.EMPTY));
+        widget.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                .left(x).top(y).width(SLOT_SIZE).height(SLOT_SIZE).paddingAll(SLOT_PADDING));
+        return widget;
+    }
+
+    /** The multi-card booster column: FIRST + two MIDDLE + LAST, sharing one divider row at each seam. */
+    private static void addBoosterColumn(UIElement root) {
+        for (int index = 0; index < BOOSTER_FRAMES.length; index++) {
+            root.addChild(atlasTile(BOOSTER_FRAMES[index], BOOSTER_X,
+                    BOOSTER_Y + BOOSTER_FRAME_TOP[index]));
+        }
+    }
+
     /**
-     * The 16x16 icon at the head of a device row.
+     * One booster cell: the shared sheet paints the mirror frame, and LDLib2's ItemSlot paints the 16x16
+     * card placeholder only while empty with its default hover highlight, matching AE2's upgrade slots.
+     * Placing the 18-pixel box one pixel left and one above the window makes the one-pixel padding land
+     * the 16x16 item exactly on that icon. Unlike eco's side buttons, upgrade slots do not shift on hover.
+     */
+    private static void addBoosterCell(UIElement root, WirelessChannelModuleBlockEntity module, int index) {
+        int cellTop = BOOSTER_Y + BOOSTER_ICON_TOP[index];
+        ItemSlot widget = new ItemSlot(module.boosterSlot(index));
+        widget.style(style -> style.backgroundTexture(IGuiTexture.EMPTY));
+        widget.slotStyle(style -> style.slotOverlay(BOOSTER_CARD_TEXTURE).showSlotOverlayOnlyEmpty(true));
+        // Same recipe as eco's IntegratedWorkstationUI: replace the slot's vanilla item tooltip (which
+        // brings GuideME's handbook hint and the mod name) with AE2's compact compatible-upgrades list.
+        // ItemSlot registers its own hoverTooltips listener in its constructor, and listeners added later
+        // run first, so stop the remaining listeners on this element or the item tooltip wins back.
+        widget.addEventListener(UIEvents.HOVER_TOOLTIPS, event -> {
+            List<Component> lines = new ArrayList<>();
+            lines.add(GuiText.CompatibleUpgrades.text());
+            lines.add(GuiText.CompatibleUpgrade.text(
+                    ModRegistration.L1_SIGNAL_BOOSTER_CARD.get().getDescription(),
+                    WirelessChannelModuleBlockEntity.MAX_BOOSTERS).withStyle(ChatFormatting.GRAY));
+            event.hoverTooltips = new HoverTooltips(lines, null, null, null);
+            event.stopLaterPropagation();
+        });
+        widget.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                .left(BOOSTER_X + BOOSTER_ICON_INSET_X - SLOT_PADDING)
+                .top(cellTop - SLOT_PADDING)
+                .width(SLOT_SIZE).height(SLOT_SIZE)
+                .paddingAll(SLOT_PADDING));
+        root.addChild(widget);
+    }
+
+    // ==================== sheet-driven widgets ====================
+
+    /**
+     * The colour card for one node face: twelve across on the sheet's first strip, six on the second.
+     */
+    private static int cardU(int slot) {
+        return slot < 12 ? 192 + slot * CARD_SIZE : 192 + (slot - 12) * CARD_SIZE;
+    }
+
+    private static int cardV(int slot) {
+        return slot < 12 ? 96 : 104;
+    }
+
+    /** The eighteen port bases, read off the sheet's colour cards: index i is port i's own colour. */
+    private static final int[] PORT_COLOURS = {
+            0xFF17B86D, 0xFF3894FF, 0xFFEC8600, 0xFFCCCCCC, 0xFFCC493D, 0xFFFFB2D8,
+            0xFF2CCDB1, 0xFFCC4BBD, 0xFF6056AF, 0xFF6F8259, 0xFF508457, 0xFFEFC700,
+            0xFF72B036, 0xFF3AD8CB, 0xFFC93BED, 0xFF06DFFF, 0xFF15BFAE, 0xFF72E567};
+
+    /** The bright tone of each port's card in the shipped sheet, used to colour that card's used reading. */
+    private static final int[] RING_BRIGHT = {
+            0xFF3BE557, 0xFF5ECCFF, 0xFFFFC472, 0xFFFFFFFF, 0xFFFF8492, 0xFFFFEAF2,
+            0xFF8CF4E2, 0xFFFF89F1, 0xFFBE93FF, 0xFF9EAD85, 0xFF74A574, 0xFFFFE875,
+            0xFFB8E45A, 0xFF8EFFF6, 0xFFF7A3FF, 0xFF74FFFF, 0xFF61EDCC, 0xFFC0F7AD};
+
+    /**
+     * The 4x4 hollow ring on each node card: four two-pixel midbars cut from that port's own 8x8 colour card
+     * in the shipped sheet, so the card's baked circle and face show through the centre and corners. The
+     * bright pixels at (2, 3) of the card's upper band supply the paint; no separate ring strip or hand-picked
+     * colour is needed.
+     */
+    private static final class RingMark extends UIElement {
+        private final SpriteTexture bar;
+        private final SpriteTexture dot;
+
+        private RingMark(int port, int x, int y) {
+            int u = cardU(port) + 2;
+            int v = cardV(port) + 3;
+            bar = SpriteTexture.of(TEXTURE).setSprite(u, v, 2, 1);
+            dot = SpriteTexture.of(TEXTURE).setSprite(u, v, 1, 1);
+            setAllowHitTest(false);
+            layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                    .left(x).top(y).width(RING_SIZE).height(RING_SIZE));
+        }
+
+        @Override
+        public void drawBackgroundAdditional(GUIContext context) {
+            float x = getPositionX();
+            float y = getPositionY();
+            context.drawTexture(bar, x + 1, y, 2, 1);
+            context.drawTexture(bar, x + 1, y + 3, 2, 1);
+            context.drawTexture(dot, x, y + 1, 1, 2);
+            context.drawTexture(dot, x + 3, y + 1, 1, 2);
+        }
+    }
+
+
+    /** The network-state frame: green normally, red only when the module has an extra fault. */
+    private static IGuiTexture statusTexture(boolean fault) {
+        return SpriteTexture.of(TEXTURE).setSprite(
+                fault ? FRAME_FAULT_U : FRAME_OK_U,
+                fault ? FRAME_FAULT_V : FRAME_OK_V,
+                FRAME_SIZE, FRAME_SIZE);
+    }
+
+    /**
+     * The network-state icon inside the chip. The face and its words are the panel's job; this element owns
+     * the icon because one element binds one value.
+     */
+    private static final class NetworkStatusFace extends UIElement implements IBindable<Integer> {
+        private int fault = -1;
+
+        private NetworkStatusFace() {
+            setAllowHitTest(false);
+            layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                    .left(STATUS_ICON_X).top(STATUS_ICON_Y).width(FRAME_SIZE).height(FRAME_SIZE));
+            paint();
+        }
+
+        @Override
+        public Integer getValue() {
+            return fault;
+        }
+
+        @Override
+        public IDataSource<Integer> setValue(@Nullable Integer value) {
+            int next = value == null ? 0 : value;
+            if (next == fault) {
+                return this;
+            }
+            fault = next;
+            paint();
+            return this;
+        }
+
+        private void paint() {
+            style(style -> style.backgroundTexture(statusTexture(fault == 1)));
+        }
+    }
+
+    /**
+     * The row's hover text, which is the far block's whole name - the row itself has 43 pixels, enough for the
+     * position and nothing else. A widget of its own because the name is a {@link Component} and the icon is a
+     * string, and one element can only be bound to one of them.
+     */
+    private static final class RowTooltip extends UIElement implements IBindable<Component> {
+        private final UIElement row;
+        /** When set, the tooltip is mirrored into a client-side holder instead of riding the pointer. */
+        private final java.util.function.Consumer<Component> sink;
+        private Component last;
+
+        private RowTooltip(UIElement row, Component initial) {
+            this(row, initial, null);
+        }
+
+        private RowTooltip(UIElement row, Component initial, java.util.function.Consumer<Component> sink) {
+            this.row = row;
+            this.sink = sink;
+            this.last = initial;
+            setAllowHitTest(false);
+            layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                    .left(0).top(0).width(0).height(0));
+            if (sink != null) {
+                sink.accept(initial);
+            } else if (!initial.getString().isEmpty()) {
+                row.style(style -> style.tooltips(initial));
+            }
+        }
+
+        @Override
+        public Component getValue() {
+            return last;
+        }
+
+        @Override
+        public IDataSource<Component> setValue(@Nullable Component value) {
+            if (value == null || value.getString().isEmpty()) {
+                return this;
+            }
+            last = value;
+            if (sink != null) {
+                sink.accept(value);
+            } else {
+                row.style(style -> style.tooltips(value));
+            }
+            return this;
+        }
+    }
+
+    /** The group row's fold chevron: a right arrow when folded, a down arrow when expanded, empty otherwise. */
+    private static final class TreeToggleMark extends UIElement implements IBindable<Integer> {
+        private int state = -1;
+
+        private TreeToggleMark() {
+            setAllowHitTest(false);
+            layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                    .left(0).top(0).width(TOGGLE_SIZE).height(TOGGLE_SIZE));
+            paint();
+        }
+
+        @Override
+        public Integer getValue() {
+            return state;
+        }
+
+        @Override
+        public IDataSource<Integer> setValue(@Nullable Integer value) {
+            int next = value == null ? 0 : value;
+            if (next == state) {
+                return this;
+            }
+            state = next;
+            paint();
+            return this;
+        }
+
+        private void paint() {
+            if (state == 1) {
+                IGuiTexture arrow = SpriteTexture.of(TOGGLE_SHEET)
+                        .setSprite(TOGGLE_COLLAPSED_U, TOGGLE_V, TOGGLE_SIZE, TOGGLE_SIZE);
+                style(style -> style.backgroundTexture(arrow));
+            } else if (state == 2) {
+                IGuiTexture arrow = SpriteTexture.of(TOGGLE_SHEET)
+                        .setSprite(TOGGLE_EXPANDED_U, TOGGLE_V, TOGGLE_SIZE, TOGGLE_SIZE);
+                style(style -> style.backgroundTexture(arrow));
+            } else {
+                style(style -> style.backgroundTexture(IGuiTexture.EMPTY));
+            }
+        }
+    }
+
+    /**
+     * A tooltip pinned to the right of the hovered port card. The shared tooltip renderer follows the pointer
+     * and dropped this reading onto the device tree two rows below the card the player was pointing at; a
+     * fixed overlay beside the card keeps the reading next to its own node instead.
+     */
+    private static final class PortTooltipOverlay extends UIElement {
+        private static final int WIDTH = 58;
+        private static final int HEIGHT = 12;
+        private final Label text;
+        private int slot = -1;
+
+        private PortTooltipOverlay() {
+            setAllowHitTest(false);
+            layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                    .left(PORT_X + PORT_WIDTH + 1).top(PORT_Y)
+                    .width(WIDTH).height(HEIGHT).paddingAll(0));
+            text = label(Component.empty(), Horizontal.LEFT, 2, 2, WIDTH - 4, HEIGHT - 3,
+                    0xF2F2F2, 7);
+            addChild(text);
+            hide();
+        }
+
+        private void show(int index, Component tip) {
+            if (index == slot) {
+                return;
+            }
+            slot = index;
+            if (index < 0 || tip == null || tip.getString().isEmpty()) {
+                hide();
+                return;
+            }
+            transform(transform -> transform.translate(0, index * PORT_PITCH));
+            style(style -> style.backgroundTexture(new ColorRectTexture(0xF2_1A_0F_2B)));
+            text.setText(tip);
+        }
+
+        private void hide() {
+            slot = -1;
+            transform(transform -> transform.translate(0, 0));
+            style(style -> style.backgroundTexture(IGuiTexture.EMPTY));
+            text.setText(Component.empty());
+        }
+    }
+
+    /** The row's background strip: the sheet's grey strip plain, its ice-blue twin when selected. */
+    private static final class RowStrip extends UIElement implements IBindable<Integer> {
+        private int active = -1;
+
+        private RowStrip() {
+            setAllowHitTest(false);
+            layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                    .left(0).top(0).widthPercent(100).heightPercent(100));
+            paint();
+        }
+
+        @Override
+        public Integer getValue() {
+            return active;
+        }
+
+        @Override
+        public IDataSource<Integer> setValue(@Nullable Integer value) {
+            int next = value == null ? 0 : value;
+            if (next == active) {
+                return this;
+            }
+            active = next;
+            paint();
+            return this;
+        }
+
+        private void paint() {
+            style(style -> style.backgroundTexture(SpriteTexture.of(TEXTURE).setSprite(
+                    ROW_PLAIN_U, active == 1 ? ROW_ACTIVE_V : ROW_PLAIN_V, ROW_WIDTH, ROW_HEIGHT)));
+        }
+    }
+
+    /** A node row's colour card, hidden on device rows by a negative index. */
+    private static final class RowChip extends UIElement implements IBindable<Integer> {
+        private int colour = -1;
+
+        private RowChip() {
+            setAllowHitTest(false);
+            paint();
+        }
+
+        @Override
+        public Integer getValue() {
+            return colour;
+        }
+
+        @Override
+        public IDataSource<Integer> setValue(@Nullable Integer value) {
+            int next = value == null ? -1 : value;
+            if (next == colour) {
+                return this;
+            }
+            colour = next;
+            paint();
+            return this;
+        }
+
+        private void paint() {
+            if (colour < 0) {
+                setDisplay(false);
+                return;
+            }
+            setDisplay(true);
+            style(style -> style.backgroundTexture(SpriteTexture.of(TEXTURE).setSprite(
+                    cardU(colour), cardV(colour), CARD_SIZE, CARD_SIZE)));
+        }
+    }
+
+    /** The sheet's blue bar cell: one dark-blue lip row over two bright-blue rows. */
+    private static final SpriteTexture BLUE_FILL_TEXTURE = SpriteTexture.of(TEXTURE)
+            .setSprite(FILL_U, FILL_V, FILL_W, FILL_H);
+
+    /**
+     * Turns a share in permille into the number of pixels to paint, rounding up so any nonzero usage
+     * shows at least one pixel and a full bar reaches the recess's exact width.
+     */
+    private static int areaWidth(int sharePermille, int width) {
+        if (sharePermille <= 0) {
+            return 0;
+        }
+        return Math.min(width, (sharePermille * width + 999) / 1000);
+    }
+
+    private static int sharePermille(long used, long max) {
+        return max <= 0 || used <= 0 ? 0 : (int) Math.min(1000, Math.round(used * 1000.0 / max));
+    }
+
+    /**
+     * A node card's occupancy bar: the sheet's blue bar cell scaled to the share of that port's capacity
+     * currently in use. The plate paints the recess; this element paints only the blue fill.
+     */
+    private static final class OccupancyFill extends UIElement implements IBindable<Integer> {
+        private final int x;
+        private final int y;
+        private final int width;
+        private final int height;
+
+        private OccupancyFill(int x, int y, int width, int height) {
+            this.x = x;
+            this.y = y;
+            this.width = width;
+            this.height = height;
+            setAllowHitTest(false);
+            style(style -> style.backgroundTexture(BLUE_FILL_TEXTURE));
+            layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                    .left(x).top(y).width(0).height(height));
+            paint(0);
+        }
+
+        @Override
+        public Integer getValue() {
+            return 0;
+        }
+
+        @Override
+        public IDataSource<Integer> setValue(@Nullable Integer value) {
+            paint(value == null ? 0 : Math.max(0, value));
+            return this;
+        }
+
+        private void paint(int share) {
+            int visible = areaWidth(share, width);
+            layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                    .left(x).top(y).width(visible).height(height));
+            setDisplay(visible > 0);
+        }
+    }
+
+    /** One port-coloured share chip cut off the sheet's colour card, cropped to its visible pixel width. */
+    private static IGuiTexture shareChipTexture(int port, int width) {
+        int index = Math.max(0, Math.min(port, PORT_COLOURS.length - 1));
+        return SpriteTexture.of(TEXTURE).setSprite(
+                cardU(index), cardV(index) + 1, Math.max(1, Math.min(SHARE_CHIP_W, width)), SHARE_CHIP_H);
+    }
+
+    /**
+     * The chip fill shared by both middle bars: eleven 8x7 port-coloured chips. The server sends one
+     * int-array tag whose first entry is the fill share in permille and whose remaining entries are port
+     * indices in left-to-right order, or -1 for an unused chip. The visible width is areaWidth(share, 88),
+     * so a 1% channel drain shows a one-pixel tick while the lower bar's busy-node share stays proportional
+     * to its percentage instead of filling the whole recess whenever any node is online.
+     */
+    private static final class ShareChips extends UIElement implements IBindable<Tag> {
+        private final UIElement[] chips = new UIElement[SHARE_CHIP_CELLS];
+        @Nullable
+        private Tag last;
+
+        private ShareChips(int x, int y) {
+            setAllowHitTest(false);
+            layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                    .left(x).top(y).width(SHARE_CHIP_CELLS * SHARE_CHIP_W).height(SHARE_CHIP_H));
+            for (int i = 0; i < SHARE_CHIP_CELLS; i++) {
+                int slot = i;
+                UIElement chip = new UIElement();
+                chip.setAllowHitTest(false);
+                chip.setDisplay(false);
+                chip.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                        .left(slot * SHARE_CHIP_W).top(0).width(SHARE_CHIP_W).height(SHARE_CHIP_H));
+                addChild(chip);
+                chips[i] = chip;
+            }
+        }
+
+        @Override
+        public Tag getValue() {
+            return last == null ? new IntArrayTag(new int[SHARE_CHIP_CELLS + 1]) : last;
+        }
+
+        @Override
+        public IDataSource<Tag> setValue(@Nullable Tag value) {
+            if (value == null || last == value) {
+                return this;
+            }
+            last = value;
+            if (!(value instanceof IntArrayTag intArray) || intArray.size() < SHARE_CHIP_CELLS + 1) {
+                return this;
+            }
+            int[] data = intArray.getAsIntArray();
+            int visible = areaWidth(data[0], SHARE_CHIP_CELLS * SHARE_CHIP_W);
+            for (int i = 0; i < SHARE_CHIP_CELLS; i++) {
+                int port = data[i + 1];
+                int width = Math.min(SHARE_CHIP_W, Math.max(0, visible - i * SHARE_CHIP_W));
+                UIElement chip = chips[i];
+                boolean show = width > 0 && port >= 0 && port < PORT_COLOURS.length;
+                chip.setDisplay(show);
+                if (show) {
+                    int slot = i;
+                    int portion = width;
+                    chip.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                            .left(slot * SHARE_CHIP_W).top(0).width(portion).height(SHARE_CHIP_H));
+                    chip.style(style -> style.backgroundTexture(shareChipTexture(port, portion)));
+                }
+            }
+            return this;
+        }
+    }
+
+    /** The sheet's navy-framed scrollbar thumb, cut at its native 5x15 cell. */
+    private static final SpriteTexture THUMB_TEXTURE = SpriteTexture.of(TEXTURE)
+            .setSprite(THUMB_U, THUMB_V, THUMB_W, THUMB_H);
+
+    /**
+     * The client's scroll request: an int bound C2S to the server panel's row offset. Wheel, groove clicks
+     * and drags all write here, and the server clamps it, rebuilds the visible rows and ships the state
+     * back down.
+     */
+    private static final class ScrollRequest extends UIElement implements IBindable<Integer> {
+        private int requested;
+
+        private ScrollRequest() {
+            setAllowHitTest(false);
+            layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                    .left(0).top(0).width(0).height(0));
+        }
+
+        @Override
+        public Integer getValue() {
+            return requested;
+        }
+
+        @Override
+        public IDataSource<Integer> setValue(@Nullable Integer value) {
+            requested = value == null ? 0 : value;
+            return this;
+        }
+
+        private void request(int scroll) {
+            requested = scroll;
+        }
+    }
+
+    /**
+     * A webpage-style scrollbar: the framed thumb's height follows the visible share of the tree, the wheel
+     * moves a row at a time, a groove click jumps there, and dragging tracks the pointer continuously. The
+     * server owns the actual row offset, so every gesture sends a C2S request; a local preview keeps the
+     * thumb moving smoothly until the reply lands.
+     */
+    private static final class ScrollBar extends UIElement implements IBindable<Integer> {
+        private final ScrollRequest request;
+        private int scroll;
+        private int maxScroll;
+        private int preview = -1;
+        private boolean dragging;
+        private float grab;
+
+        private ScrollBar(ScrollRequest request) {
+            this.request = request;
+            layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                    .left(SCROLL_THUMB_X).top(SCROLL_Y)
+                    .width(THUMB_W).height(SCROLL_TRACK_HEIGHT));
+            addEventListener(UIEvents.MOUSE_WHEEL, event -> wheel(event.deltaY));
+            addEventListener(UIEvents.MOUSE_DOWN, this::onMouseDown);
+        }
+
+        @Override
+        public Integer getValue() {
+            return 0;
+        }
+
+        @Override
+        public IDataSource<Integer> setValue(@Nullable Integer value) {
+            int packed = value == null ? 0 : value;
+            scroll = packed & 0xFFFF;
+            maxScroll = (packed >>> 16) & 0xFFFF;
+            if (preview > maxScroll) {
+                preview = maxScroll;
+            }
+            if (!dragging && preview == scroll) {
+                preview = -1;
+            }
+            return this;
+        }
+
+        private int thumbHeight() {
+            int total = maxScroll + TREE_ROWS;
+            return Math.max(THUMB_H, SCROLL_TRACK_HEIGHT * TREE_ROWS / Math.max(TREE_ROWS, total));
+        }
+
+        private int offsetFor(int row) {
+            int travel = SCROLL_TRACK_HEIGHT - thumbHeight();
+            if (maxScroll <= 0 || travel <= 0) {
+                return 0;
+            }
+            int clamped = Math.max(0, Math.min(maxScroll, row));
+            return travel * clamped / maxScroll;
+        }
+
+        private int visibleRow() {
+            return preview >= 0 ? preview : scroll;
+        }
+
+        @Override
+        public void drawBackgroundAdditional(GUIContext context) {
+            context.drawTexture(THUMB_TEXTURE,
+                    getPositionX(), getPositionY() + offsetFor(visibleRow()),
+                    THUMB_W, thumbHeight());
+        }
+
+        private void wheel(double deltaY) {
+            int step = deltaY > 0 ? -1 : deltaY < 0 ? 1 : 0;
+            if (step == 0 || maxScroll <= 0) {
+                return;
+            }
+            send(Math.max(0, Math.min(maxScroll, visibleRow() + step)));
+        }
+
+        private void onMouseDown(com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent event) {
+            if (event.button != 0 || maxScroll <= 0) {
+                return;
+            }
+            float localY = event.y - getPositionY();
+            int top = offsetFor(visibleRow());
+            int height = thumbHeight();
+            if (localY >= top && localY < top + height) {
+                dragging = true;
+                grab = localY - top;
+            } else {
+                int travel = SCROLL_TRACK_HEIGHT - height;
+                int row = travel <= 0 ? 0 : (int) Math.round((localY - height / 2f) * maxScroll / travel);
+                send(Math.max(0, Math.min(maxScroll, row)));
+            }
+            event.stopPropagation();
+        }
+
+        private void onMouseMove(com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent event) {
+            if (!dragging) {
+                return;
+            }
+            int travel = SCROLL_TRACK_HEIGHT - thumbHeight();
+            if (travel <= 0) {
+                return;
+            }
+            float desiredTop = event.y - getPositionY() - grab;
+            int row = (int) Math.round(desiredTop * maxScroll / travel);
+            send(Math.max(0, Math.min(maxScroll, row)));
+        }
+
+        private void onMouseUp(com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent event) {
+            dragging = false;
+        }
+
+        private void send(int row) {
+            preview = row;
+            request.request(row);
+        }
+    }
+
+    /** One health switch: the sheet's green-up face when the answer is yes, its grey face when not. */
+    private static final class SwitchFace extends UIElement implements IBindable<Integer> {
+        private int state = -1;
+
+        private SwitchFace() {
+            setAllowHitTest(false);
+            paint();
+        }
+
+        @Override
+        public Integer getValue() {
+            return state;
+        }
+
+        @Override
+        public IDataSource<Integer> setValue(@Nullable Integer value) {
+            int next = value == null ? 0 : value;
+            if (next == state) {
+                return this;
+            }
+            state = next;
+            paint();
+            return this;
+        }
+
+        private void paint() {
+            style(style -> style.backgroundTexture(SpriteTexture.of(TEXTURE).setSprite(
+                    state == 1 ? SWITCH_ON_U : SWITCH_OFF_U, SWITCH_V, SWITCH_W, SWITCH_H)));
+        }
+    }
+
+    /**
+     * The 16x16 icon at the head of a tree device row.
      *
      * <p>The server ships the item id - {@code IGridNode.getVisualRepresentation()}, the same answer the
      * Network Tool gives for "what is this node", so a cable bus shows its cable rather than a generic block
      * icon - and this turns it into the stack the client can draw.
      */
     private static final class DeviceIcon extends UIElement implements IBindable<String> {
-        private final com.lowdragmc.lowdraglib2.gui.texture.ItemStackTexture texture =
-                new com.lowdragmc.lowdraglib2.gui.texture.ItemStackTexture();
+        private final ItemStackTexture texture = new ItemStackTexture();
         private String last = "";
 
-        private DeviceIcon() {
+        private DeviceIcon(int x, int y) {
             setAllowHitTest(false);
-            // Hard against the left edge of the recess; the cell is 12 tall, so a 16-pixel icon stands two
-            // pixels proud of it top and bottom rather than being squeezed.
+            // Hard against the left edge of the row; the row is 19 tall, so a 16-pixel icon rides centred.
             layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
-                    .left(DEVICE_ICON_INSET).top(-2)
-                    .width(DEVICE_ICON_SIZE).height(DEVICE_ICON_SIZE));
+                    .left(x).top(y).width(DEVICE_ICON_SIZE).height(DEVICE_ICON_SIZE));
             style(style -> style.backgroundTexture(texture));
             setDisplay(false);
         }
@@ -594,11 +1422,959 @@ public final class WirelessChannelModuleUI {
                 return this;
             }
             var stack = new net.minecraft.world.item.ItemStack(
-                    net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
-                            ResourceLocation.parse(id)));
+                    BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)));
             texture.setItems(stack);
             setDisplay(!stack.isEmpty());
             return this;
+        }
+    }
+
+    // ==================== the screen's state ====================
+
+    /**
+     * Everything the panel shows, and the only object that reads the world.
+     *
+     * <p>Holds the mark rather than the block entity: the panel outlives the chunk it was opened over, so each
+     * refresh re-resolves it and a square whose chunk is gone answers "no module" instead of loading anything.
+     *
+     * <p>The client half never reads the world ({@code acting == null}); it is filled by the S2C bindings.
+     */
+    private static final class Panel {
+        private final Player player;
+        @Nullable
+        private final ServerLevel acting;
+        @Nullable
+        private GlobalPos pinned;
+
+        // header: the chip's green/red frame, and the words that explain the booster ladder on hover
+        private int networkFault;
+        private Component levelTip = Component.empty();
+
+        // the six node cards
+        private final int[] portFill = new int[WirelessChannelModuleBlockEntity.MAX_PORTS];
+        private final Component[] portTips = new Component[WirelessChannelModuleBlockEntity.MAX_PORTS];
+        /** Client-side mirror of the port readings, fed by the tooltip bindings for the fixed overlay. */
+        private final Component[] clientPortTips = new Component[WirelessChannelModuleBlockEntity.MAX_PORTS];
+        private PortTooltipOverlay portTooltip;
+        /** The card's own used/max readout, coloured with that node's ring. */
+        private final Component[] portReadings = new Component[WirelessChannelModuleBlockEntity.MAX_PORTS];
+        /** Each port's occupancy bar share in permille, so the fill follows used / max by area. */
+        private final int[] portShare = new int[WirelessChannelModuleBlockEntity.MAX_PORTS];
+        /** Each port's raw channel counts, kept so the two metered bars can share by port. */
+        private final long[] portUsed = new long[WirelessChannelModuleBlockEntity.MAX_PORTS];
+        private final long[] portMax = new long[WirelessChannelModuleBlockEntity.MAX_PORTS];
+        /** Which ports carry a link, driving the lower bar's busy-node colours. */
+        private final boolean[] portBusy = new boolean[WirelessChannelModuleBlockEntity.MAX_PORTS];
+
+        // the tree, as four visible rows the server fills
+        private final Component[] treeNames = new Component[TREE_ROWS];
+        private final Component[] treeChans = new Component[TREE_ROWS];
+        private final Component[] treeTips = new Component[TREE_ROWS];
+        /** 0 empty, 1 folded (right chevron), 2 expanded (down chevron). */
+        private final int[] treeMarks = new int[TREE_ROWS];
+        private final String[] treeIcons = new String[TREE_ROWS];
+        /** Per visible row: the strip (0 plain, 1 selected) and the colour card (-1 hides it). */
+        private final int[] treeActive = new int[TREE_ROWS];
+        private final int[] treeChip = new int[TREE_ROWS];
+        private Component treePageText = Component.empty();
+
+        // middle band
+        private final int[] switchStates = new int[SWITCH_X.length];
+        /** Both bars carry a share permille followed by eleven port indices (-1 for an unused chip). */
+        private Tag drainBar = new IntArrayTag(new int[SHARE_CHIP_CELLS + 1]);
+        private Tag sharePorts = new IntArrayTag(new int[SHARE_CHIP_CELLS + 1]);
+        private final Component[] barTips = new Component[2];
+        /** The always-visible label and number above each bar, matching the host's meter read-outs. */
+        private final Component[] barReadings = new Component[2];
+
+        /** Every recorded link, bucketed under the port it hangs off; the spare group holds unbuilt edges. */
+        @SuppressWarnings("unchecked")
+        private final List<WirelessLinks.ModuleLink>[] portDevices =
+                new List[WirelessChannelModuleBlockEntity.MAX_PORTS + 1];
+
+        /** One device on the module's AE2 grid: linked by a wireless card, or wired in around it. */
+        private record DeviceRow(GlobalPos pos, String icon, Component name, Component coords,
+                                 long used, long max, boolean live, boolean linkedByCard, boolean node) {
+        }
+
+        /** A type of device, the way Lightning Tech's network management groups them. */
+        private record TypeGroup(String key, Component name, String icon, List<DeviceRow> devices) {
+        }
+
+        /** One flattened tree row: a type group header or one of its devices. */
+        private record TreeEntry(int group, int deviceIndex, boolean groupRow) {
+        }
+
+        /** The flattened tree the four visible rows page through. */
+        private final List<TreeEntry> tree = new ArrayList<>();
+        private final List<TypeGroup> typeGroups = new ArrayList<>();
+        /** Keyed by type key rather than index so filtering never shifts a group's expanded state. */
+        private final java.util.Map<String, Boolean> expandedGroups = new java.util.HashMap<>();
+        /** The header's search text, filtered case-insensitively against each device's names and coordinates. */
+        private String searchText = "";
+        /** Saved expansion state so clearing the search restores the groups the player had opened. */
+        private final java.util.Map<String, Boolean> expandedBeforeSearch = new java.util.HashMap<>();
+        private boolean expandAllOnSearch;
+        private int treeScroll;
+        private int selectedGroup = -1;
+        private int selectedDevice = -1;
+        private final ScrollRequest scrollRequest = new ScrollRequest();
+        @Nullable
+        private ScrollBar scrollBar;
+
+        /**
+         * The highlight, as one string the client parses: a counter, then the two ends. The counter is what
+         * makes a second press on the same link move the value at all.
+         */
+        private String highlightPulse = "";
+        private int highlightTick;
+        /** The guide chip's own counter: one press, one new string, one client that opens the page. */
+        private String guidePulse = "";
+        private int guideSeq;
+
+        private Panel(Player player) {
+            this.player = player;
+            this.acting = player instanceof ServerPlayer server ? server.serverLevel() : null;
+            for (int index = 0; index < portTips.length; index++) {
+                portTips[index] = Component.empty();
+                clientPortTips[index] = Component.empty();
+                portReadings[index] = Component.empty();
+                portDevices[index] = new ArrayList<>();
+            }
+            portDevices[WirelessChannelModuleBlockEntity.MAX_PORTS] = new ArrayList<>();
+            for (int index = 0; index < treeTips.length; index++) {
+                treeTips[index] = Component.empty();
+                treeNames[index] = Component.empty();
+                treeChans[index] = Component.empty();
+                treeMarks[index] = 0;
+                treeIcons[index] = "";
+            }
+            for (int index = 0; index < barTips.length; index++) {
+                barTips[index] = Component.empty();
+                barReadings[index] = Component.empty();
+            }
+        }
+
+        private void pin(WirelessChannelModuleBlockEntity module) {
+            this.pinned = GlobalPos.of(module.getLevel().dimension(), module.getBlockPos());
+        }
+
+        @Nullable
+        private WirelessChannelModuleBlockEntity module() {
+            if (acting == null || pinned == null || !WirelessLinks.mayReadBlocks(acting)) {
+                return null;
+            }
+            ServerLevel owner = levelOf(pinned.dimension());
+            if (owner == null || owner.getChunkSource().getChunkNow(
+                    pinned.pos().getX() >> 4, pinned.pos().getZ() >> 4) == null) {
+                return null;
+            }
+            return owner.getBlockEntity(pinned.pos()) instanceof WirelessChannelModuleBlockEntity module
+                    ? module
+                    : null;
+        }
+
+        /** Re-reads the module and every link touching it. A no-op on the client, which has no world to read. */
+        private void refresh() {
+            if (acting == null || pinned == null) {
+                return;
+            }
+            WirelessChannelModuleBlockEntity module = module();
+            bucketDevices(module);
+            fillLevel(module);
+            fillPorts(module);
+            fillSwitchesAndBars(module);
+            rebuildTree(module);
+        }
+
+        /** The tooltip explains the booster ladder: 50 / 100 / 200 / 400 / unlimited. */
+        private void fillLevel(@Nullable WirelessChannelModuleBlockEntity module) {
+            int boosters = module == null ? 0 : module.boosterCount();
+            int configured = NeoECOPrototypeServerConfig.current(
+                    NeoECOPrototypeServerConfig.WIRELESS_MAX_RANGE_BLOCKS);
+            long range = module == null
+                    ? WirelessChannelModuleBlockEntity.rangeWithBoosters(configured, boosters)
+                    : module.rangeBlocks(configured);
+            if (range == 0) {
+                levelTip = Component.translatable("gui.neoecoprototype.wireless_module.level_tip_unlimited");
+            } else if (boosters == 0) {
+                levelTip = Component.translatable("gui.neoecoprototype.wireless_module.level_tip_base",
+                        displayNumber(range));
+            } else {
+                levelTip = Component.translatable("gui.neoecoprototype.wireless_module.level_tip_range",
+                        displayNumber(range));
+            }
+            if (crossDimensionLink()) {
+                levelTip = levelTip.copy().append("\n").append(Component.translatable(
+                        "gui.neoecoprototype.wireless_module.level_tip_crossdim")
+                        .withStyle(ChatFormatting.GRAY));
+            }
+        }
+
+        private boolean crossDimensionLink() {
+            if (pinned == null) {
+                return false;
+            }
+            for (List<WirelessLinks.ModuleLink> links : portDevices) {
+                for (WirelessLinks.ModuleLink link : links) {
+                    if (!link.far().dimension().equals(pinned.dimension())) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        /** Each card answers for one port: its occupancy is the channels it has spent. */
+        private void fillPorts(@Nullable WirelessChannelModuleBlockEntity module) {
+            List<IGridNode> live = module == null ? List.of() : module.livePortNodes();
+            for (int index = 0; index < WirelessChannelModuleBlockEntity.MAX_PORTS; index++) {
+                IGridNode node = index < live.size() ? live.get(index) : null;
+                long used = node == null ? 0 : node.getUsedChannels();
+                long max = node == null ? 0 : node.getMaxChannels();
+                portUsed[index] = used;
+                portMax[index] = max;
+                portBusy[index] = node != null && node.getConnections().size() > 1;
+                portShare[index] = sharePermille(used, max);
+                portTips[index] = Component.translatable("gui.neoecoprototype.wireless_module.port_card_tip",
+                        index + 1, displayNumber(used), displayNumber(max));
+                portReadings[index] = coloured(displayNumber(used), RING_BRIGHT[index] & 0xFFFFFF);
+            }
+        }
+
+        /** The three switches read health; the two bars meter the whole module. */
+        private void fillSwitchesAndBars(@Nullable WirelessChannelModuleBlockEntity module) {
+            String controller = WirelessLinks.controllerState(acting, pinned);
+            switchStates[0] = "CONTROLLER_ONLINE".equals(controller) ? 1 : 0;
+            long total = module == null ? 0 : module.totalPortCapacity();
+            long used = module == null ? 0 : module.totalPortUsed();
+            switchStates[1] = total > 0 && used < total ? 1 : 0;
+            boolean allLive = true;
+            for (List<WirelessLinks.ModuleLink> links : portDevices) {
+                for (WirelessLinks.ModuleLink link : links) {
+                    allLive &= link.live();
+                }
+            }
+            switchStates[2] = allLive ? 1 : 0;
+            // Only an extra fault turns the chip's frame red: a lost controller or a device off the network.
+            networkFault = switchStates[0] == 0 || switchStates[2] == 0 ? 1 : 0;
+            int busy = module == null ? 0 : module.busyPorts();
+            // The top bar meters actual channel occupancy; the bottom bar meters the busy-node ratio.
+            drainBar = shareChipTag(sharePermille(used, total), channelSharePorts());
+            sharePorts = shareChipTag(sharePermille(busy, WirelessChannelModuleBlockEntity.MAX_PORTS),
+                    busyPortsOrder());
+            barTips[0] = Component.translatable("gui.neoecoprototype.wireless_module.tip_bar_channels",
+                    displayNumber(used), displayNumber(total));
+            barTips[1] = Component.translatable("gui.neoecoprototype.wireless_module.tip_bar_ports", busy);
+            int channelPct = total <= 0 ? 0 : (int) Math.min(100, used * 100 / total);
+            barReadings[0] = Component.translatable("gui.neoecoprototype.wireless_module.bar_channels",
+                    coloured(displayNumber(used), TEXT_USED), channelPct + "%");
+            barReadings[1] = Component.translatable("gui.neoecoprototype.wireless_module.bar_ports",
+                    busy, busy * 100 / WirelessChannelModuleBlockEntity.MAX_PORTS + "%");
+        }
+
+        /** Packs a bar's fill share in permille ahead of its eleven port-coloured chip indices. */
+        private static Tag shareChipTag(int share, int[] ports) {
+            int[] data = new int[SHARE_CHIP_CELLS + 1];
+            data[0] = share;
+            System.arraycopy(ports, 0, data, 1, SHARE_CHIP_CELLS);
+            return new IntArrayTag(data);
+        }
+
+        /**
+         * The top bar's chip colours: each port gets a slice of the eleven chips in proportion to the
+         * channels it spent, using largest remainders. The bar's visible width stays tied to used / total,
+         * so the colours show which port is spending the channels without overstating the occupancy.
+         */
+        private int[] channelSharePorts() {
+            int ports = WirelessChannelModuleBlockEntity.MAX_PORTS;
+            int[] chips = new int[SHARE_CHIP_CELLS];
+            java.util.Arrays.fill(chips, -1);
+            long sum = 0;
+            for (int i = 0; i < ports; i++) {
+                sum += portUsed[i];
+            }
+            if (sum <= 0) {
+                return chips;
+            }
+            double[] exact = new double[ports];
+            int[] count = new int[ports];
+            int assigned = 0;
+            for (int i = 0; i < ports; i++) {
+                exact[i] = portUsed[i] * (double) SHARE_CHIP_CELLS / sum;
+                count[i] = (int) exact[i];
+                assigned += count[i];
+            }
+            while (assigned < SHARE_CHIP_CELLS) {
+                int best = -1;
+                double bestRemainder = -1;
+                for (int i = 0; i < ports; i++) {
+                    double remainder = exact[i] - count[i];
+                    if (remainder > bestRemainder) {
+                        bestRemainder = remainder;
+                        best = i;
+                    }
+                }
+                if (best < 0 || bestRemainder <= 0) {
+                    break;
+                }
+                count[best]++;
+                assigned++;
+            }
+            int cursor = 0;
+            for (int i = 0; i < ports && cursor < SHARE_CHIP_CELLS; i++) {
+                for (int n = 0; n < count[i] && cursor < SHARE_CHIP_CELLS; n++) {
+                    chips[cursor++] = i;
+                }
+            }
+            return chips;
+        }
+
+        /** The lower bar's chip colours: busy ports in order, cycling only across the occupied share. */
+        private int[] busyPortsOrder() {
+            int[] chips = new int[SHARE_CHIP_CELLS];
+            java.util.Arrays.fill(chips, -1);
+            int[] busy = new int[WirelessChannelModuleBlockEntity.MAX_PORTS];
+            int count = 0;
+            for (int i = 0; i < busy.length; i++) {
+                if (portBusy[i]) {
+                    busy[count++] = i;
+                }
+            }
+            for (int i = 0; i < SHARE_CHIP_CELLS && count > 0; i++) {
+                chips[i] = busy[i % count];
+            }
+            return chips;
+        }
+
+        /** Buckets every recorded link under the port it hangs off; unbuilt edges land in the spare group. */
+        private void bucketDevices(@Nullable WirelessChannelModuleBlockEntity module) {
+            for (List<WirelessLinks.ModuleLink> links : portDevices) {
+                links.clear();
+            }
+            for (WirelessLinks.ModuleLink row : WirelessLinks.linksOnModule(acting,
+                    ModRegistration.WIRELESS_LINKS, pinned,
+                    module == null ? List.of() : module.livePortNodes())) {
+                int port = row.port() >= 0 && row.port() < WirelessChannelModuleBlockEntity.MAX_PORTS
+                        ? row.port()
+                        : WirelessChannelModuleBlockEntity.MAX_PORTS;
+                portDevices[port].add(row);
+            }
+        }
+
+        /**
+         * Collects every device on this module's AE2 grid, plus every link-card-bound device whose chunk is
+         * asleep, so the tree is a device summary the way Lightning Tech's network management is - not a list
+         * of virtual node faces. The first device in each wireless link group is flagged as that group's node:
+         * it is the machine the link card brought online, not the neighbours connected around it.
+         */
+        private List<DeviceRow> collectDevices(@Nullable WirelessChannelModuleBlockEntity module) {
+            java.util.Map<GlobalPos, WirelessLinks.ModuleLink> byCard = new java.util.HashMap<>();
+            java.util.Map<String, List<WirelessLinks.ModuleLink>> byGroup = new java.util.TreeMap<>();
+            for (List<WirelessLinks.ModuleLink> links : portDevices) {
+                for (WirelessLinks.ModuleLink link : links) {
+                    byCard.put(link.far(), link);
+                    byGroup.computeIfAbsent(link.group(), ignored -> new ArrayList<>()).add(link);
+                }
+            }
+            java.util.Set<GlobalPos> nodePositions = new java.util.HashSet<>();
+            for (List<WirelessLinks.ModuleLink> links : byGroup.values()) {
+                links.sort(java.util.Comparator.comparing(
+                        (WirelessLinks.ModuleLink link) -> WirelessLinks.describe(link.far()),
+                        String.CASE_INSENSITIVE_ORDER));
+                if (!links.isEmpty()) {
+                    nodePositions.add(links.get(0).far());
+                }
+            }
+            java.util.Set<GlobalPos> positions = new java.util.LinkedHashSet<>(byCard.keySet());
+            appeng.api.networking.IGrid grid = module == null ? null : module.networkGrid();
+            if (grid != null) {
+                for (IGridNode node : grid.getNodes()) {
+                    Object owner = node.getOwner();
+                    if (owner == module || !(owner instanceof net.minecraft.world.level.block.entity.BlockEntity be)
+                            || be.getLevel() == null) {
+                        continue;
+                    }
+                    positions.add(GlobalPos.of(be.getLevel().dimension(), be.getBlockPos()));
+                }
+            }
+            List<DeviceRow> rows = new ArrayList<>();
+            for (GlobalPos pos : positions) {
+                if (pinned != null && pos.equals(pinned)) {
+                    continue;
+                }
+                WirelessLinks.ModuleLink link = byCard.get(pos);
+                IGridNode node = WirelessLinks.node(acting, pos);
+                WirelessLinks.Channels channels = WirelessLinks.channelsOf(acting, pos);
+                rows.add(new DeviceRow(pos, WirelessLinks.iconId(acting, pos),
+                        WirelessLinks.typeName(acting, pos),
+                        Component.literal(WirelessLinks.coordinates(pos)),
+                        channels == null ? 0 : channels.used(), channels == null ? 0 : channels.max(),
+                        link != null ? link.live() : node != null && node.isActive(),
+                        link != null, nodePositions.contains(pos)));
+            }
+            rows.sort(java.util.Comparator
+                    .comparing((DeviceRow row) -> row.name().getString(), String.CASE_INSENSITIVE_ORDER)
+                    .thenComparing(row -> WirelessLinks.describe(row.pos()), String.CASE_INSENSITIVE_ORDER));
+            return rows;
+        }
+
+        /** A device matches when the search text appears in its type name, coordinates, or full block name. */
+        private boolean matchesSearch(DeviceRow row, String needle) {
+            if (needle.isEmpty()) {
+                return true;
+            }
+            return containsIgnoreCase(row.name().getString(), needle)
+                    || containsIgnoreCase(row.coords().getString(), needle)
+                    || containsIgnoreCase(WirelessLinks.describe(row.pos()), needle);
+        }
+
+        private static boolean containsIgnoreCase(String text, String needle) {
+            return text.toLowerCase(java.util.Locale.ROOT).contains(needle);
+        }
+
+        private void rebuildTree(@Nullable WirelessChannelModuleBlockEntity module) {
+            typeGroups.clear();
+            java.util.Map<String, TypeGroup> groups = new java.util.LinkedHashMap<>();
+            String needle = searchText.trim().toLowerCase(java.util.Locale.ROOT);
+            for (DeviceRow row : collectDevices(module)) {
+                if (!matchesSearch(row, needle)) {
+                    continue;
+                }
+                String key = row.icon().isEmpty() ? row.name().getString() : row.icon();
+                TypeGroup group = groups.computeIfAbsent(key,
+                        ignored -> new TypeGroup(key, row.name(), row.icon(), new ArrayList<>()));
+                group.devices().add(row);
+            }
+            typeGroups.addAll(groups.values());
+            if (expandAllOnSearch) {
+                for (TypeGroup group : typeGroups) {
+                    expandedGroups.put(group.key(), true);
+                }
+                expandAllOnSearch = false;
+            }
+            tree.clear();
+            for (int group = 0; group < typeGroups.size(); group++) {
+                tree.add(new TreeEntry(group, -1, true));
+                if (expandedGroups.getOrDefault(typeGroups.get(group).key(), false)) {
+                    List<DeviceRow> devices = typeGroups.get(group).devices();
+                    for (int index = 0; index < devices.size(); index++) {
+                        tree.add(new TreeEntry(group, index, false));
+                    }
+                }
+            }
+            int pages = pageCount(tree.size(), TREE_ROWS);
+            treeScroll = Math.min(treeScroll, Math.max(0, tree.size() - TREE_ROWS));
+            treePageText = Component.translatable("gui.neoecoprototype.wireless_module.page",
+                    treeScroll / TREE_ROWS + 1, pages);
+            fillTreeRows();
+        }
+
+        /** Fills the four visible rows off the flattened tree; an empty slot answers nothing at all. */
+        private void fillTreeRows() {
+            for (int slot = 0; slot < TREE_ROWS; slot++) {
+                int index = treeScroll + slot;
+                if (index >= tree.size()) {
+                    treeActive[slot] = 0;
+                    treeChip[slot] = -1;
+                    treeMarks[slot] = 0;
+                    treeIcons[slot] = "";
+                    treeTips[slot] = Component.empty();
+                    treeNames[slot] = Component.empty();
+                    treeChans[slot] = Component.empty();
+                    continue;
+                }
+                TreeEntry entry = tree.get(index);
+                TypeGroup group = typeGroups.get(entry.group());
+                if (entry.groupRow()) {
+                    boolean expanded = expandedGroups.getOrDefault(group.key(), false);
+                    treeChip[slot] = -1;
+                    treeMarks[slot] = expanded ? 2 : 1;
+                    treeIcons[slot] = group.icon();
+                    treeNames[slot] = group.name();
+                    treeChans[slot] = coloured("\u00d7" + group.devices().size(), TEXT_USED);
+                    treeTips[slot] = Component.translatable(
+                            expanded
+                                    ? "gui.neoecoprototype.wireless_module.tip_group_collapse"
+                                    : "gui.neoecoprototype.wireless_module.tip_group_expand",
+                            group.devices().size());
+                } else {
+                    treeChip[slot] = -1;
+                    treeMarks[slot] = 0;
+                    DeviceRow row = group.devices().get(entry.deviceIndex());
+                    treeIcons[slot] = row.icon();
+                    treeChans[slot] = row.max() <= 0
+                            ? Component.literal("--")
+                            : reading(row.used(), row.max());
+                    Component tip = WirelessLinks.nameAndCoordinates(acting, row.pos());
+                    if (row.node()) {
+                        tip = tip.copy().append("\n").append(Component.translatable(
+                                "gui.neoecoprototype.wireless_module.tip_link_node"));
+                    }
+                    treeTips[slot] = row.live() ? tip : tip.copy().append("\n").append(Component.translatable(
+                            "gui.neoecoprototype.wireless_module.device_offline").withStyle(ChatFormatting.RED));
+                    // The row's own words are the fault: a device that has dropped off the network reads in
+                    // red, the panel's extra-fault colour, instead of pretending nothing happened.
+                    if (!row.live()) {
+                        treeNames[slot] = Component.translatable(
+                                "gui.neoecoprototype.wireless_module.device_offline")
+                                .withStyle(ChatFormatting.RED);
+                    } else if (row.node()) {
+                        treeNames[slot] = Component.translatable(
+                                "gui.neoecoprototype.wireless_module.link_node_badge")
+                                .append(Component.literal(" " + row.coords().getString()))
+                                .withStyle(ChatFormatting.DARK_GREEN);
+                    } else {
+                        treeNames[slot] = row.coords();
+                    }
+                }
+                treeActive[slot] = isActive(entry) ? 1 : 0;
+            }
+        }
+
+        private boolean isActive(TreeEntry entry) {
+            return !entry.groupRow() && entry.group() == selectedGroup
+                    && entry.deviceIndex() == selectedDevice;
+        }
+
+        // ==================== widget builders ====================
+
+        /** The network-status chip: the plate's face, the green or red frame, and the ladder words on hover. */
+        private UIElement levelDisplay() {
+            UIElement face = filled(STATUS_FACE, STATUS_X, STATUS_Y, STATUS_WIDTH, STATUS_HEIGHT);
+            // filled() turns hit testing off for pure decoration; this chip owns a tooltip, so it must take hits.
+            face.setAllowHitTest(true);
+            NetworkStatusFace icon = new NetworkStatusFace();
+            icon.bind(DataBindingBuilder.intValS2C(() -> networkFault).build());
+            face.addChild(icon);
+            RowTooltip tip = new RowTooltip(face, levelTip);
+            tip.bind(DataBindingBuilder.componentS2C(() -> levelTip).build());
+            face.addChild(tip);
+            return face;
+        }
+
+        /**
+         * One node card: the plate paints the body, the code paints the colour ring and the occupancy fill,
+         * and a click selects the port and opens it in the tree.
+         */
+        private UIElement portCard(int slot) {
+            int top = PORT_Y + slot * PORT_PITCH;
+            Button card = new Button().noText();
+            card.buttonStyle(style -> style
+                    .baseTexture(IGuiTexture.EMPTY)
+                    .hoverTexture(HOVER_TINT)
+                    .pressedTexture(PRESSED_TINT));
+            card.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                    .left(PORT_X).top(top).width(PORT_WIDTH).height(PORT_HEIGHT).paddingAll(0));
+            card.setOnServerClick(event -> selectPort(slot));
+
+            card.addChild(new RingMark(slot, PORT_CHIP_X, PORT_CHIP_DY));
+            OccupancyFill fill = new OccupancyFill(PORT_BAR_X, PORT_BAR_DY,
+                    PORT_BAR_WIDTH, PORT_BAR_HEIGHT);
+            int index = slot;
+            fill.bind(DataBindingBuilder.intValS2C(() -> portShare[index]).build());
+            card.addChild(fill);
+            // The card's own used reading sits right of the ring, in that node's ring colour, pinned to the
+            // card's right edge so the six numbers line up in one column whatever their digit count.
+            card.addChild(bound(() -> portReadings[index], Horizontal.RIGHT,
+                    PORT_CHIP_X + RING_SIZE, PORT_CHIP_DY,
+                    PORT_WIDTH - PORT_CHIP_X - RING_SIZE - 1, 6,
+                    COLOR, 6, TextWrap.NONE));
+            RowTooltip tip = new RowTooltip(card, portTips[slot],
+                    value -> clientPortTips[index] = value);
+            tip.bind(DataBindingBuilder.componentS2C(() -> portTips[index]).build());
+            card.addChild(tip);
+            return card;
+        }
+
+        private UIElement portTooltip() {
+            portTooltip = new PortTooltipOverlay();
+            return portTooltip;
+        }
+
+        /** Shows the node reading beside the card under the pointer, or hides it outside the port column. */
+        private void updatePortTooltip(float x, float y) {
+            if (portTooltip == null) {
+                return;
+            }
+            int slot = -1;
+            if (x >= PORT_X && x < PORT_X + PORT_WIDTH
+                    && y >= PORT_Y && y < PORT_Y + WirelessChannelModuleBlockEntity.MAX_PORTS * PORT_PITCH) {
+                int row = (int) ((y - PORT_Y) / PORT_PITCH);
+                if (row >= 0 && row < WirelessChannelModuleBlockEntity.MAX_PORTS
+                        && y - PORT_Y - row * PORT_PITCH < PORT_HEIGHT) {
+                    slot = row;
+                }
+            }
+            portTooltip.show(slot, slot < 0 ? null : clientPortTips[slot]);
+        }
+
+        /**
+         * One tree row over the box: the strip sprite answers for plain and selected, a node row adds its
+         * colour card and its +/- mark, a device row adds the far block's icon, and both carry bound words.
+         */
+        private UIElement treeRow(int slot) {
+            int top = TREE_Y + slot * TREE_ROW_HEIGHT;
+            Button row = new Button().noText();
+            row.buttonStyle(style -> style
+                    .baseTexture(IGuiTexture.EMPTY)
+                    .hoverTexture(HOVER_TINT)
+                    .pressedTexture(PRESSED_TINT));
+            row.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                    .left(TREE_X).top(top).width(TREE_WIDTH).height(TREE_ROW_HEIGHT).paddingAll(0));
+            row.setOnServerClick(event -> treeRowClick(slot));
+            row.addEventListener(UIEvents.MOUSE_WHEEL,
+                    event -> scrollBar.wheel(event.deltaY));
+
+            RowStrip strip = new RowStrip();
+            int index = slot;
+            strip.bind(DataBindingBuilder.intValS2C(() -> treeActive[index]).build());
+            row.addChild(strip);
+
+            RowChip chip = new RowChip();
+            chip.bind(DataBindingBuilder.intValS2C(() -> treeChip[index]).build());
+            chip.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                    .left(TREE_CHIP_X).top((TREE_ROW_HEIGHT - CARD_SIZE) / 2)
+                    .width(CARD_SIZE).height(CARD_SIZE));
+            row.addChild(chip);
+
+            DeviceIcon icon = new DeviceIcon(TREE_INDENT, (TREE_ROW_HEIGHT - DEVICE_ICON_SIZE) / 2);
+            icon.bind(DataBindingBuilder.stringS2C(() -> treeIcons[index]).build());
+            row.addChild(icon);
+
+            RowTooltip tooltip = new RowTooltip(row, treeTips[slot]);
+            tooltip.bind(DataBindingBuilder.componentS2C(() -> treeTips[slot]).build());
+            row.addChild(tooltip);
+
+            TreeToggleMark toggle = new TreeToggleMark();
+            int markSlot = slot;
+            toggle.bind(DataBindingBuilder.intValS2C(() -> treeMarks[markSlot]).build());
+            toggle.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                    .left(TREE_TOGGLE_X).top((TREE_ROW_HEIGHT - TOGGLE_SIZE) / 2)
+                    .width(TOGGLE_SIZE).height(TOGGLE_SIZE));
+            row.addChild(toggle);
+            // Long device names wrap onto a second line inside the row instead of running over the count.
+            Label name = bound(() -> treeNames[slot], Horizontal.LEFT,
+                    TREE_NAME_X, 2, TREE_NAME_WIDTH, TREE_ROW_HEIGHT - 4,
+                    COLOR, TREE_FONT, TextWrap.WRAP);
+            name.textStyle(style -> style.lineSpacing(0));
+            row.addChild(name);
+            row.addChild(bound(() -> treeChans[slot], Horizontal.RIGHT,
+                    TREE_WIDTH - TREE_CHAN_WIDTH - 2, 4, TREE_CHAN_WIDTH, TITLE_HEIGHT, COLOR,
+                    TREE_FONT, TextWrap.NONE));
+            return row;
+        }
+
+        private ScrollBar scrollBar() {
+            scrollBar = new ScrollBar(scrollRequest);
+            scrollBar.bind(DataBindingBuilder.intValS2C(this::scrollState).build());
+            return scrollBar;
+        }
+
+        private ScrollRequest scrollRequest() {
+            scrollRequest.bind(DataBindingBuilder.intValC2S(this::scrollTo).build());
+            return scrollRequest;
+        }
+
+        /** The row offset and its ceiling packed into one int for the client's scrollbar. */
+        private Integer scrollState() {
+            int maxScroll = Math.max(0, tree.size() - TREE_ROWS);
+            return (Math.min(maxScroll, treeScroll) & 0xFFFF) | ((maxScroll & 0xFFFF) << 16);
+        }
+
+        /** A wheel or drag request from the client, clamped to the tree's current range. */
+        private void scrollTo(int requested) {
+            int maxScroll = Math.max(0, tree.size() - TREE_ROWS);
+            int next = Math.max(0, Math.min(maxScroll, requested));
+            if (next == treeScroll) {
+                return;
+            }
+            treeScroll = next;
+            refresh();
+        }
+
+        /** A text request from the header's search slot; an empty string restores the whole tree. */
+        private void setSearch(String value) {
+            String next = value == null ? "" : value;
+            if (next.equals(searchText)) {
+                return;
+            }
+            if (searchText.isEmpty() && !next.isEmpty()) {
+                expandedBeforeSearch.clear();
+                expandedBeforeSearch.putAll(expandedGroups);
+                expandAllOnSearch = true;
+            } else if (!searchText.isEmpty() && next.isEmpty()) {
+                expandedGroups.clear();
+                expandedGroups.putAll(expandedBeforeSearch);
+            }
+            searchText = next;
+            treeScroll = 0;
+            refresh();
+        }
+
+        /** The header's search slot: a plain text field over the plate's recessed frame. */
+        private UIElement searchField() {
+            TextField field = new TextField();
+            field.setAnyString();
+            field.textFieldStyle(style -> style.fontSize(8).textColor(COLOR).textShadow(false)
+                    .placeholder(Component.translatable("gui.neoecoprototype.wireless_module.search_hint"))
+                    .focusOverlay(IGuiTexture.EMPTY));
+            field.style(style -> style.backgroundTexture(IGuiTexture.EMPTY));
+            field.bind(DataBindingBuilder.stringC2S(this::setSearch).build());
+            field.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                    .left(SEARCH_X).top(SEARCH_Y).width(SEARCH_WIDTH).height(SEARCH_HEIGHT)
+                    .paddingTop(SEARCH_TEXT_Y - SEARCH_Y)
+                    .paddingBottom(SEARCH_Y + SEARCH_HEIGHT - SEARCH_TEXT_Y - SEARCH_TEXT_HEIGHT)
+                    .paddingHorizontal(SEARCH_TEXT_X - SEARCH_X));
+            return field;
+        }
+
+        /** One health switch: the sheet's faces answer for it, the tooltip names what green means. */
+        private UIElement healthSwitch(int index, String tooltipKey) {
+            SwitchFace face = new SwitchFace();
+            int slot = index;
+            face.bind(DataBindingBuilder.intValS2C(() -> switchStates[slot]).build());
+            face.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                    .left(SWITCH_X[slot]).top(SWITCH_Y).width(SWITCH_W).height(SWITCH_H));
+            face.addEventListener(UIEvents.HOVER_TOOLTIPS, event ->
+                    event.hoverTooltips = new HoverTooltips(List.of(Component.translatable(tooltipKey)),
+                            null, null, null));
+            return face;
+        }
+
+        /** The top bar: actual channel occupancy in the lower bar's chips, with its tooltip. */
+        private UIElement drainBar() {
+            UIElement bar = filled(IGuiTexture.EMPTY, BAR_X, BAR1_Y, BAR_WIDTH, 10);
+            bar.setAllowHitTest(true);
+            ShareChips chips = new ShareChips(BAR_FILL_X - BAR_X, SHARE_CHIP_DY);
+            chips.bind(DataBindingBuilder.tagS2C(() -> drainBar).build());
+            bar.addChild(chips);
+            RowTooltip tip = new RowTooltip(bar, barTips[0]);
+            tip.bind(DataBindingBuilder.componentS2C(() -> barTips[0]).build());
+            bar.addChild(tip);
+            return bar;
+        }
+
+        /** The lower bar: the busy-node ratio in the same port-coloured chips, with its tooltip. */
+        private UIElement shareBar() {
+            UIElement bar = filled(IGuiTexture.EMPTY, BAR_X, BAR2_Y, BAR_WIDTH, 10);
+            bar.setAllowHitTest(true);
+            ShareChips chips = new ShareChips(BAR_FILL_X - BAR_X, SHARE_CHIP_DY);
+            chips.bind(DataBindingBuilder.tagS2C(() -> sharePorts).build());
+            bar.addChild(chips);
+            RowTooltip tip = new RowTooltip(bar, barTips[1]);
+            tip.bind(DataBindingBuilder.componentS2C(() -> barTips[1]).build());
+            bar.addChild(tip);
+            return bar;
+        }
+
+        // ==================== interactions ====================
+
+        /**
+         * A row click: type groups fold and unfold; a device row selects the link for highlight and unlink
+         * and opens the far device's own GUI through its normal right-click behaviour, the way AE2's network
+         * tool opens a pattern provider or drive.
+         */
+        private void treeRowClick(int slot) {
+            int index = treeScroll + slot;
+            if (index >= tree.size()) {
+                return;
+            }
+            TreeEntry entry = tree.get(index);
+            if (entry.groupRow()) {
+                String key = typeGroups.get(entry.group()).key();
+                expandedGroups.put(key, !expandedGroups.getOrDefault(key, false));
+                selectedGroup = -1;
+                selectedDevice = -1;
+            } else {
+                selectedGroup = entry.group();
+                selectedDevice = entry.deviceIndex();
+            }
+            refresh();
+            if (!entry.groupRow()) {
+                openDeviceMenu(slot);
+            }
+        }
+
+        /**
+         * Opens the device at a tree row. Menu hosts only resolve a {@link BlockPos} in the player's own
+         * dimension, so a cross-dimension or unloaded link gets a message instead of a broken menu packet.
+         */
+        private void openDeviceMenu(int slot) {
+            if (acting == null || !(player instanceof ServerPlayer server)) {
+                return;
+            }
+            int index = treeScroll + slot;
+            if (index >= tree.size()) {
+                return;
+            }
+            TreeEntry entry = tree.get(index);
+            if (entry.groupRow()) {
+                return;
+            }
+            DeviceRow row = typeGroups.get(entry.group()).devices().get(entry.deviceIndex());
+            GlobalPos at = row.pos();
+            if (!at.dimension().equals(acting.dimension())) {
+                server.displayClientMessage(Component.translatable(
+                        "message.neoecoprototype.wireless_module.open_cross_dimension"), true);
+                return;
+            }
+            BlockPos pos = at.pos();
+            if (acting.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) {
+                server.displayClientMessage(Component.translatable(
+                        "message.neoecoprototype.wireless_module.open_unloaded"), true);
+                return;
+            }
+            BlockState state = acting.getBlockState(pos);
+            if (state.isAir()) {
+                server.displayClientMessage(Component.translatable(
+                        "message.neoecoprototype.wireless_module.open_unloaded"), true);
+                return;
+            }
+            var before = server.containerMenu;
+            var result = state.useItemOn(ItemStack.EMPTY, acting, server,
+                    InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+            if (!result.consumesAction() || server.containerMenu == before) {
+                server.displayClientMessage(Component.translatable(
+                        "message.neoecoprototype.wireless_module.open_no_menu"), true);
+            }
+        }
+
+        /** A card click opens the type group carrying that port's link, so the tree answers the card. */
+        private void selectPort(int index) {
+            int port = Math.max(0, Math.min(index, WirelessChannelModuleBlockEntity.MAX_PORTS - 1));
+            String key = null;
+            for (WirelessLinks.ModuleLink link : portDevices[port]) {
+                String icon = WirelessLinks.iconId(acting, link.far());
+                key = icon.isEmpty() ? WirelessLinks.typeName(acting, link.far()).getString() : icon;
+                break;
+            }
+            if (key != null) {
+                for (int group = 0; group < typeGroups.size(); group++) {
+                    if (typeGroups.get(group).key().equals(key)) {
+                        expandedGroups.put(key, true);
+                        break;
+                    }
+                }
+            }
+            selectedGroup = -1;
+            selectedDevice = -1;
+            refresh();
+        }
+
+        /** The arrows page the tree a screen at a time; with everything folded there is nothing to page. */
+        private void turnTreePage(int delta) {
+            int maxScroll = Math.max(0, tree.size() - TREE_ROWS);
+            if (maxScroll == 0) {
+                return;
+            }
+            int pages = pageCount(tree.size(), TREE_ROWS);
+            int page = Math.floorMod(treeScroll / TREE_ROWS + delta, pages);
+            treeScroll = Math.min(page * TREE_ROWS, maxScroll);
+            refresh();
+        }
+
+        @Nullable
+        private WirelessLinks.ModuleLink selectedLink() {
+            if (selectedGroup < 0 || selectedGroup >= typeGroups.size()) {
+                return null;
+            }
+            List<DeviceRow> devices = typeGroups.get(selectedGroup).devices();
+            if (selectedDevice < 0 || selectedDevice >= devices.size()) {
+                return null;
+            }
+            GlobalPos pos = devices.get(selectedDevice).pos();
+            for (List<WirelessLinks.ModuleLink> links : portDevices) {
+                for (WirelessLinks.ModuleLink link : links) {
+                    if (link.far().equals(pos)) {
+                        return link;
+                    }
+                }
+            }
+            return null;
+        }
+
+        /**
+         * Puts a box around both ends of the selected link, for the player who pressed the button.
+         *
+         * <p>Not a world effect: the outline is drawn by the client off a counter this panel ships, so the box
+         * appears only on the screen that asked for it. Particles were the first version and the client's
+         * verdict was that a burst of end rods is not a highlight - it does not stay on the square, and it
+         * cannot be read as "this is the thing you selected".
+         */
+        private void highlightSelected() {
+            if (acting == null) {
+                return;
+            }
+            WirelessLinks.ModuleLink link = selectedLink();
+            if (link == null) {
+                return;
+            }
+            highlightPulse = (highlightTick++) + "|" + pulse(pinned) + "|" + pulse(link.far());
+            NeoECOPrototype.LOGGER.info("highlight asked: pulse={}", highlightPulse);
+        }
+
+        /** One end of the pulse: the dimension, the position, and nothing the client has to look up. */
+        private static String pulse(GlobalPos at) {
+            return at.dimension().location() + ":" + at.pos().getX() + "," + at.pos().getY() + ","
+                    + at.pos().getZ();
+        }
+
+        private void unlinkSelected() {
+            if (acting == null) {
+                return;
+            }
+            WirelessLinks.ModuleLink link = selectedLink();
+            if (link == null) {
+                return;
+            }
+            WirelessLinks.Reply reply = WirelessLinks.unlinkLinkReply(acting,
+                    ModRegistration.WIRELESS_LINKS, pinned, link.far());
+            NeoECOPrototype.LOGGER.info("wireless module unlink: {}", reply.english());
+            selectedDevice = -1;
+            refresh();
+        }
+
+        /** The chip's press: no world effect, no reply, just a number for the client that asked. */
+        private void openGuidePage() {
+            guidePulse = Integer.toString(++guideSeq);
+        }
+
+        /**
+         * The widget that turns the highlight counter into an outline on this client.
+         *
+         * <p>It draws nothing: it binds the counter and the two ends, and each time the counter moves it asks
+         * {@link cn.dancingsnow.neoecoprototype.client.render.LinkOutline} to put a box around both squares for
+         * a few seconds. Reusing a data binding instead of adding a packet keeps the feature inside machinery
+         * this panel already relies on for its selection wash.
+         */
+        private UIElement outlinePulse() {
+            OutlinePulse pulse = new OutlinePulse();
+            pulse.bind(DataBindingBuilder.stringS2C(() -> highlightPulse).build());
+            return pulse;
+        }
+
+        /**
+         * The widget that turns the guide counter into an open page on this client only - the other players
+         * looking at the same module keep their screen.
+         */
+        private UIElement guideChipPulse() {
+            GuidePulse pulse = new GuidePulse();
+            pulse.bind(DataBindingBuilder.stringS2C(() -> guidePulse).build());
+            return pulse;
+        }
+
+        @Nullable
+        private ServerLevel levelOf(ResourceKey<Level> dimension) {
+            if (acting == null) {
+                return null;
+            }
+            if (acting.dimension().equals(dimension)) {
+                return acting;
+            }
+            MinecraftServer server = acting.getServer();
+            return server == null ? null : server.getLevel(dimension);
         }
     }
 
@@ -674,531 +2450,13 @@ public final class WirelessChannelModuleUI {
         }
     }
 
-    /**
-     * The row's hover text, which is the far block's whole name - the row itself has 43 pixels, enough for the
-     * position and nothing else. A widget of its own because the name is a {@link Component} and the icon is a
-     * string, and one element can only be bound to one of them.
-     */
-    private static final class RowTooltip extends UIElement implements IBindable<Component> {
-        private final UIElement row;
-        private Component last;
-
-        private RowTooltip(UIElement row, Component initial) {
-            this.row = row;
-            this.last = initial;
-            setAllowHitTest(false);
-            layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
-                    .left(0).top(0).width(0).height(0));
-            if (!initial.getString().isEmpty()) {
-                row.style(style -> style.tooltips(initial));
-            }
-        }
-
-        @Override
-        public Component getValue() {
-            return last;
-        }
-
-        @Override
-        public IDataSource<Component> setValue(@Nullable Component value) {
-            if (value == null || value.getString().isEmpty()) {
-                return this;
-            }
-            last = value;
-            row.style(style -> style.tooltips(value));
-            return this;
-        }
-    }
-
-    /**
-     * The wash under the selected row - an outlet in the left column, a device in the right one.
-     *
-     * <p>A widget of its own rather than a button style, because the selection is one server-side integer and
-     * the button's three textures are static: this one binds that integer and repaints when it arrives, and the
-     * same widget answers for both columns.
-     */
-    private static final class SelectionTint extends UIElement implements IBindable<Integer> {
-        private final int slot;
-        private int selected = -1;
-
-        private SelectionTint(int slot) {
-            this.slot = slot;
-            setAllowHitTest(false);
-            layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
-                    .left(0).top(0).widthPercent(100).heightPercent(100));
-            paint();
-        }
-
-        @Override
-        public Integer getValue() {
-            return selected;
-        }
-
-        @Override
-        public IDataSource<Integer> setValue(@Nullable Integer value) {
-            selected = value == null ? -1 : value;
-            paint();
-            return this;
-        }
-
-        private void paint() {
-            style(style -> style.backgroundTexture(selected == slot ? SELECTED_TINT : IGuiTexture.EMPTY));
-        }
-    }
-
-    // ==================== the screen's state ====================
-
-    /**
-     * Everything the panel shows, and the only object that reads the world.
-     *
-     * <p>Holds the mark rather than the block entity: the panel outlives the chunk it was opened over, so each
-     * refresh re-resolves it and a square whose chunk is gone answers "no module" instead of loading anything.
-     *
-     * <p>The client half never reads the world ({@code acting == null}); it is filled by the S2C bindings.
-     */
-    private static final class Panel {
-        private final Player player;
-        @Nullable
-        private final ServerLevel acting;
-        @Nullable
-        private GlobalPos pinned;
-
-        private final Component[] portLines = new Component[WirelessChannelModuleBlockEntity.MAX_PORTS];
-        private final Component[] infoLines = new Component[INFO_Y.length];
-        /** The far device's item id, which the client turns into the 16x16 icon the row shows. */
-        private final String[] deviceIcons = new String[DEVICES_PER_PAGE];
-        /** The far device's position, which is what the 30 pixels beside the icon hold. */
-        private final Component[] deviceLines = new Component[DEVICES_PER_PAGE];
-        private final Component[] deviceTips = new Component[DEVICES_PER_PAGE];
-        private final List<WirelessLinks.ModuleLink> devices = new ArrayList<>();
-
-        private Component portPageText = Component.empty();
-        private Component devicePageText = Component.empty();
-        /**
-         * The highlight, as one string the client parses: a counter, then the two ends. The counter is what
-         * makes a second press on the same link move the value at all.
-         */
-        private String highlightPulse = "";
-        private int highlightTick;
-        /** The guide chip's own counter: one press, one new string, one client that opens the page. */
-        private String guidePulse = "";
-        private int guideSeq;
-        /** The whole module's lamp state, and the lang key that names it under the reading. */
-        private int moduleLampState = LAMP_FREE;
-        private String moduleStateKey = "idle";
-        private Component infoTip = Component.empty();
-        /** The outlet the right column is listing. Outlets are few enough to point at, not page through. */
-        private int selectedPort;
-        private int devicePage;
-        private int selected = -1;
-
-        private Panel(Player player) {
-            this.player = player;
-            this.acting = player instanceof ServerPlayer server ? server.serverLevel() : null;
-            for (int index = 0; index < portLines.length; index++) {
-                portLines[index] = Component.empty();
-            }
-            for (int index = 0; index < infoLines.length; index++) {
-                infoLines[index] = Component.empty();
-            }
-            // Never null: a null Component reaches Tooltips.asList, which is List.of and throws on null - the
-            // first client run of this panel died on exactly that, rendering the screen.
-            for (int index = 0; index < deviceTips.length; index++) {
-                deviceTips[index] = Component.empty();
-                deviceLines[index] = Component.empty();
-            }
-        }
-
-        private void pin(WirelessChannelModuleBlockEntity module) {
-            this.pinned = GlobalPos.of(module.getLevel().dimension(), module.getBlockPos());
-        }
-
-        @Nullable
-        private WirelessChannelModuleBlockEntity module() {
-            if (acting == null || pinned == null || !WirelessLinks.mayReadBlocks(acting)) {
-                return null;
-            }
-            ServerLevel owner = levelOf(pinned.dimension());
-            if (owner == null || owner.getChunkSource().getChunkNow(
-                    pinned.pos().getX() >> 4, pinned.pos().getZ() >> 4) == null) {
-                return null;
-            }
-            return owner.getBlockEntity(pinned.pos()) instanceof WirelessChannelModuleBlockEntity module
-                    ? module
-                    : null;
-        }
-
-        /** Re-reads the module and every link touching it. A no-op on the client, which has no world to read. */
-        private void refresh() {
-            if (acting == null || pinned == null) {
-                return;
-            }
-            WirelessChannelModuleBlockEntity module = module();
-            for (int index = 0; index < portLines.length; index++) {
-                portLines[index] = portLine(index, module);
-            }
-            moduleLampState = moduleLampStateOf(module);
-            infoTip = infoTipOf(module);
-            portPageText = Component.translatable("gui.neoecoprototype.wireless_module.port_current",
-                    selectedPort + 1);
-            fillInfo(module);
-            fillDevices(module);
-        }
-
-        private Component portLine(int index, @Nullable WirelessChannelModuleBlockEntity module) {
-            if (module == null) {
-                return Component.literal("--");
-            }
-            List<IGridNode> live = module.livePortNodes();
-            IGridNode node = index < live.size() ? live.get(index) : null;
-            if (node == null) {
-                return Component.translatable("gui.neoecoprototype.wireless_module.port_line_free",
-                        coloured(displayNumber(module.portChannelCapacity()), TEXT_FREE));
-            }
-            return reading(node.getUsedChannels(), node.getMaxChannels());
-        }
-
-        /**
-         * One outlet line: a click target, a bound read-out and a bound selection wash.
-         *
-         * <p>Selecting an outlet is what makes the right column mean something - it lists the links on this
-         * outlet and nothing else - so the row is a button even though the art draws no button on it.
-         */
-        private UIElement portRow(int slot) {
-            Button row = new Button().noText();
-            row.buttonStyle(style -> style
-                    .baseTexture(IGuiTexture.EMPTY)
-                    .hoverTexture(HOVER_TINT)
-                    .pressedTexture(PRESSED_TINT));
-            row.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
-                    .left(PORT_X).top(PORT_Y + slot * PORT_PITCH)
-                    .width(PORT_WIDTH).height(PORT_HEIGHT).paddingAll(0));
-            row.setOnServerClick(event -> selectPort(slot));
-            row.addEventListener(UIEvents.HOVER_TOOLTIPS, event ->
-                    event.hoverTooltips = new HoverTooltips(List.of(Component.translatable(
-                            "gui.neoecoprototype.wireless_module.tip_port", slot + 1)), null, null, null));
-
-            SelectionTint tint = new SelectionTint(slot);
-            tint.bind(DataBindingBuilder.intValS2C(() -> selectedPort).build());
-            row.addChild(tint);
-            row.addChild(chip(slot));
-            row.addChild(bound(() -> portLines[slot], Horizontal.RIGHT,
-                    PORT_TEXT_X - PORT_X, 3, PORT_TEXT_WIDTH, TITLE_HEIGHT, COLOR, LINE_FONT,
-                    TextWrap.NONE));
-            return row;
-        }
-
-        /**
-         * The state sentence under the reading. Three shapes because the three states answer different
-         * questions: idle says how many outlets are in use, healthy says all of them are, congested says the
-         * channels are gone and stops quoting a remainder of zero.
-         */
-        private Component infoTipOf(@Nullable WirelessChannelModuleBlockEntity module) {
-            if (module == null) {
-                return Component.translatable(
-                        "gui.neoecoprototype.wireless_module.info_tip_idle", 0, 0, 0);
-            }
-            long total = module.totalPortCapacity();
-            long used = module.totalPortUsed();
-            long left = Math.max(0, total - used);
-            // Written out rather than concatenated from moduleStateKey: the language guard reads this file for
-            // literal keys, and a built key is one it cannot check.
-            if (moduleLampState == LAMP_FULL) {
-                return Component.translatable(
-                        "gui.neoecoprototype.wireless_module.info_tip_congested",
-                        displayNumber(total));
-            }
-            if (moduleLampState == LAMP_USED) {
-                return Component.translatable(
-                        "gui.neoecoprototype.wireless_module.info_tip_healthy",
-                        WirelessChannelModuleBlockEntity.MAX_PORTS, displayNumber(left));
-            }
-            return Component.translatable(
-                    "gui.neoecoprototype.wireless_module.info_tip_idle",
-                    module.busyPorts(), WirelessChannelModuleBlockEntity.MAX_PORTS, displayNumber(left));
-        }
-
-        /**
-         * The module's state, in the three words the tooltip uses: idle while fewer than six outlets carry a
-         * network, healthy while all six do and the module still has channels, congested once the 192 are gone.
-         *
-         * <p>Six is {@code MAX_PORTS}: the count of outlets a network is actually hanging off, not the count of
-         * outlets that exist. Measured off the port's own connection list, because AE2 puts the trunk on every
-         * outlet and one connection means nothing landed there yet.
-         */
-        private int moduleLampStateOf(@Nullable WirelessChannelModuleBlockEntity module) {
-            if (module == null) {
-                return LAMP_FREE;
-            }
-            long total = module.totalPortCapacity();
-            long used = module.totalPortUsed();
-            int carrying = module.busyPorts();
-            if (used >= total) {
-                moduleStateKey = "congested";
-                return LAMP_FULL;
-            }
-            if (carrying >= WirelessChannelModuleBlockEntity.MAX_PORTS) {
-                moduleStateKey = "healthy";
-                return LAMP_USED;
-            }
-            moduleStateKey = "idle";
-            return LAMP_FREE;
-        }
-
-        /**
-         * An invisible box over the used/free recess, carrying the module's state as words.
-         *
-         * <p>The tooltip is a bound Component rather than a fixed key, so the text changes with the state
-         * without rebuilding the screen - the same mechanism the device rows use for their names.
-         */
-        private UIElement infoTooltip() {
-            InfoTooltip box = new InfoTooltip();
-            box.bind(DataBindingBuilder.componentS2C(() -> infoTip).build());
-            return box;
-        }
-
-        /** The module's lamp, bound to the state the whole block is in rather than to one outlet's. */
-        private OutletLamp moduleLamp() {
-            OutletLamp lamp = new OutletLamp(INFO_LAMP_X, INFO_LAMP_Y);
-            lamp.bind(DataBindingBuilder.intValS2C(() -> moduleLampState).build());
-            return lamp;
-        }
-
-        /**
-         * The three read-outs. The pool only means something while AE2 meters the outlets separately, so an
-         * ad-hoc grid says so rather than adding six zeroes into a capacity the network cannot spend.
-         */
-        private void fillInfo(@Nullable WirelessChannelModuleBlockEntity module) {
-            if (module == null) {
-                infoLines[0] = Component.translatable("gui.neoecoprototype.wireless_module.info_state",
-                        "no module");
-                infoLines[1] = Component.empty();
-                infoLines[2] = Component.empty();
-                return;
-            }
-            String controller = WirelessLinks.controllerState(acting, pinned);
-            if ("NO_CONTROLLER".equals(controller)) {
-                infoLines[0] = Component.translatable("gui.neoecoprototype.wireless_module.info_adhoc");
-                infoLines[1] = Component.empty();
-            } else if (!"CONTROLLER_ONLINE".equals(controller)) {
-                infoLines[0] = Component.translatable("gui.neoecoprototype.wireless_module.info_state",
-                        controller);
-                infoLines[1] = Component.empty();
-            } else {
-                long total = module.totalPortCapacity();
-                long used = module.totalPortUsed();
-                infoLines[0] = reading(used, total);
-                infoLines[1] = Component.translatable("gui.neoecoprototype.wireless_module.info_available",
-                        displayNumber(Math.max(0, total - used)));
-            }
-            infoLines[2] = Component.translatable("gui.neoecoprototype.wireless_module.info_dimension",
-                    dimensionName(pinned.dimension()));
-        }
-
-        /**
-         * The links on the selected outlet. A link whose edge has not been built is listed on every outlet,
-         * because it has no outlet to be on and listing it nowhere would make a recorded link unreachable from
-         * this panel.
-         */
-        private void fillDevices(@Nullable WirelessChannelModuleBlockEntity module) {
-            devices.clear();
-            for (WirelessLinks.ModuleLink row : WirelessLinks.linksOnModule(acting,
-                    ModRegistration.WIRELESS_LINKS, pinned,
-                    module == null ? List.of() : module.livePortNodes())) {
-                if (row.port() == selectedPort || row.port() < 0) {
-                    devices.add(row);
-                }
-            }
-            int pages = pageCount(devices.size(), DEVICES_PER_PAGE);
-            devicePage = Math.min(devicePage, pages - 1);
-            devicePageText = Component.translatable("gui.neoecoprototype.wireless_module.page",
-                    devicePage + 1, pages);
-            if (selected >= devices.size()) {
-                selected = -1;
-            }
-            for (int slot = 0; slot < DEVICES_PER_PAGE; slot++) {
-                int index = devicePage * DEVICES_PER_PAGE + slot;
-                if (index >= devices.size()) {
-                    deviceIcons[slot] = "";
-                    deviceTips[slot] = Component.empty();
-                    deviceLines[slot] = Component.empty();
-                    continue;
-                }
-                WirelessLinks.ModuleLink row = devices.get(index);
-                deviceIcons[slot] = WirelessLinks.iconId(acting, row.far());
-                deviceTips[slot] = WirelessLinks.nameAndCoordinates(acting, row.far());
-                // The row's own text is what the link costs, not where the far end is: the position is on the
-                // hover line, and six rows of coordinates said nothing a click on the row cannot answer.
-                WirelessLinks.Channels channels = WirelessLinks.channelsOf(acting, row.far());
-                deviceLines[slot] = channels == null
-                        ? Component.literal("--")
-                        : reading(channels.used(), channels.max());
-            }
-        }
-
-        /** One device row: a click target, the far block's icon, its position, and a bound selection wash. */
-        private UIElement deviceRow(int slot) {
-            int y = DEVICE_Y + slot * DEVICE_PITCH;
-            Button row = new Button().noText();
-            row.buttonStyle(style -> style
-                    .baseTexture(IGuiTexture.EMPTY)
-                    .hoverTexture(HOVER_TINT)
-                    .pressedTexture(PRESSED_TINT));
-            row.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
-                    .left(DEVICE_X).top(y).width(DEVICE_WIDTH).height(DEVICE_HEIGHT).paddingAll(0));
-            row.setOnServerClick(event -> select(slot));
-
-            SelectionTint tint = new SelectionTint(slot);
-            tint.bind(DataBindingBuilder.intValS2C(this::selectedSlot).build());
-            row.addChild(tint);
-
-            // Icon, position, and the whole name on hover - each on its own binding, so the row itself stays a
-            // plain button.
-            DeviceIcon icon = new DeviceIcon();
-            icon.bind(DataBindingBuilder.stringS2C(() -> deviceIcons[slot]).build());
-            row.addChild(icon);
-
-            RowTooltip tooltip = new RowTooltip(row, deviceTips[slot]);
-            tooltip.bind(DataBindingBuilder.componentS2C(() -> deviceTips[slot]).build());
-            row.addChild(tooltip);
-
-            row.addChild(bound(() -> deviceLines[slot], Horizontal.RIGHT,
-                    DEVICE_TEXT_X - DEVICE_X, 3, DEVICE_TEXT_WIDTH, TITLE_HEIGHT, COLOR,
-                    DEVICE_FONT, TextWrap.NONE));
-            return row;
-        }
-
-        /**
-         * The widget that turns the highlight counter into an outline on this client.
-         *
-         * <p>It draws nothing: it binds the counter and the two ends, and each time the counter moves it asks
-         * {@link cn.dancingsnow.neoecoprototype.client.render.LinkOutline} to put a box around both squares for
-         * a few seconds. Reusing a data binding instead of adding a packet keeps the feature inside machinery
-         * this panel already relies on for its selection wash.
-         */
-        private UIElement outlinePulse() {
-            OutlinePulse pulse = new OutlinePulse();
-            pulse.bind(DataBindingBuilder.stringS2C(() -> highlightPulse).build());
-            return pulse;
-        }
-
-        /**
-         * The widget that turns the guide counter into an open page on this client only - the other players
-         * looking at the same module keep their screen.
-         */
-        private UIElement guideChipPulse() {
-            GuidePulse pulse = new GuidePulse();
-            pulse.bind(DataBindingBuilder.stringS2C(() -> guidePulse).build());
-            return pulse;
-        }
-
-        /** The chip's press: no world effect, no reply, just a number for the client that asked. */
-        private void openGuidePage() {
-            guidePulse = Integer.toString(++guideSeq);
-        }
-
-        /** The selected device as a page-local slot number, which is what each row compares itself to. */
-        private Integer selectedSlot() {
-            if (selected < 0 || selected / DEVICES_PER_PAGE != devicePage) {
-                return -1;
-            }
-            return selected % DEVICES_PER_PAGE;
-        }
-
-        private void select(int slot) {
-            int index = devicePage * DEVICES_PER_PAGE + slot;
-            selected = index < devices.size() ? index : -1;
-            refresh();
-        }
-
-        private void turnDevicePage(int delta) {
-            int pages = pageCount(devices.size(), DEVICES_PER_PAGE);
-            devicePage = Math.floorMod(devicePage + delta, pages);
-            selected = -1;
-            refresh();
-        }
-
-        /**
-         * Which outlet the right column lists. Any index is accepted, including an outlet that has not been
-         * opened yet - its page is empty and its line says so, which is the honest reading of "free".
-         */
-        private void selectPort(int index) {
-            selectedPort = Math.max(0, Math.min(index, WirelessChannelModuleBlockEntity.MAX_PORTS - 1));
-            selected = -1;
-            refresh();
-        }
-
-        private void turnPortSelection(int delta) {
-            selectPort(Math.floorMod(selectedPort + delta, WirelessChannelModuleBlockEntity.MAX_PORTS));
-        }
-
-        @Nullable
-        private WirelessLinks.ModuleLink selectedLink() {
-            return selected >= 0 && selected < devices.size() ? devices.get(selected) : null;
-        }
-
-        /**
-         * Puts a box around both ends of the selected link, for the player who pressed the button.
-         *
-         * <p>Not a world effect: the outline is drawn by the client off a counter this panel ships, so the box
-         * appears only on the screen that asked for it. Particles were the first version and the client's
-         * verdict was that a burst of end rods is not a highlight - it does not stay on the square, and it
-         * cannot be read as "this is the thing you selected".
-         */
-        private void highlightSelected() {
-            if (acting == null) {
-                return;
-            }
-            WirelessLinks.ModuleLink link = selectedLink();
-            if (link == null) {
-                return;
-            }
-            highlightPulse = (highlightTick++) + "|" + pulse(pinned) + "|" + pulse(link.far());
-            NeoECOPrototype.LOGGER.info("highlight asked: pulse={}", highlightPulse);
-        }
-
-        /** One end of the pulse: the dimension, the position, and nothing the client has to look up. */
-        private static String pulse(GlobalPos at) {
-            return at.dimension().location() + ":" + at.pos().getX() + "," + at.pos().getY() + ","
-                    + at.pos().getZ();
-        }
-
-        private void unlinkSelected() {
-            if (acting == null) {
-                return;
-            }
-            WirelessLinks.ModuleLink link = selectedLink();
-            if (link == null) {
-                return;
-            }
-            WirelessLinks.Reply reply = WirelessLinks.unlinkLinkReply(acting,
-                    ModRegistration.WIRELESS_LINKS, pinned, link.far());
-            NeoECOPrototype.LOGGER.info("wireless module unlink: {}", reply.english());
-            selected = -1;
-            refresh();
-        }
-
-        @Nullable
-        private ServerLevel levelOf(net.minecraft.resources.ResourceKey<Level> dimension) {
-            if (acting == null) {
-                return null;
-            }
-            if (acting.dimension().equals(dimension)) {
-                return acting;
-            }
-            MinecraftServer server = acting.getServer();
-            return server == null ? null : server.getLevel(dimension);
-        }
-    }
-
     private static int pageCount(int entries, int perPage) {
         return Math.max(1, (entries + perPage - 1) / perPage);
     }
 
     /**
-     * {@code used/max} with the amount in blue and the ceiling in red - the same pair the outlet's lamp shows.
-     * Numbers only: they are not translated, and a label in front of them is what pushed this line out of its
-     * recess in the client.
+     * {@code used/max} with the amount in blue and the ceiling in red. Numbers only: they are not translated,
+     * and a label in front of them is what pushed this line out of its recess in the client.
      */
     private static Component reading(long used, long max) {
         return Component.empty()
@@ -1214,18 +2472,5 @@ public final class WirelessChannelModuleUI {
     /** AE2 reports an unbounded budget as {@link Integer#MAX_VALUE}; printing that number helps nobody. */
     private static String displayNumber(long value) {
         return value >= Integer.MAX_VALUE ? "∞" : Long.toString(value);
-    }
-
-    private static Component dimensionName(net.minecraft.resources.ResourceKey<Level> dimension) {
-        if (dimension.equals(Level.OVERWORLD)) {
-            return Component.translatable("gui.neoecoprototype.wireless_module.dim_overworld");
-        }
-        if (dimension.equals(Level.NETHER)) {
-            return Component.translatable("gui.neoecoprototype.wireless_module.dim_nether");
-        }
-        if (dimension.equals(Level.END)) {
-            return Component.translatable("gui.neoecoprototype.wireless_module.dim_end");
-        }
-        return Component.literal(dimension.location().toString());
     }
 }

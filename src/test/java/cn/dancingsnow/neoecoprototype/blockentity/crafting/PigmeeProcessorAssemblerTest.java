@@ -134,11 +134,11 @@ final class PigmeeProcessorAssemblerTest {
         assertEquals("neoecoprototype:block/stonecutting_assembler", model.get("parent").getAsString(),
                 "the pigmee model must inherit the L1 frame and swap only the texture");
         var textures = model.getAsJsonObject("textures");
-        assertEquals("neoecoprototype:block/pigmee_processor_assembler", textures.get("base").getAsString());
-        assertEquals("neoecoprototype:block/pigmee_processor_assembler", textures.get("particle").getAsString());
+        assertEquals("neoecoprototype:block/machines/assembler/pigmee_processor_assembler", textures.get("base").getAsString());
+        assertEquals("neoecoprototype:block/machines/assembler/pigmee_processor_assembler", textures.get("particle").getAsString());
 
         assertTrue(Files.exists(Path.of(
-                "src/main/resources/assets/neoecoprototype/textures/block/pigmee_processor_assembler.png")),
+                "src/main/resources/assets/neoecoprototype/textures/block/machines/assembler/pigmee_processor_assembler.png")),
                 "the copied pigmeecraft sprite must ship with the model");
         assertTrue(Files.exists(Path.of(
                 "src/main/resources/data/neoecoprototype/loot_table/blocks/pigmee_processor_assembler.json")),
@@ -148,7 +148,7 @@ final class PigmeeProcessorAssemblerTest {
         var guiStyle = JsonParser.parseString(Files.readString(Path.of(
                 "src/main/resources/assets/neoecoprototype/screens/pigmee_processor_assembler.json")))
                 .getAsJsonObject();
-        assertEquals("neoecoprototype:textures/gui/pigmee_assembler.png",
+        assertEquals("neoecoprototype:textures/guis/pigmee_assembler.png",
                 guiStyle.getAsJsonObject("background").get("texture").getAsString(),
                 "the pigmee GUI must open on the pink recolour, not the grey original");
         assertEquals("block.neoecoprototype.pigmee_processor_assembler",
@@ -156,7 +156,7 @@ final class PigmeeProcessorAssemblerTest {
                         .getAsJsonObject("text").get("translate").getAsString(),
                 "the dialog title must name the pigmee machine");
         assertTrue(Files.exists(Path.of(
-                "src/main/resources/assets/neoecoprototype/textures/gui/pigmee_assembler.png")),
+                "src/main/resources/assets/neoecoprototype/textures/guis/pigmee_assembler.png")),
                 "the pink GUI recolour must ship");
         // The grey original stays untouched for L1 and EC9; only the pigmee family maps to the pink style.
         var screen = Files.readString(Path.of(

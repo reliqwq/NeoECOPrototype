@@ -2,10 +2,10 @@
   "parent": "block/block",
   "render_type": "cutout",
   "textures": {
-    "dark": "neoecoprototype:block/ec1_me_chest/lights_on_dark",
-    "medium": "neoecoprototype:block/ec1_me_chest/lights_on_medium",
-    "bright": "neoecoprototype:block/ec1_me_chest/lights_on_bright",
-    "particle": "neoecoprototype:block/ec1_me_chest/top"
+    "dark": "neoecoprototype:block/machines/me_chest/ec1/lights_on_dark",
+    "medium": "neoecoprototype:block/machines/me_chest/ec1/lights_on_medium",
+    "bright": "neoecoprototype:block/machines/me_chest/ec1/lights_on_bright",
+    "particle": "neoecoprototype:block/machines/me_chest/ec1/top"
   },
   "elements": [
     {

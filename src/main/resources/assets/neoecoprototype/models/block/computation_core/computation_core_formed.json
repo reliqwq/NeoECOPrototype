@@ -4,11 +4,11 @@
 	"parent": "minecraft:block/block",
 	"render_type": "cutout",
 	"textures": {
-		"light": "neoecoprototype:block/computation_recolor/core/computation_core_light_a_on",
-		"particle": "neoecoprototype:block/computation_recolor/casing",
-		"top": "neoecoprototype:block/computation_recolor/casing",
-		"back": "neoecoprototype:block/computation_recolor/casing_back",
-		"side": "neoecoprototype:block/computation_recolor/casing_side"
+		"light": "neoecoprototype:block/compute/core/computation_core_light_a_on",
+		"particle": "neoecoprototype:block/compute/casing",
+		"top": "neoecoprototype:block/compute/casing",
+		"back": "neoecoprototype:block/compute/casing_back",
+		"side": "neoecoprototype:block/compute/casing_side"
 	},
 	"elements": [
 		{

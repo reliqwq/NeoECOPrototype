@@ -1,7 +1,7 @@
 {
     "parent": "neoecoprototype:block/storage_controller/controller_off_base",
     "textures": {
-        "north": "neoecoprototype:block/storage_recolor/controller/controller_north_a",
-		"screen_light": "neoecoprototype:block/storage_recolor/controller/screen_a_off"
+        "north": "neoecoprototype:block/storage/controller/controller_north_a",
+		"screen_light": "neoecoprototype:block/storage/controller/screen_a_off"
     }
 }

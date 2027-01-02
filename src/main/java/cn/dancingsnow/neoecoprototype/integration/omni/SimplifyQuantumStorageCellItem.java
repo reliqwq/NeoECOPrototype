@@ -20,6 +20,23 @@ public final class SimplifyQuantumStorageCellItem extends ECOUniversalStorageCel
         return NEOmniCellTypes.QUANTUM_OMNI.get();
     }
 
+    /**
+     * Enlarged partition inventory, same shape as {@code SimplifyStorageCellItem}'s override: the
+     * inherited OmniCells implementation pins the marks at AE2's 63 slots. The quantum matrix advertises
+     * unlimited types ({@code UNLIMITED_TYPES = -1}), so there is no total to round up from - the
+     * override feeds the five-page cap directly, which {@code pagesFor} caps at exactly
+     * {@link cn.dancingsnow.neoecoprototype.items.PagedCellConfigs#MAX_PAGES} pages. The storage backend
+     * is eco's own {@code neoecoae:quantum_omni} cell type reading the partition from
+     * {@code getConfigInventory().keySet()}, so overriding this on our own class is the whole fix -
+     * no mixin into OmniCells' class tree.
+     */
+    @Override
+    public appeng.util.ConfigInventory getConfigInventory(net.minecraft.world.item.ItemStack stack) {
+        return cn.dancingsnow.neoecoprototype.items.PagedCellConfigs.pagedInventory(stack, getKeyTypes(),
+                cn.dancingsnow.neoecoprototype.items.PagedCellConfigs.MAX_PAGES
+                        * cn.dancingsnow.neoecoprototype.items.PagedCellConfigs.PAGE_SIZE);
+    }
+
     public SimplifyQuantumStorageCellItem(Item.Properties properties, long bytes) {
         super(properties, SimplifyTier.L1, NEOmniCellTypes.QUANTUM_OMNI::get,
                 IDLE_DRAIN, UNLIMITED_TYPES, bytes);

@@ -5,9 +5,9 @@
 	"render_type": "cutout",
 	"texture_size": [128, 128],
 	"textures": {
-		"body": "neoecoprototype:block/storage_recolor/controller_formed/controller_formed",
-		"particle": "neoecoprototype:block/storage_recolor/casing",
-		"screen": "neoecoprototype:block/storage_recolor/controller/screen"
+		"body": "neoecoprototype:block/storage/controller_formed/controller_formed",
+		"particle": "neoecoprototype:block/storage/casing",
+		"screen": "neoecoprototype:block/storage/controller/screen"
 	},
 	"elements": [
 		{

@@ -24,6 +24,20 @@ public final class SimplifyComplexUniversalStorageCellItem extends ECOUniversalS
         return NEOmniCellTypes.COMPLEX_OMNI.get();
     }
 
+    /**
+     * Enlarged partition inventory, same shape as {@code SimplifyStorageCellItem}'s override: the
+     * inherited OmniCells implementation pins the marks at AE2's 63 slots no matter how many types the
+     * cell advertises, and 1024 of them stay unmarkable past the first page. The storage backend is
+     * eco's own {@code neoecoae:complex_omni} cell type reading the partition from
+     * {@code getConfigInventory().keySet()}, so overriding this on our own class is the whole fix -
+     * no mixin into OmniCells' class tree. The five-page cap lives in {@code pagesFor}.
+     */
+    @Override
+    public appeng.util.ConfigInventory getConfigInventory(net.minecraft.world.item.ItemStack stack) {
+        return cn.dancingsnow.neoecoprototype.items.PagedCellConfigs.pagedInventory(
+                stack, getKeyTypes(), TOTAL_TYPES);
+    }
+
     public SimplifyComplexUniversalStorageCellItem(Item.Properties properties, long bytes) {
         super(properties, SimplifyTier.L1, NEOmniCellTypes.COMPLEX_OMNI::get,
                 IDLE_DRAIN, TOTAL_TYPES, bytes);

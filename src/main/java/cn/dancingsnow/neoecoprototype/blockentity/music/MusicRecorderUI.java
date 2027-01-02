@@ -2,6 +2,7 @@ package cn.dancingsnow.neoecoprototype.blockentity.music;
 
 import cn.dancingsnow.neoecoae.gui.common.ECOModularUI;
 import cn.dancingsnow.neoecoprototype.NeoECOPrototype;
+import cn.dancingsnow.neoecoprototype.api.WidgetAtlas;
 import com.lowdragmc.lowdraglib2.gui.factory.BlockUIMenuType;
 import com.lowdragmc.lowdraglib2.gui.sync.bindings.IBindable;
 import com.lowdragmc.lowdraglib2.gui.sync.bindings.IDataSource;
@@ -45,9 +46,7 @@ import java.util.List;
 public final class MusicRecorderUI {
 
     private static final ResourceLocation TEXTURE =
-            NeoECOPrototype.id("textures/gui/music_recorder.png");
-    private static final ResourceLocation BUTTONS =
-            NeoECOPrototype.id("textures/gui/music_recorder_buttons.png");
+            NeoECOPrototype.id("textures/guis/music_recorder.png");
     private static final int WIDTH = 176;
     private static final int HEIGHT = 204;
 
@@ -208,12 +207,13 @@ public final class MusicRecorderUI {
         return label;
     }
 
-    /** One 10x10 glyph from the second atlas row. The plate under it handles the mouse. */
+    /** One 10x10 glyph from the glyph row of the shared button sheet. The plate under it handles the mouse. */
     private static UIElement icon(int column) {
+        var glyphs = WidgetAtlas.MUSIC_GLYPHS;
         return new UIElement()
                 .style(style -> style.backgroundTexture(
-                        SpriteTexture.of(BUTTONS).setSprite(
-                                column * 16 + GLYPH_INSET, 16 + GLYPH_INSET,
+                        SpriteTexture.of(WidgetAtlas.TEXTURE).setSprite(
+                                glyphs.u() + column * 16 + GLYPH_INSET, glyphs.v() + GLYPH_INSET,
                                 GLYPH_SIZE, GLYPH_SIZE)))
                 .setAllowHitTest(false)
                 .layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
@@ -237,9 +237,11 @@ public final class MusicRecorderUI {
         return button;
     }
 
-    /** One 16x16 plate from the first atlas row: resting, hovered, pressed. */
+    /** One 16x16 plate from the shared button sheet: resting, hovered, pressed. */
     private static IGuiTexture plate(int state) {
-        return SpriteTexture.of(BUTTONS).setSprite(state * BUTTON_SIZE, 0,
+        var plates = WidgetAtlas.MUSIC_PLATES;
+        return SpriteTexture.of(WidgetAtlas.TEXTURE).setSprite(
+                plates.u() + state * BUTTON_SIZE, plates.v(),
                 BUTTON_SIZE, BUTTON_SIZE);
     }
 

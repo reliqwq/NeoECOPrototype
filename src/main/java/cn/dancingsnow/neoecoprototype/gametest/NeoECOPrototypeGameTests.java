@@ -549,26 +549,24 @@ public final class NeoECOPrototypeGameTests {
      * were the digits 4, 6 and 9.
      *
      * <p>A suite test can say something about a badge because the addon's whole responsibility is what the
-     * tier answers and whether the file is really that size: the screen blits a fixed rectangle and the
-     * one-argument glyph is (0, 0, {@code ECOCpuTierGlyph.WIDTH}, {@code HEIGHT}), so a rescaled cell or a
-     * wrong atlas number draws the wrong pixels without throwing anything. Where it lands on the wordmark
-     * stays a client reading.</p>
+     * tier answers and whether the cell is really that size: eco blits a fixed 13x18 rectangle using the
+     * glyph's own u/v and atlas dimensions, so a wrong cell or a wrong atlas number draws the wrong pixels
+     * without throwing anything. Where it lands on the wordmark stays a client reading.</p>
      *
      * <p>Which of our three look-alike cells is the one that is pinned too, and that part is a colour
      * reading rather than a path comparison: the page it lands on is dark, so the frame has to be the dark
-     * one. {@code textures/gui/panel/computation_tier.png} and {@code storage_tier.png} carry the identical
-     * digit under a light frame and read as a pasted rectangle on that ground - reliqwq saw exactly that on
-     * 2026-11-06, three commits after the badge first went green.</p>
+     * one. {@code COMPUTATION_TIER} and {@code STORAGE_TIER} carry the identical digit under a light frame
+     * and read as a pasted rectangle on that ground - reliqwq saw exactly that on 2026-11-06, three commits
+     * after the badge first went green.</p>
      */
     @GameTest(template = "empty", batch = "cpu_tier_glyph", timeoutTicks = 100,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void ourTiersAnswerTheCraftConfirmTierBadge(GameTestHelper helper) {
         var width = cn.dancingsnow.neoecoae.api.ECOCpuTierGlyph.WIDTH;
         var height = cn.dancingsnow.neoecoae.api.ECOCpuTierGlyph.HEIGHT;
-        var expected = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
-                NeoECOPrototype.MOD_ID, "textures/gui/panel/crafting_tier.png");
-        var lightFrame = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
-                NeoECOPrototype.MOD_ID, "textures/gui/panel/computation_tier.png");
+        var expected = cn.dancingsnow.neoecoprototype.api.WidgetAtlas.TEXTURE;
+        var badgeCell = cn.dancingsnow.neoecoprototype.api.PanelSpriteAtlas.CRAFTING_TIER;
+        var lightFrameCell = cn.dancingsnow.neoecoprototype.api.PanelSpriteAtlas.COMPUTATION_TIER;
         var url = NeoECOPrototype.class.getClassLoader()
                 .getResource("assets/" + NeoECOPrototype.MOD_ID + "/" + expected.getPath());
         if (url == null) {
@@ -584,25 +582,34 @@ public final class NeoECOPrototypeGameTests {
             helper.fail(expected + " cannot be read as an image: " + failure);
             return;
         }
-        if (pixels[0] != width || pixels[1] != height) {
-            helper.fail(expected + " is " + pixels[0] + "x" + pixels[1] + " but eco blits a " + width
-                    + "x" + height + " cell from it, so the digit is drawn with the wrong pixels");
+        if (pixels[0] != cn.dancingsnow.neoecoprototype.api.WidgetAtlas.SIZE
+                || pixels[1] != cn.dancingsnow.neoecoprototype.api.WidgetAtlas.SIZE) {
+            helper.fail(expected + " is " + pixels[0] + "x" + pixels[1] + " but the tier glyph points at a "
+                    + cn.dancingsnow.neoecoprototype.api.WidgetAtlas.SIZE + " square sheet");
+            return;
+        }
+        if (badgeCell.width() != width || badgeCell.height() != height) {
+            helper.fail(badgeCell + " is " + badgeCell.width() + "x" + badgeCell.height()
+                    + " but eco blits a " + width + "x" + height + " cell, so the digit is drawn with the"
+                    + " wrong pixels");
             return;
         }
         // Same digit, different frame, and the page decides which one is right: the confirmation screen is
         // dark, so the lightest colour of the cell has to sit under the light sheet's. Reading both keeps
-        // this from being a path comparison against itself - the reference file has to fail the same ruler.
-        var badgeLightest = brightestOpaquePixel(expected);
-        var lightFrameLightest = brightestOpaquePixel(lightFrame);
+        // this from being a path comparison against itself - the reference cell has to fail the same ruler.
+        var badgeLightest = brightestOpaquePixel(expected,
+                badgeCell.u(), badgeCell.v(), badgeCell.width(), badgeCell.height());
+        var lightFrameLightest = brightestOpaquePixel(expected,
+                lightFrameCell.u(), lightFrameCell.v(), lightFrameCell.width(), lightFrameCell.height());
         if (badgeLightest < 0 || lightFrameLightest < 0) {
-            helper.fail("cannot measure the badge frames: " + expected + "=" + badgeLightest
-                    + " " + lightFrame + "=" + lightFrameLightest + " (-1 = missing or unreadable),"
+            helper.fail("cannot measure the badge frames: " + badgeCell + "=" + badgeLightest
+                    + " " + lightFrameCell + "=" + lightFrameLightest + " (-1 = missing or unreadable),"
                     + " so the sheet the tiers point at was never checked");
             return;
         }
         if (badgeLightest >= lightFrameLightest) {
-            helper.fail("the badge sheet " + expected + " tops out at rgb-sum " + badgeLightest + ", which is"
-                    + " not darker than " + lightFrame + "'s " + lightFrameLightest + " - the light frame is"
+            helper.fail("the badge cell " + badgeCell + " tops out at rgb-sum " + badgeLightest + ", which is"
+                    + " not darker than " + lightFrameCell + "'s " + lightFrameLightest + " - the light frame is"
                     + " what reads as a pasted rectangle on the confirmation screen's dark ground");
             return;
         }
@@ -636,20 +643,22 @@ public final class NeoECOPrototypeGameTests {
                         + " EC0 reading issue #153 exists to let an addon fix");
                 return;
             }
-            if (!expected.equals(glyph.texture()) || glyph.u() != 0 || glyph.v() != 0
-                    || glyph.textureWidth() != width || glyph.textureHeight() != height) {
+            if (!expected.equals(glyph.texture()) || glyph.u() != badgeCell.u()
+                    || glyph.v() != badgeCell.v()
+                    || glyph.textureWidth() != cn.dancingsnow.neoecoprototype.api.WidgetAtlas.SIZE
+                    || glyph.textureHeight() != cn.dancingsnow.neoecoprototype.api.WidgetAtlas.SIZE) {
                 helper.fail(tier + " answers texture=" + glyph.texture() + " u=" + glyph.u()
                         + " v=" + glyph.v() + " atlas=" + glyph.textureWidth() + "x" + glyph.textureHeight()
-                        + ", expected the whole " + expected + " at 0,0 in a " + width + "x" + height
-                        + " atlas - the cell is 13x18 because that is the file's own size");
+                        + ", expected cell " + badgeCell + " on " + expected);
                 return;
             }
             var statusGlyph = tier.getCraftingStatusCpuTierGlyph();
-            if (statusGlyph == null || !expected.equals(statusGlyph.texture()) || statusGlyph.u() != 0
-                    || statusGlyph.v() != 0 || statusGlyph.textureWidth() != width
-                    || statusGlyph.textureHeight() != height) {
-                helper.fail(tier + " answers status glyph=" + statusGlyph + ", expected the whole " + expected
-                        + " at 0,0 in a " + width + "x" + height + " atlas");
+            if (statusGlyph == null || !expected.equals(statusGlyph.texture())
+                    || statusGlyph.u() != badgeCell.u() || statusGlyph.v() != badgeCell.v()
+                    || statusGlyph.textureWidth() != cn.dancingsnow.neoecoprototype.api.WidgetAtlas.SIZE
+                    || statusGlyph.textureHeight() != cn.dancingsnow.neoecoprototype.api.WidgetAtlas.SIZE) {
+                helper.fail(tier + " answers status glyph=" + statusGlyph + ", expected cell " + badgeCell
+                        + " on " + expected);
                 return;
             }
         }
@@ -657,7 +666,10 @@ public final class NeoECOPrototypeGameTests {
                         + " lightest={} (light sheet {}={})",
                 tiers.size(),
                 tiers.stream().map(t -> String.valueOf(ecoTiers.getId(t))).toList(),
-                expected, pixels[0], pixels[1], width, height, badgeLightest, lightFrame, lightFrameLightest);
+                expected, pixels[0], pixels[1], badgeCell.u(), badgeCell.v(),
+                cn.dancingsnow.neoecoprototype.api.WidgetAtlas.SIZE,
+                cn.dancingsnow.neoecoprototype.api.WidgetAtlas.SIZE,
+                badgeLightest, lightFrameCell, lightFrameLightest);
         // The sweep has to be the size of the family, or "all of them answer" is only "the ones I listed".
         // Walking eco's registry is what makes that true rather than assumed: a tier that got published but
         // never added to the list above would otherwise keep its badge answer unverified and keep the suite
@@ -686,7 +698,8 @@ public final class NeoECOPrototypeGameTests {
      * read. A suite test cannot look at a screen, but it can look at the 234 pixels the screen would blit
      * and say which of two look-alike cells disappears into a dark ground and which one does not.
      */
-    private static int brightestOpaquePixel(net.minecraft.resources.ResourceLocation texture) {
+    private static int brightestOpaquePixel(net.minecraft.resources.ResourceLocation texture,
+                                            int u, int v, int width, int height) {
         var url = NeoECOPrototype.class.getClassLoader().getResource(
                 "assets/" + texture.getNamespace() + "/" + texture.getPath());
         if (url == null) {
@@ -695,8 +708,8 @@ public final class NeoECOPrototypeGameTests {
         try {
             var image = javax.imageio.ImageIO.read(url);
             int brightest = 0;
-            for (int x = 0; x < image.getWidth(); x++) {
-                for (int y = 0; y < image.getHeight(); y++) {
+            for (int y = v; y < v + height; y++) {
+                for (int x = u; x < u + width; x++) {
                     var argb = image.getRGB(x, y);
                     if ((argb >>> 24) == 0) {
                         continue;
@@ -6146,22 +6159,10 @@ public final class NeoECOPrototypeGameTests {
                 // until someone opens a CPU picker.
                 ResourceLocation.fromNamespaceAndPath(NeoECOPrototype.MOD_ID,
                         "textures/gui/tier/l1.png"),
-                // The five panel sprites eco cuts at their top-left corner once our blocks answer
-                // IHostPanelTextureProvider: 10x5 / 10x6 / 10x6 for the computation rows and 13x18 plus a
-                // 13x16 two-state strip for the storage panel. Nothing in Java loads them by name, so a
-                // deleted file would only show as a blank cell in someone's panel.
-                ResourceLocation.fromNamespaceAndPath(NeoECOPrototype.MOD_ID,
-                        "textures/gui/panel/computation_upper.png"),
-                ResourceLocation.fromNamespaceAndPath(NeoECOPrototype.MOD_ID,
-                        "textures/gui/panel/computation_core.png"),
-                ResourceLocation.fromNamespaceAndPath(NeoECOPrototype.MOD_ID,
-                        "textures/gui/panel/computation_lower.png"),
-                ResourceLocation.fromNamespaceAndPath(NeoECOPrototype.MOD_ID,
-                        "textures/gui/panel/storage_tier.png"),
-                ResourceLocation.fromNamespaceAndPath(NeoECOPrototype.MOD_ID,
-                        "textures/gui/panel/storage_marker.png"),
-                ResourceLocation.fromNamespaceAndPath(NeoECOPrototype.MOD_ID,
-                        "textures/gui/panel/host_marker.png"),
+                // The shared sheet carrying every custom button and all 16 host-panel icons. The paths our
+                // blocks hand eco are logical aliases resolved by SpriteTexturePanelAtlasMixin, so no file
+                // exists at those alias paths - deleting this one sheet blanks every panel icon at once.
+                cn.dancingsnow.neoecoprototype.api.WidgetAtlas.TEXTURE,
                 // PartModel base models, frozen by PartModels.registerModels
                 ResourceLocation.fromNamespaceAndPath(NeoECOPrototype.MOD_ID,
                         "models/part/powered_me_interface.json"),
@@ -10249,17 +10250,18 @@ public final class NeoECOPrototypeGameTests {
             var holder = new com.lowdragmc.lowdraglib2.gui.factory.BlockUIMenuType.BlockUIHolder(
                     blockUI, player, absolute, state);
             try (var stream = NeoECOPrototype.class.getResourceAsStream(
-                    "/assets/neoecoprototype/textures/gui/meteorite_dissociator_face_states.png")) {
+                    "/assets/neoecoprototype/textures/gui/widget/widgets.png")) {
                 if (stream == null) {
-                    helper.fail("the dissociator face-state atlas is missing from the classpath");
+                    helper.fail("the shared button atlas is missing from the classpath");
                     return;
                 }
-                var image = javax.imageio.ImageIO.read(stream);
-                if (image == null || image.getWidth() != 144 || image.getHeight() != 20) {
-                    helper.fail("the dissociator face-state atlas must be 144x20, not "
-                            + (image == null ? "unreadable" : image.getWidth() + "x" + image.getHeight()));
+                var sheet = javax.imageio.ImageIO.read(stream);
+                if (sheet == null || sheet.getWidth() != 256 || sheet.getHeight() != 256) {
+                    helper.fail("the shared button atlas must be 256x256, not "
+                            + (sheet == null ? "unreadable" : sheet.getWidth() + "x" + sheet.getHeight()));
                     return;
                 }
+                var image = sheet.getSubimage(0, 192, 144, 20);
                 for (int row = 0; row < 2; row++) {
                     for (int mode = 0; mode < 4; mode++) {
                         int bottom = image.getRGB(row * 72 + mode * 18 + 8, 19);
@@ -13658,7 +13660,7 @@ public final class NeoECOPrototypeGameTests {
             if ("neoecoprototype:workstation_palette".equals(json.get("type").getAsString())) {
                 var palettes = json.getAsJsonObject("palettes");
                 declared = palettes != null && palettes.has("neoecoprototype:l1")
-                        && "neoecoprototype:block/workstation/controller/colormap/neoecoprototype"
+                        && "neoecoprototype:block/working_station/controller/colormap/neoecoprototype"
                         .equals(palettes.get("neoecoprototype:l1").getAsString());
             }
         }
@@ -13666,7 +13668,7 @@ public final class NeoECOPrototypeGameTests {
         try (var imageStream = cn.dancingsnow.neoecoae.NeoECOAE.class.getResourceAsStream(
                 "/assets/neoecoae/textures/" + source + ".png");
              var paletteStream = addonAsset(ResourceLocation.parse(
-                     "neoecoprototype:textures/block/workstation/controller/colormap/neoecoprototype.png"))) {
+                     "neoecoprototype:textures/block/working_station/controller/colormap/neoecoprototype.png"))) {
             if (imageStream == null || paletteStream == null) return false;
             var image = javax.imageio.ImageIO.read(imageStream);
             var palette = javax.imageio.ImageIO.read(paletteStream);
@@ -15837,8 +15839,9 @@ public final class NeoECOPrototypeGameTests {
             return;
         }
         var energizedLamp = computationHost.getPanelTexture(energizedHost, statusPart, 0, false, false);
-        if (energizedLamp == null || !"neoecoprototype".equals(energizedLamp.getNamespace())
-                || !energizedLamp.getPath().endsWith("computation_status_0_energized.png")) {
+        if (energizedLamp == null
+                || !cn.dancingsnow.neoecoprototype.api.PanelSpriteAtlas.COMPUTATION_STATUS_0_ENERGIZED
+                        .alias().equals(energizedLamp)) {
             helper.fail("a host whose placed state carries the energized parallel core should light lamp 0"
                     + " with our own glyph - eco's lit is its endgame predicate and never fires on L1 - but"
                     + " it answered " + energizedLamp);
@@ -15861,24 +15864,27 @@ public final class NeoECOPrototypeGameTests {
                     + plainNamed + ", so the panel cannot show which core is installed");
             return;
         }
-        final int[][] wanted = {{10, 5}, {10, 6}, {10, 6}, {10, 6}, {13, 18}, {13, 16}, {13, 18}, {13, 18},
-                {13, 16}, {13, 16}, {15, 26}, {15, 26}, {15, 26}, {15, 26}, {12, 12}};
-        String[] files = {"computation_upper", "computation_core", "computation_lower",
-                "computation_core_energized", "storage_tier", "storage_marker",
-                "computation_tier", "crafting_tier", "computation_marker", "crafting_marker",
-                "computation_switch_on", "computation_switch_on_hover",
-                "crafting_mode_button_on", "crafting_mode_button_on_hover",
-                "computation_status_0_energized"};
-        for (int i = 0; i < files.length; i++) {
-            var size = pngDimensions("assets/" + NeoECOPrototype.MOD_ID + "/textures/gui/panel/"
-                    + files[i] + ".png");
-            if (size == null) {
-                helper.fail(files[i] + ".png is not on the classpath, so the panel would draw nothing");
+        var size = pngDimensions("assets/" + NeoECOPrototype.MOD_ID + "/"
+                + cn.dancingsnow.neoecoprototype.api.WidgetAtlas.TEXTURE.getPath());
+        if (size == null || size[0] != cn.dancingsnow.neoecoprototype.api.WidgetAtlas.SIZE
+                || size[1] != cn.dancingsnow.neoecoprototype.api.WidgetAtlas.SIZE) {
+            helper.fail("the shared panel/button sheet is missing or not "
+                    + cn.dancingsnow.neoecoprototype.api.WidgetAtlas.SIZE + " square");
+            return;
+        }
+        for (var cell : cn.dancingsnow.neoecoprototype.api.PanelSpriteAtlas.values()) {
+            if (cn.dancingsnow.neoecoprototype.api.PanelSpriteAtlas.fromAlias(cell.alias()) != cell) {
+                helper.fail(cell + " does not round-trip through fromAlias(" + cell.alias() + ")");
                 return;
             }
-            if (size[0] != wanted[i][0] || size[1] != wanted[i][1]) {
-                helper.fail(files[i] + ".png is " + size[0] + "x" + size[1] + ", eco cuts it at "
-                        + wanted[i][0] + "x" + wanted[i][1]);
+            if (cell.u() < 0 || cell.v() < 0
+                    || cell.u() + cell.width() > size[0] || cell.v() + cell.height() > size[1]) {
+                helper.fail(cell + " runs outside the shared sheet");
+                return;
+            }
+            if (NeoECOPrototype.class.getResource("/assets/" + NeoECOPrototype.MOD_ID + "/"
+                    + cell.alias().getPath()) != null) {
+                helper.fail(cell.alias() + " exists as a file; aliases must resolve to the shared sheet");
                 return;
             }
         }
@@ -16103,32 +16109,35 @@ public final class NeoECOPrototypeGameTests {
      * asks the <em>tier</em> about rather than the block - {@code HostPanelTier.drawMarker} reads
      * {@code IECOTier.getHostMarkerTexture()}. Both facts matter: eco's own tiers leave that method alone, so
      * answering it changes nothing on their panels, and because it is the tier answering, one file serves
-     * both machines. The file has to be 13 wide and 16 tall - eco cuts the idle bracket from its lower half
-     * and the lit one from its upper half.
+     * both machines. The cell has to be 13 wide and 16 tall - eco cuts the idle bracket from its lower half
+     * and the lit one from its upper half. It lives on the shared sheet behind a logical alias.
      */
     @GameTest(template = "empty", batch = "storage_panel_rows", timeoutTicks = 100,
             templateNamespace = NeoECOPrototype.MOD_ID)
     public static void hostMarkerComesFromTheTierAndCarriesBothHalves(GameTestHelper helper) {
         var fromTier = SimplifyTier.L1.getHostMarkerTexture();
         var fromCraftingTier = SimplifyCraftingTier.L1.getHostMarkerTexture();
+        var cell = cn.dancingsnow.neoecoprototype.api.PanelSpriteAtlas.HOST_MARKER;
         if (fromTier == null || fromCraftingTier == null) {
             helper.fail("a tier left getHostMarkerTexture() at eco's null default, so both host panels keep"
                     + " eco's painted brackets");
             return;
         }
-        if (!"neoecoprototype".equals(fromTier.getNamespace()) || !"neoecoprototype".equals(
-                fromCraftingTier.getNamespace())) {
-            helper.fail("a host marker points outside our namespace: " + fromTier + " / " + fromCraftingTier);
+        if (!cell.alias().equals(fromTier) || !cell.alias().equals(fromCraftingTier)) {
+            helper.fail("a host marker points outside our alias table: " + fromTier + " / "
+                    + fromCraftingTier + ", expected " + cell.alias());
             return;
         }
-        var size = pngDimensions("assets/" + fromTier.getNamespace() + "/" + fromTier.getPath());
+        var size = pngDimensions("assets/" + NeoECOPrototype.MOD_ID + "/"
+                + cn.dancingsnow.neoecoprototype.api.WidgetAtlas.TEXTURE.getPath());
         if (size == null) {
-            helper.fail(fromTier + " is not on the classpath, so the marker cell draws nothing");
+            helper.fail("the shared panel/button sheet is not on the classpath");
             return;
         }
-        if (size[0] != 13 || size[1] != 16) {
-            helper.fail(fromTier + " is " + size[0] + "x" + size[1]
-                    + ", eco cuts 13x8 twice from it (y=0 idle, y=8 lit)");
+        if (cell.width() != 13 || cell.height() != 16
+                || cell.u() + cell.width() > size[0] || cell.v() + cell.height() > size[1]) {
+            helper.fail(cell + " is " + cell.width() + "x" + cell.height()
+                    + " or runs outside the shared sheet; eco cuts 13x8 twice from it (y=0 idle, y=8 lit)");
             return;
         }
         helper.succeed();
@@ -16203,12 +16212,37 @@ public final class NeoECOPrototypeGameTests {
         // differ from eco's even with the same infiniteStorage=false config. A byte-for-byte guard catches
         // a future upstream sheet change that our copy failed to follow.
         byte[] ecoStorageSheet = bytesFromMod("neoecoae", ecoSheets.get("Storage-CONTROLLER_ATLAS"));
-        byte[] ourStorageSheet = bytesFromClasspath("assets/neoecoprototype/textures/gui/panel/atlas/"
+        byte[] ourStorageSheet = bytesFromClasspath("assets/neoecoprototype/textures/guis/panel/atlas/"
                 + "storage_controller.png");
         if (ecoStorageSheet == null || ourStorageSheet == null
                 || !java.util.Arrays.equals(ecoStorageSheet, ourStorageSheet)) {
             helper.fail("our storage_controller panel sheet no longer matches eco's: the bottom-right"
                     + " button cluster is painted into the background itself");
+            return;
+        }
+        // The 39x18 wordmark at the top-left of storage_widget.png is eco's own art. An earlier draft pasted
+        // a 13x18 green "1" over its first cell to feed StoragePanelTextures.tier(int), which is dead on our
+        // panels because our blocks answer STORAGE_TIER with a WidgetAtlas alias and drawName handles our
+        // non-ECOTier. Eco's wordmark has to stay intact so no duplicate badge can creep back in.
+        try (var ecoIn = java.nio.file.Files.newInputStream(
+                net.neoforged.fml.ModList.get().getModFileById("neoecoae").getFile()
+                        .findResource(ecoSheets.get("Storage-ATLAS")));
+             var ourIn = NeoECOPrototype.class.getResourceAsStream(
+                     "/assets/neoecoprototype/textures/guis/panel/atlas/storage_widget.png")) {
+            var ecoWordmark = javax.imageio.ImageIO.read(ecoIn);
+            var ourWordmark = javax.imageio.ImageIO.read(ourIn);
+            for (int y = 0; y < 18; y++) {
+                for (int x = 0; x < 39; x++) {
+                    if (ecoWordmark.getRGB(x, y) != ourWordmark.getRGB(x, y)) {
+                        helper.fail("storage_widget.png's top-left wordmark drifted from eco's at ("
+                                + x + "," + y + "); the green badge cell there is unused and must not be"
+                                + " pasted over upstream art");
+                        return;
+                    }
+                }
+            }
+        } catch (Exception failure) {
+            helper.fail("cannot compare storage_widget.png's wordmark with eco's: " + failure);
             return;
         }
         helper.succeed();
@@ -18068,8 +18102,15 @@ public final class NeoECOPrototypeGameTests {
                     + " registration: a card in the slot would fall back to REGULAR and unlock nothing");
             return;
         }
-        if (!module.sourceTypes().equals(java.util.Set.of(ourType))) {
-            helper.fail("our module claims " + module.sourceTypes() + " instead of just " + ourType
+        boolean extendedAeLoaded = net.neoforged.fml.ModList.get().isLoaded("extendedae");
+        var expectedTypes = new java.util.HashSet<ResourceLocation>();
+        expectedTypes.add(ourType);
+        if (extendedAeLoaded) {
+            expectedTypes.addAll(
+                    cn.dancingsnow.neoecoprototype.registration.EnhancedWorkstationSupport.ADAPTER_SOURCE_TYPES);
+        }
+        if (!module.sourceTypes().equals(expectedTypes)) {
+            helper.fail("our module claims " + module.sourceTypes() + " instead of " + expectedTypes
                     + ", so it is either granting more than our family or not granting it at all");
             return;
         }
@@ -18209,6 +18250,35 @@ public final class NeoECOPrototypeGameTests {
                     + " exactly what LargeWorkstationModuleInventory.isItemValid asks - the machine's module"
                     + " slot would refuse the card before any of the above could matter");
             return;
+        }
+        if (extendedAeLoaded) {
+            var enhancedCard = new ItemStack(ModRegistration.ENHANCED_WORKSTATION_CARD.get());
+            var enhancedModule = cn.dancingsnow.neoecoae.api.workstation.ECOWorkstationModules
+                    .customFromCard(enhancedCard);
+            if (enhancedModule == null || !enhancedModule.id().equals(module.id())
+                    || !cn.dancingsnow.neoecoae.recipe.LargeWorkstationModule.isUpgradeCard(enhancedCard)) {
+                helper.fail("the enhanced workstation card must resolve to " + module.id()
+                        + " and pass the module slot's isUpgradeCard check, got "
+                        + (enhancedModule == null ? "no custom module" : enhancedModule.id()));
+                return;
+            }
+            for (var extendedType : cn.dancingsnow.neoecoprototype.registration.EnhancedWorkstationSupport
+                    .ADAPTER_SOURCE_TYPES) {
+                if (!cn.dancingsnow.neoecoae.api.workstation.ECOWorkstationModules.unlocks(
+                        module.id(), extendedType)) {
+                    helper.fail("our module does not grant ExtendedAE family " + extendedType);
+                    return;
+                }
+                for (var builtin : cn.dancingsnow.neoecoae.recipe.LargeWorkstationModule.values()) {
+                    if (cn.dancingsnow.neoecoae.api.workstation.ECOWorkstationModules.unlocks(
+                            cn.dancingsnow.neoecoae.api.workstation.ECOWorkstationModules
+                                    .builtin(builtin).id(), extendedType)) {
+                        helper.fail("eco's builtin card " + builtin + " grants ExtendedAE family "
+                                + extendedType + " without our card");
+                        return;
+                    }
+                }
+            }
         }
         var fromType = cn.dancingsnow.neoecoae.api.workstation.ECOWorkstationModules.fromSourceType(ourType);
         if (fromType == null || !fromType.id().equals(module.id())) {
@@ -32173,15 +32243,12 @@ public final class NeoECOPrototypeGameTests {
             var keys = com.google.gson.JsonParser.parseString(json).getAsJsonObject();
             String itemName = keys.has("item.neoecoprototype.l1_signal_booster_card")
                     ? keys.get("item.neoecoprototype.l1_signal_booster_card").getAsString() : "";
-            String available = keys.has("gui.neoecoprototype.wireless_module.available_upgrade")
-                    ? keys.get("gui.neoecoprototype.wireless_module.available_upgrade").getAsString() : "";
-            if (itemName.isBlank() || available.isBlank()) {
-                helper.fail("lang/" + lang + ".json is missing the L1 card name or upgrade-slot hint");
+            if (itemName.isBlank()) {
+                helper.fail("lang/" + lang + ".json is missing the L1 card name");
                 return;
             }
-            if (lang.equals("zh_cn") && !available.equals("可用升级：L1信号增幅卡")) {
-                helper.fail("the Chinese upgrade-slot hint is \"" + available
-                        + "\", expected \"可用升级：L1信号增幅卡\"");
+            if (keys.has("gui.neoecoprototype.wireless_module.available_upgrade")) {
+                helper.fail("lang/" + lang + ".json still carries the retired upgrade-slot hint");
                 return;
             }
         }
@@ -34372,6 +34439,59 @@ public final class NeoECOPrototypeGameTests {
                 || stock.getStack(50) != null) {
             helper.fail("the stock tail clear regressed: slot 0=" + stock.getStack(0)
                     + ", stale slot 50=" + stock.getStack(50));
+            return;
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The enhanced card's adapters must actually put ExtendedAE's cutting and probability-fixing recipes
+     * into the station's catalog, with the fixer chance folded into a deterministic expected batch.
+     * Checking only sourceTypes and unlocks would pass even if every adapt call quietly returned null.
+     */
+    @GameTest(template = "empty", batch = "workstation_module_cards", timeoutTicks = 200,
+            templateNamespace = NeoECOPrototype.MOD_ID)
+    public static void enhancedWorkstationAdaptsCuttingAndExpectedFixing(GameTestHelper helper) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("extendedae")) {
+            helper.succeed();
+            return;
+        }
+        if (cn.dancingsnow.neoecoae.config.NEConfig.largeWorkstationIgnoreUpgradeCards) {
+            helper.fail("largeWorkstationIgnoreUpgradeCards is on, so this catalog scan would pass for the"
+                    + " wrong reason");
+            return;
+        }
+        var module = cn.dancingsnow.neoecoae.api.workstation.ECOWorkstationModules.find(
+                cn.dancingsnow.neoecoprototype.registration.ProcessorAssemblyWorkstationSupport.MODULE_ID);
+        if (module == null) {
+            helper.fail("our workstation module is not registered");
+            return;
+        }
+        var available = cn.dancingsnow.neoecoae.recipe.LargeWorkstationRecipes.getAvailable(
+                helper.getLevel(), module.id());
+        var cutter = ResourceLocation.parse("extendedae:cutter/logic_processor");
+        var fixer = ResourceLocation.parse("extendedae:fixer/certus_flawed");
+        var cutterRecipe = available.stream().filter(r -> cutter.equals(r.id())).findFirst().orElse(null);
+        var fixerRecipe = available.stream().filter(r -> fixer.equals(r.id())).findFirst().orElse(null);
+        if (cutterRecipe == null || fixerRecipe == null) {
+            helper.fail("the workstation catalog is missing " + cutter + "=" + (cutterRecipe != null)
+                    + " or " + fixer + "=" + (fixerRecipe != null));
+            return;
+        }
+        if (!cn.dancingsnow.neoecoprototype.registration.EnhancedWorkstationSupport.CIRCUIT_CUTTER
+                .equals(cutterRecipe.sourceType())
+                || cutterRecipe.display().inputItems().size() != 1
+                || cutterRecipe.energy() != 2000) {
+            helper.fail("the adapted cutter recipe is not a 2000 AE single-input contract: " + cutterRecipe);
+            return;
+        }
+        // chance 500/10000 -> 20 attempts for 1 flawless budding quartz, 20 charged certus crystals as fuel.
+        var fixed = fixerRecipe.display();
+        if (fixed.inputItems().size() != 2 || fixed.inputItems().get(0).count() != 20
+                || fixed.inputItems().get(1).count() != 20
+                || fixed.itemOutput().getCount() != 1
+                || fixerRecipe.energy() != 40000) {
+            helper.fail("the fixer chance was not folded into a 20-for-1 expected batch: " + fixerRecipe);
             return;
         }
         helper.succeed();

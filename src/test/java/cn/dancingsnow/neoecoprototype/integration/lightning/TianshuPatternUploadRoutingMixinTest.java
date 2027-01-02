@@ -71,8 +71,9 @@ final class TianshuPatternUploadRoutingMixinTest {
             }
         }
         assertTrue(constants.contains("neoecoprototype") && constants.contains("simplify_crafting_system")
-                        && constants.contains("processor_assembly_workstation_card"),
-                "the hook must whitelist our L1 crafting host and workstation card ids, got " + constants);
+                        && constants.contains("processor_assembly_workstation_card")
+                        && constants.contains("enhanced_workstation_card"),
+                "the hook must whitelist our L1 crafting host and both workstation card ids, got " + constants);
         assertTrue(overridesReturn, "the hook must override isCraftingUploadGroupId's return value");
     }
 

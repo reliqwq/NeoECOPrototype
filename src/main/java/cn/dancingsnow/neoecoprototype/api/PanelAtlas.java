@@ -28,7 +28,7 @@ public enum PanelAtlas {
     PanelAtlas(String atlas, String file) {
         this.atlas = atlas;
         this.texture = ResourceLocation.fromNamespaceAndPath(
-                NeoECOPrototype.MOD_ID, "textures/gui/panel/atlas/" + file + ".png");
+                NeoECOPrototype.MOD_ID, "textures/guis/panel/atlas/" + file + ".png");
     }
 
     /** The name eco asks with. */

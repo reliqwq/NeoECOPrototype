@@ -3,8 +3,8 @@
   "credit": "Based on Neo ECO AE Extension infinite-resource storage cell model",
   "render_type": "cutout",
   "textures": {
-    "particle": "neoecoprototype:block/storage_recolor/drive/cryotheum_infinite_cell_housing",
-    "base": "neoecoprototype:block/storage_recolor/drive/cryotheum_infinite_cell_housing"
+    "particle": "neoecoprototype:block/storage/drive/cryotheum_infinite_cell_housing",
+    "base": "neoecoprototype:block/storage/drive/cryotheum_infinite_cell_housing"
   },
   "elements": [
     {

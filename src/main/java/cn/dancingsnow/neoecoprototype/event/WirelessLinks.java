@@ -2304,7 +2304,7 @@ public final class WirelessLinks {
                 .getKey(level.getBlockState(at.pos()).getBlock()));
     }
 
-    private static IGridNode node(ServerLevel acting, GlobalPos at) {
+    public static IGridNode node(ServerLevel acting, GlobalPos at) {
         ServerLevel level = levelOf(acting, at.dimension());
         if (level == null || !chunkIsHere(level, at)) {
             return null;
@@ -2466,6 +2466,20 @@ public final class WirelessLinks {
     public static Component labelAnywhere(ServerLevel acting, GlobalPos at) {
         ServerLevel owner = levelOf(acting, at.dimension());
         return label(owner == null ? acting : owner, at);
+    }
+
+    /**
+     * The block's own display name without coordinates, for grouping the panel's device rows by type the way
+     * Lightning Tech's network management groups them. Translatable on the client, so the group row's name
+     * follows the reader's language.
+     */
+    public static Component typeName(ServerLevel acting, GlobalPos at) {
+        ServerLevel owner = levelOf(acting, at.dimension());
+        Level looking = owner == null ? acting : owner;
+        if (!looking.isLoaded(at.pos()) || looking.getBlockState(at.pos()).isAir()) {
+            return Component.literal(coordinates(at));
+        }
+        return looking.getBlockState(at.pos()).getBlock().getName().copy();
     }
 
     /**

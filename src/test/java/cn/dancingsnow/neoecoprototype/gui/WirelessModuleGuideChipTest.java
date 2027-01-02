@@ -1,6 +1,7 @@
 package cn.dancingsnow.neoecoprototype.gui;
 
 import appeng.items.tools.GuideItem;
+import cn.dancingsnow.neoecoprototype.api.WidgetAtlas;
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
@@ -20,10 +21,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The module panel's guide chip is one hand-drawn two-state sheet plus two things that are not pixels at all:
- * AE2's guide id and a page in our own resources. A renamed guide, a moved page, a re-exported sheet with its
- * second state somewhere else, or a chip that drifted off the plate's edge would leave the chip drawing the
- * wrong picture, answering nothing, or sitting on the plate's fill.
+ * The module panel's guide chip is spliced at runtime from the shared button components - the FIRST white
+ * frame capping the side column, the same 18x20 base face the side buttons use, and a 16x16 HELP icon cut from the vendored AE2 states sheet - plus two
+ * things that are not pixels at all: AE2's guide id and a page in our own resources. A renamed guide, a moved
+ * page, a re-exported sheet with its second state somewhere else, or a chip that drifted off the plate's edge
+ * would leave the chip drawing the wrong picture, answering nothing, or sitting on the plate's fill.
  *
  * <p>Every value is measured out of the shipped source and the shipped artifacts rather than copied into a
  * table here, so a repaint moves the assertions with it instead of freezing one version of the art.
@@ -33,9 +35,11 @@ class WirelessModuleGuideChipTest {
     private static final Path UI = Path.of(
             "src/main/java/cn/dancingsnow/neoecoprototype/items/WirelessChannelModuleUI.java");
     private static final Path PLATE = Path.of(
-            "src/main/resources/assets/neoecoprototype/textures/gui/wireless_channel_module.png");
-    private static final Path DECK = Path.of(
-            "src/main/resources/assets/neoecoprototype/textures/gui/wireless_channel_boosters.png");
+            "src/main/resources/assets/neoecoprototype/textures/guis/wireless_channel_module.png");
+    private static final Path SHEET = Path.of(
+            "src/main/resources/assets/neoecoprototype/textures/gui/widget/widgets.png");
+    private static final Path STATES = Path.of(
+            "src/main/resources/assets/neoecoprototype/textures/gui/vendor/ae2/states.png");
     private static final Path GUIDE_ROOT = Path.of(
             "src/main/resources/assets/neoecoprototype/ae2guide");
 
@@ -61,17 +65,31 @@ class WirelessModuleGuideChipTest {
     }
 
     @Test
-    void theNodeDetailsLabelUsesTheRequestedTextInBothLanguages() throws Exception {
+    void theNodeCardsUseTheRequestedTextInBothLanguages() throws Exception {
         for (String language : List.of("zh_cn", "en_us")) {
             String json = Files.readString(Path.of(
                     "src/main/resources/assets/neoecoprototype/lang/" + language + ".json"));
             var keys = com.google.gson.JsonParser.parseString(json).getAsJsonObject();
-            assertTrue(keys.has("gui.neoecoprototype.wireless_module.node_details"),
-                    language + ".json has no node-details label");
+            assertTrue(keys.has("gui.neoecoprototype.wireless_module.port_card_tip"),
+                    language + ".json has no node-card label");
+            assertTrue(keys.has("gui.neoecoprototype.wireless_module.node_name"),
+                    language + ".json has no tree node label");
             if (language.equals("zh_cn")) {
-                assertEquals("节点详情", keys.get("gui.neoecoprototype.wireless_module.node_details").getAsString());
+                assertEquals("节点 %1$s：通道 %2$s/%3$s",
+                        keys.get("gui.neoecoprototype.wireless_module.port_card_tip").getAsString());
             }
         }
+    }
+
+    @Test
+    void theChipTooltipUsesAe2sTwoLineGuideWording() throws Exception {
+        String source = Files.readString(UI);
+        assertTrue(source.contains("gui.tooltips.ae2.OpenGuide"),
+                "the guide chip must use AE2's OpenGuide header");
+        assertTrue(source.contains("gui.tooltips.ae2.OpenGuideDetail"),
+                "the guide chip must use AE2's OpenGuideDetail subtitle");
+        assertTrue(source.contains("ChatFormatting.GRAY"),
+                "the chip's detail line must be gray like AE2's drawTooltipWithHeader");
     }
 
     @Test
@@ -86,23 +104,22 @@ class WirelessModuleGuideChipTest {
     }
 
     /**
-     * The hand-off names the idle frame's pixel (20, 1) and the hovered frame's (52, 1) as the two that land
-     * on the plate's (1, 0): the frame's last-but-one column and its second row, because the re-export put a
-     * one-pixel outline above and left of the art. Those numbers agree only if the frame is 22 wide and the
-     * hovered state sits 32 pixels along (20 = width - 2, and 52 = 32 + 20), which is what this pins: the two
-     * states are one frame apart by exactly the pitch the hand-off draws them at, and the chip's origin
-     * follows from them rather than being copied here.
+     * The chip is spliced from the shared components: both states share the FIRST 22x24 frame that caps
+     * the side column, and the reconstructed view lines them up one beside the other so the pointer test
+     * below can walk both.
      */
     @Test
-    void theChipSheetCarriesBothStatesWhereTheHandOffPutsThem() throws Exception {
+    void theChipIsSplicedFromTheFrameTheFaceTheGlyph() throws Exception {
         int[] chip = chipSource();
         int width = chip[2];
         int height = chip[3];
         int hoverU = chip[4];
-        BufferedImage sheet = readClasspath(SHIPPED_CHIP);
-        assertTrue(sheet.getWidth() >= hoverU + width && sheet.getHeight() >= height,
-                "the sheet is " + sheet.getWidth() + "x" + sheet.getHeight() + ", so the hovered frame at u="
-                        + hoverU + " (" + width + "x" + height + ") runs off it");
+        BufferedImage sheet = chipSheet();
+        assertEquals(width * 2, sheet.getWidth(), "the two chip frames must sit side by side");
+        assertEquals(height, sheet.getHeight(), "both chip frames must share the same height");
+        assertEquals(width, hoverU, "the hovered frame must start right after the idle frame");
+        assertEquals(22, width, "the chip must be the 22-wide FIRST frame of the side column");
+        assertEquals(24, height, "the chip must be the 24-tall FIRST frame, not the standalone 29-tall one");
 
         int inkedInFrames = 0;
         int inkedAnywhere = 0;
@@ -119,104 +136,105 @@ class WirelessModuleGuideChipTest {
             }
         }
         assertEquals(inkedAnywhere, inkedInFrames,
-                "the sheet paints " + (inkedAnywhere - inkedInFrames) + " pixels outside the two states at u=0"
-                        + " and u=" + hoverU + ", so it is not the two-frame chip the hand-off delivered");
-
-        // The anchor as arithmetic: column width - 2 lands on panel column 1; the chip sits one pixel lower
-        // than the hand-off, so its row 1 lands on panel row 1.
-        assertEquals(1, chip[0] + width - 2,
-                "the chip starts at x=" + chip[0] + " and is " + width + " wide, so its column " + (width - 2)
-                        + " lands on panel column " + (chip[0] + width - 2) + " instead of the hand-off's 1");
-        assertEquals(1, chip[1] + 1, "the frame starts at y=" + chip[1] + ", so its row 1 lands on panel row "
-                + (chip[1] + 1) + " - one row below the plate's corner, which is where he asked to move it");
-        assertTrue(hoverU > width, "the hovered state starts at u=" + hoverU + ", which reaches into the idle"
-                + " frame (" + width + " wide), so the pointer would show a mix of the two");
+                "the reconstructed chip view paints pixels outside its two frames");
+        assertEquals(0, chip[1], "the frame starts at y=" + chip[1]
+                + ", so its top dark row must align with the plate's top outline");
+        assertTrue(chip[0] < 0, "the chip must hang off the plate's left edge, not sit on its body");
     }
 
     /**
-     * The pointer has to redraw the button and nothing else: the strip's bevel is what tells the player the
-     * chip is attached to the machine, so if a re-export moved the box, the whole strip would jump under the
-     * pointer. The two border columns and the two border rows are the part that must not move.
+     * The ? is the first button of the side column, not a detached chip above it: it starts on the same
+     * row and left edge as the column, uses FIRST, and shares its bottom border row with the MIDDLE frame
+     * of the first action below - the same continuous stack eco's HostSideButtonBar draws.
      */
     @Test
-    void thePointerRepaintsTheButtonAndLeavesTheStripAlone() throws Exception {
+    void theGuideChipCapsTheSideColumnWithNoGap() throws Exception {
+        int[] chip = chipSource();
+        String source = Files.readString(UI);
+        assertEquals(number(source, "SIDE_X"), chip[0],
+                "the guide chip must share the action column's left edge");
+        assertEquals(number(source, "SIDE_Y"), chip[1],
+                "the guide chip must start on the action column's top row");
+        assertEquals(number(source, "SIDE_SHARED_ROW"), 1,
+                "the guide and the first action must share one divider row");
+        assertTrue(source.contains("int top = SIDE_Y + WidgetAtlas.BUTTON_FRAME_FIRST.height() - SIDE_SHARED_ROW;"),
+                "the first action button must start on the guide's shared divider row");
+        BufferedImage sheet = ImageIO.read(SHEET.toFile());
+        var cap = WidgetAtlas.BUTTON_FRAME_FIRST;
+        var next = WidgetAtlas.BUTTON_FRAME_MIDDLE;
+        for (int x = 0; x < cap.width(); x++) {
+            assertEquals(sheet.getRGB(cap.u() + x, cap.v() + cap.height() - 1),
+                    sheet.getRGB(next.u() + x, next.v()),
+                    "the guide's bottom border row does not match the first action's top row at x=" + x);
+        }
+    }
+
+    /**
+     * The pointer repaints the button face and drops the ? glyph one pixel, the way eco's AE2IconButton
+     * translates its contents by (0,1) on hover; the frame and its bottom shadow band stay put.
+     */
+    @Test
+    void thePointerRepaintsTheButtonAndShiftsTheGlyphOnePixel() throws Exception {
         int[] chip = chipSource();
         int width = chip[2];
         int height = chip[3];
-        BufferedImage sheet = readClasspath(SHIPPED_CHIP);
-        assertEquals(idleFrameColour(sheet, width, 0, 1), hoverFrameColour(sheet, chip[4], width, 0, 1),
-                "the chip's first column changes with the pointer, so the strip's own highlight moves");
-        assertEquals(idleFrameColour(sheet, width, width - 1, 1), hoverFrameColour(sheet, chip[4], width, width - 1, 1),
-                "the chip's last column changes with the pointer, so the strip's fill moves");
+        int shift = number(Files.readString(UI), "HOVER_ICON_SHIFT");
+        assertEquals(1, shift, "the hover shift must be exactly one pixel, matching eco's AE2IconButton");
+        BufferedImage sheet = chipSheet();
         for (int x = 0; x < width; x++) {
-            assertEquals(idleFrameColour(sheet, width, x, 0), hoverFrameColour(sheet, chip[4], width, x, 0),
-                    "row 0 of the chip changes at x=" + x + ", so the strip's top edge moves");
             assertEquals(idleFrameColour(sheet, width, x, height - 1),
                     hoverFrameColour(sheet, chip[4], width, x, height - 1),
-                    "the chip's last row changes at x=" + x + ", so the strip's shadow band moves");
+                    "the chip's last row changes at x=" + x + ", so its bottom shadow band moves");
         }
 
         int left = width;
         int right = -1;
-        int top = height;
-        int bottom = -1;
         int whites = 0;
         int whiteDifference = 0;
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++) {
+        int idleGlyphY = -1;
+        int hoverGlyphY = -1;
+        for (int y = 3; y < 3 + 20; y++) {
+            for (int x = 3; x < 3 + 18; x++) {
                 int idle = idleFrameColour(sheet, width, x, y) & 0xFFFFFF;
                 int hover = hoverFrameColour(sheet, chip[4], width, x, y) & 0xFFFFFF;
                 if (idle != hover) {
                     left = Math.min(left, x);
                     right = Math.max(right, x);
-                    top = Math.min(top, y);
-                    bottom = Math.max(bottom, y);
+                }
+                if (idle == 0xF2F2F2) {
+                    whites++;
+                    idleGlyphY = Math.max(idleGlyphY, y);
+                }
+                if (hover == 0xF2F2F2) {
+                    whiteDifference++;
+                    hoverGlyphY = Math.max(hoverGlyphY, y);
                 }
             }
         }
         assertTrue(right >= 0, "the two states are identical, so the pointer would never answer");
-        assertTrue(left >= 2 && right <= width - 2 && top >= 2 && bottom <= height - 2,
-                "the pointer repaints " + left + ".." + right + " by " + top + ".." + bottom
-                        + ", which reaches the strip's border");
-
-        for (int y = top; y <= bottom; y++) {
-            for (int x = left; x <= right; x++) {
-                if ((idleFrameColour(sheet, width, x, y) & 0xFFFFFF) == 0xF2F2F2) {
-                    whites++;
-                }
-                if ((hoverFrameColour(sheet, chip[4], width, x, y) & 0xFFFFFF) == 0xF2F2F2) {
-                    whiteDifference++;
-                }
-            }
-        }
-        // The HELP glyph is the only white inside the button box - 24 pixels of it. A blank button (0) and a
-        // box painted over with the strip's fill (also 0) both read as "the glyph is gone".
+        assertTrue(left >= 0 && right <= width - 1, "the pointer repaints outside the button box");
         assertTrue(whites >= 16 && whites <= 64,
                 "the button box carries " + whites + " white pixels, so the HELP glyph is there no more");
         assertEquals(whites, whiteDifference,
                 "the glyph is " + whites + " white pixels when idle and " + whiteDifference
                         + " when hovered, so the two states draw different glyphs");
+        assertEquals(idleGlyphY + shift, hoverGlyphY,
+                "the glyph must drop one pixel under the pointer, like eco's and lightning's toolbar buttons");
     }
 
     /**
-     * The chip is painted in the plate's own three colours, which is what lets it read as part of the machine
-     * rather than as a card stuck on the window: the outline it opens with is the plate's outline, the line
-     * inside it is the plate's highlight line, and its fill is the plate's fill.
+     * The chip uses the shared button palette: the dark outline and the grey idle face with the light-blue
+     * hover face, the same colours AE2 and eco use for their own toolbar buttons.
      */
     @Test
     void theChipIsPaintedInThePlatesOwnPalette() throws Exception {
-        BufferedImage plate = ImageIO.read(PLATE.toFile());
-        BufferedImage sheet = readClasspath(SHIPPED_CHIP);
-        int highlight = plate.getRGB(1, 1) & 0xFFFFFF;
-        int fill = plate.getRGB(4, 20) & 0xFFFFFF;
-        int outline = plate.getRGB(0, 50) & 0xFFFFFF;
-        assertEquals(outline, sheet.getRGB(0, 0) & 0xFFFFFF,
-                "the chip's outer corner is not the plate's outline colour " + Integer.toHexString(outline));
-        assertEquals(highlight, sheet.getRGB(1, 1) & 0xFFFFFF,
-                "the chip's highlight line is not the plate's highlight colour "
-                        + Integer.toHexString(highlight));
-        assertEquals(fill, sheet.getRGB(2, 2) & 0xFFFFFF,
-                "the chip's fill is not the plate's fill " + Integer.toHexString(fill));
+        BufferedImage sheet = chipSheet();
+        assertEquals(0x413F54, sheet.getRGB(0, 0) & 0xFFFFFF,
+                "the chip's outer corner is not the shared button outline colour");
+        assertEquals(0x9A9FB4, sheet.getRGB(5, 5) & 0xFFFFFF,
+                "the chip's idle face is not the shared normal button grey");
+        assertEquals(0x9CD3FF, sheet.getRGB(chipSource()[4] + 5, 6) & 0xFFFFFF,
+                "the chip's hovered face is not the shared light-blue button face");
     }
 
     /**
@@ -229,7 +247,7 @@ class WirelessModuleGuideChipTest {
         int[] chip = chipSource();
         int width = chip[2];
         int height = chip[3];
-        BufferedImage sheet = readClasspath(SHIPPED_CHIP);
+        BufferedImage sheet = chipSheet();
         Map<Integer, Integer> idleCounts = new HashMap<>();
         Map<Integer, Integer> hoverCounts = new HashMap<>();
         for (int y = 0; y < height; y++) {
@@ -289,44 +307,52 @@ class WirelessModuleGuideChipTest {
                 + " wrong picture");
         assertTrue(chip[0] < 0, "the chip starts at x=" + chip[0] + ", so it is painted on the plate instead of"
                 + " hanging off its left edge");
-        assertTrue(chip[0] + chip[2] >= 1,
-                "the chip ends at x=" + (chip[0] + chip[2]) + ", so it does not reach the plate's frame and"
-                        + " reads as floating");
-        assertTrue(chip[0] + chip[2] <= firstFill + 1,
-                "the chip ends at x=" + (chip[0] + chip[2]) + " but the plate's body starts at " + firstFill
-                        + ", so the chip paints over the panel instead of only its frame");
+        assertEquals(firstFill + 1, chip[0] + chip[2],
+                "the framed chip ends at x=" + (chip[0] + chip[2]) + ", but the plate's first fill column is "
+                        + firstFill + ", so the inset button's dark right column cannot meet the plate's white"
+                        + " highlight and the frame's last column cannot meet its fill");
+        assertEquals(0, chip[1],
+                "the frame's top dark row must align with the plate's top outline, not sit three pixels above it");
+        assertTrue(chip[1] + chip[3] < plate.getHeight(),
+                "the plate is " + plate.getHeight() + " tall, so there is no row below the chip to hang from");
+    }
 
-        // Below the chip the plate's frame carries on, and the chip's last row has to hand it back: measured
-        // from the plate one row past the chip's bottom, the columns the chip paints last must already be the
-        // colours the plate goes on with.
-        BufferedImage sheet = readClasspath(SHIPPED_CHIP);
-        int below = chip[1] + chip[3];
-        assertTrue(below < plate.getHeight(), "the plate is " + plate.getHeight() + " tall, so there is no row"
-                + " below the chip to compare its seam against");
-        int lastCovered = Math.min(plate.getWidth() - 1, chip[0] + chip[2] - 1);
-        for (int plateX = Math.max(0, lastCovered - 2); plateX <= lastCovered; plateX++) {
-            int local = plateX - chip[0];
-            assertEquals(plate.getRGB(plateX, below) & 0xFFFFFF,
-                    sheet.getRGB(local, chip[3] - 1) & 0xFFFFFF,
-                    "the chip's last row paints "
-                            + Integer.toHexString(sheet.getRGB(local, chip[3] - 1))
-                            + " over the plate's " + Integer.toHexString(plate.getRGB(plateX, below))
-                            + " at column " + plateX + ", so the frame below it stops dead at the chip's"
-                            + " bottom edge");
-        }
+    /**
+     * The booster slots answer like eco's integrated workstation: AE2's "Compatible Upgrades" header plus
+     * one gray "card (max)" line, replacing the slot's vanilla item tooltip so no GuideME hint or mod name
+     * leaks into the panel.
+     */
+    @Test
+    void theBoosterSlotsUseEcosCompatibleUpgradesTooltip() throws Exception {
+        String source = Files.readString(UI);
+        assertTrue(source.contains("GuiText.CompatibleUpgrades.text()"),
+                "the booster slots must use AE2's compatible-upgrades header");
+        assertTrue(source.contains("GuiText.CompatibleUpgrade.text("),
+                "the booster slots must use AE2's gray 'card (max)' line");
+        assertTrue(source.contains("new HoverTooltips(lines, null, null, null)"),
+                "the booster slots must replace the item tooltip without carrying an ItemStack");
+        assertTrue(source.contains("event.stopLaterPropagation()"),
+                "ItemSlot's constructor registers an item-tooltip listener that runs after listeners added"
+                        + " later; without stopping it the vanilla item tooltip wins back when a card is installed");
+        assertTrue(!source.contains("available_upgrade"),
+                "the retired single-line upgrade hint must not remain in the UI source");
     }
 
     /**
      * The booster column starts on the plate's own highlight column and repaints the frame itself: its first
-     * column is the highlight white, its last is the outline dark, so the two read as one panel with no seam
-     * and no floating edge. All four values are measured out of the shipped images rather than written down
-     * here, so repainting either picture moves the assertions with it.
+     * column is the plate's fill, its last is the outline dark, and the white frame hugs each 16x16 card
+     * instead of wrapping the whole column in a second ring. All four values are measured out of the shipped
+     * images rather than written down here, so repainting either picture moves the assertions with it.
+     *
+     * <p>The plate file also carries a hand-painted hover sample off to the right of the panel, so the
+     * panel's own right edge is found by walking out from x=0 until the first transparent column, not by
+     * scanning backwards from the file's right edge.
      */
     @Test
     void theBoosterColumnContinuesThePlatesOwnFrame() throws Exception {
         BufferedImage plate = ImageIO.read(PLATE.toFile());
-        int lastPainted = -1;
-        for (int x = plate.getWidth() - 1; x >= 0; x--) {
+        int firstTransparent = -1;
+        for (int x = 0; x < plate.getWidth(); x++) {
             boolean painted = false;
             for (int y = 0; y < 200; y += 7) {
                 if ((plate.getRGB(x, y) >>> 24) != 0) {
@@ -334,52 +360,218 @@ class WirelessModuleGuideChipTest {
                     break;
                 }
             }
-            if (painted) {
-                lastPainted = x;
+            if (!painted) {
+                firstTransparent = x;
                 break;
             }
         }
+        assertTrue(firstTransparent > 0, "the plate has no transparent gap after its own body, so this guard"
+                + " is measuring something else");
+        int lastPainted = firstTransparent - 1;
         int boosterX = Integer.parseInt(group(Files.readString(UI), "BOOSTER_X\\s*=\\s*(\\d+)")[0]);
         int boosterWidth = Integer.parseInt(group(Files.readString(UI), "BOOSTER_WIDTH\\s*=\\s*(\\d+)")[0]);
-        assertEquals(lastPainted - 1, boosterX,
-                "the plate's last painted column is " + lastPainted + " (its outline) but the booster column"
-                        + " starts at " + boosterX + ", so it either leaves a gap in the frame or paints over"
-                        + " more of the plate than the frame");
+        assertEquals(lastPainted - 2, boosterX,
+                "the plate's last painted column is " + lastPainted + " (its outline) and its highlight is at "
+                        + (lastPainted - 1) + ", so the booster column must start at " + (lastPainted - 2)
+                        + " to land its own first fill column on the plate's fill and its white border on that"
+                        + " highlight instead of covering it");
         assertTrue(boosterX + boosterWidth <= 256, "the column runs past the plate file's canvas");
 
-        BufferedImage deck = ImageIO.read(DECK.toFile());
+        BufferedImage sheet = ImageIO.read(SHEET.toFile());
+        var first = cn.dancingsnow.neoecoprototype.api.WidgetAtlas.BUTTON_FRAME_MIRROR_FIRST;
+        var frame = new cn.dancingsnow.neoecoprototype.api.WidgetAtlas[]{
+                first, cn.dancingsnow.neoecoprototype.api.WidgetAtlas.BUTTON_FRAME_MIRROR_MIDDLE,
+                cn.dancingsnow.neoecoprototype.api.WidgetAtlas.BUTTON_FRAME_MIRROR_MIDDLE,
+                cn.dancingsnow.neoecoprototype.api.WidgetAtlas.BUTTON_FRAME_MIRROR_LAST
+        };
+        int[] frameTops = {0, 22, 39, 56};
+        int[] tops = {6, 23, 40, 57};
+        int deckHeight = frameTops[3] + frame[3].height();
+        BufferedImage deck = new BufferedImage(first.width(), deckHeight, BufferedImage.TYPE_INT_ARGB);
+        for (int i = 0; i < frame.length; i++) {
+            copy(sheet, frame[i], 0, frameTops[i], deck);
+            copy(sheet, cn.dancingsnow.neoecoprototype.api.WidgetAtlas.BOOSTER_CARD_ICON,
+                    2, tops[i], deck);
+        }
         assertNotEquals(plate.getRGB(lastPainted - 1, 50) & 0xFFFFFF, plate.getRGB(lastPainted, 50) & 0xFFFFFF,
                 "the plate no longer draws a highlight line and an outline at " + (lastPainted - 1) + ".."
                         + lastPainted + ", so this guard is measuring something else");
+        int highlight = plate.getRGB(lastPainted - 1, 50) & 0xFFFFFF;
+        int outline = plate.getRGB(lastPainted, 50) & 0xFFFFFF;
+        int fill = plate.getRGB(lastPainted - 2, 50) & 0xFFFFFF;
+        assertEquals(highlight, deck.getRGB(1, 10) & 0xFFFFFF,
+                "the booster's white left border must land on the plate's highlight line at "
+                        + (lastPainted - 1) + ", not one pixel right of it");
         for (int y = 0; y < deck.getHeight(); y++) {
             int left = deck.getRGB(0, y) & 0xFFFFFF;
-            int highlight = plate.getRGB(lastPainted - 1, y) & 0xFFFFFF;
-            int fill = plate.getRGB(lastPainted - 2, y) & 0xFFFFFF;
-            assertTrue(left == highlight || left == fill,
+            assertTrue(left == 0 || left == highlight || left == fill || left == outline,
                     "the deck's first column paints " + Integer.toHexString(left) + " at row " + y
                             + " over the plate's " + Integer.toHexString(highlight) + "/"
-                            + Integer.toHexString(fill) + ", so it draws a line of its own along the seam");
-            assertEquals(plate.getRGB(lastPainted, y) & 0xFFFFFF, deck.getRGB(deck.getWidth() - 1, y) & 0xFFFFFF,
-                    "the deck's last column is not the plate's outline colour at row " + y
-                            + ", so the deck floats against the screen instead of closing on the panel");
+                            + Integer.toHexString(fill) + "/" + Integer.toHexString(outline)
+                            + ", so it draws a line of its own along the seam");
+            int right = deck.getRGB(deck.getWidth() - 1, y) & 0xFFFFFF;
+            assertTrue(right == 0 || right == outline,
+                    "the deck's right edge paints " + Integer.toHexString(right) + " at row " + y
+                            + " instead of the panel's " + Integer.toHexString(outline)
+                            + ", so the deck either carries an extra white ring or floats against the screen");
         }
     }
 
-    private static final String SHIPPED_CHIP = "assets/neoecoprototype/textures/gui/wireless_channel_guide_button.png";
-
-    /** x, y, width, height and the hovered state's u, in that order, out of the shipped source. */
-    private static int[] chipSource() throws Exception {
+    /**
+     * The ? glyph is AE2's own HELP icon, cut from the vendored states sheet the way eco's
+     * HostSideButtonBar takes its icons - the panel sheet gains no cell of its own. The sub-rect has
+     * to hold the whole transparent 16x16 cell, with the ink centred inside it.
+     */
+    @Test
+    void theQuestionMarkIsAe2sHelpIconFromTheVendoredSheet() throws Exception {
         String source = Files.readString(UI);
-        assertEquals(SHIPPED_CHIP, "assets/neoecoprototype/" + group(source,
-                        "GUIDE_CHIP\\s*=\\s*NeoECOPrototype\\.id\\(\"([^\"]+)\"\\)")[0],
+        assertTrue(!source.contains("BUTTON_SAMPLE"),
+                "the chip must compose the blank base face with its own ? glyph, not the baked sample button");
+        assertTrue(source.contains("WidgetAtlas.BUTTON_BASE_NORMAL, WidgetAtlas.BUTTON_BASE_HOVER"),
+                "the chip must take the same resting/lit face pair the side buttons use");
+        assertTrue(source.contains("GUIDE_GLYPH_U, GUIDE_GLYPH_V, GUIDE_GLYPH_W, GUIDE_GLYPH_H"),
+                "the chip must cut its ? glyph out of the vendored states sheet");
+        assertTrue(source.contains("SpriteTexture.of(GUIDE_GLYPH_SHEET)"),
+                "the glyph sprite must come from the vendored AE2 states sheet");
+        assertTrue(source.contains("NeoECOPrototype.id(\"textures/gui/vendor/ae2/states.png\")"),
+                "the states sheet must be our vendored copy, not AE2's own namespace");
+        int u = number(source, "GUIDE_GLYPH_U");
+        int v = number(source, "GUIDE_GLYPH_V");
+        int w = number(source, "GUIDE_GLYPH_W");
+        int h = number(source, "GUIDE_GLYPH_H");
+        assertEquals(176, u, "the HELP icon sits at x=176 on the states sheet, like eco's ECOIcon.HELP");
+        assertEquals(0, v, "the HELP icon sits on the first row of the states sheet");
+        assertEquals(16, w, "the HELP icon is a full 16x16 cell");
+        assertEquals(16, h, "the HELP icon is a full 16x16 cell");
+        BufferedImage states = ImageIO.read(STATES.toFile());
+        int whites = 0;
+        int shadows = 0;
+        int minX = w;
+        int maxX = -1;
+        int minY = h;
+        int maxY = -1;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int argb = states.getRGB(u + x, v + y);
+                if ((argb >>> 24) == 0) {
+                    continue;
+                }
+                int rgb = argb & 0xFFFFFF;
+                assertTrue(rgb == 0xF2F2F2 || rgb == 0x4D4D67,
+                        "the HELP cell paints " + Integer.toHexString(rgb) + ", off the glyph palette");
+                if (rgb == 0xF2F2F2) {
+                    whites++;
+                } else {
+                    shadows++;
+                }
+                minX = Math.min(minX, x);
+                maxX = Math.max(maxX, x);
+                minY = Math.min(minY, y);
+                maxY = Math.max(maxY, y);
+            }
+        }
+        assertTrue(whites >= 24, "the HELP cell carries " + whites + " white pixels, too few to be the ?");
+        assertTrue(shadows >= 10, "the HELP cell lost its drop shadow");
+        assertEquals(minX, w - 1 - maxX, "the ? ink must sit centred across its 16x16 cell");
+        assertTrue(Math.abs(minY - (h - 1 - maxY)) <= 1,
+                "the ? ink must sit centred down its 16x16 cell");
+        BufferedImage plate = ImageIO.read(PLATE.toFile());
+        for (int x = 192; x < 208; x++) {
+            for (int y = 244; y < 258; y++) {
+                assertEquals(0, plate.getRGB(x, y) >>> 24,
+                        "the panel sheet must not carry a sixth ? cell at (" + x + "," + y + ")");
+            }
+        }
+    }
+
+    private static final String SHIPPED_CHIP = "assets/neoecoprototype/textures/gui/widget/widgets.png";
+
+    /**
+     * x, y, width, height and the hovered frame's offset in the reconstructed two-frame view, in that order.
+     * The chip is spliced at runtime from the FIRST frame, the 18x20 base faces and the vendored states
+     * sheet's HELP icon, so the geometry comes from {@code WidgetAtlas} and the placement from the UI source.
+     */
+    private static int[] chipSource() throws Exception {
+        var frame = cn.dancingsnow.neoecoprototype.api.WidgetAtlas.BUTTON_FRAME_FIRST;
+        var idleFace = cn.dancingsnow.neoecoprototype.api.WidgetAtlas.BUTTON_BASE_NORMAL;
+        var hoverFace = cn.dancingsnow.neoecoprototype.api.WidgetAtlas.BUTTON_BASE_HOVER;
+        String atlas = Files.readString(Path.of(
+                "src/main/java/cn/dancingsnow/neoecoprototype/api/WidgetAtlas.java"));
+        assertEquals(SHIPPED_CHIP, "assets/neoecoprototype/" + group(atlas,
+                        "TEXTURE\\s*=\\s*NeoECOPrototype\\.id\\(\"([^\"]+)\"\\)")[0],
                 "the chip reads its pixels from a sheet this guard does not open");
+        assertEquals(idleFace.width(), hoverFace.width(), "idle and hovered faces must be the same width");
+        assertEquals(idleFace.height(), hoverFace.height(), "idle and hovered faces must be the same height");
+        String source = Files.readString(UI);
         return new int[]{
-                Integer.parseInt(group(source, "GUIDE_CHIP_X\\s*=\\s*(-?\\d+)")[0]),
-                Integer.parseInt(group(source, "GUIDE_CHIP_Y\\s*=\\s*(-?\\d+)")[0]),
-                Integer.parseInt(group(source, "GUIDE_CHIP_WIDTH\\s*=\\s*(\\d+)")[0]),
-                Integer.parseInt(group(source, "GUIDE_CHIP_HEIGHT\\s*=\\s*(\\d+)")[0]),
-                Integer.parseInt(group(source, "GUIDE_CHIP_HOVER_U\\s*=\\s*(\\d+)")[0]),
+                number(source, "GUIDE_CHIP_X"),
+                number(source, "GUIDE_CHIP_Y"),
+                frame.width(),
+                frame.height(),
+                frame.width()
         };
+    }
+
+    /**
+     * The two chip states rebuilt from their components the way the UI does: the shared frame, the base
+     * face laid in the opening, and the vendored states sheet's HELP icon painted over the face where
+     * the icon's pixels are inked.
+     */
+    private static BufferedImage chipSheet() throws Exception {
+        var frame = cn.dancingsnow.neoecoprototype.api.WidgetAtlas.BUTTON_FRAME_FIRST;
+        var idleFace = cn.dancingsnow.neoecoprototype.api.WidgetAtlas.BUTTON_BASE_NORMAL;
+        var hoverFace = cn.dancingsnow.neoecoprototype.api.WidgetAtlas.BUTTON_BASE_HOVER;
+        String source = Files.readString(UI);
+        int faceX = number(source, "GUIDE_FACE_X");
+        int faceY = number(source, "GUIDE_FACE_Y");
+        int glyphX = number(source, "GUIDE_GLYPH_X");
+        int glyphY = number(source, "GUIDE_GLYPH_Y");
+        int glyphU = number(source, "GUIDE_GLYPH_U");
+        int glyphV = number(source, "GUIDE_GLYPH_V");
+        int glyphW = number(source, "GUIDE_GLYPH_W");
+        int glyphH = number(source, "GUIDE_GLYPH_H");
+        int shift = number(source, "HOVER_ICON_SHIFT");
+        assertEquals(1, shift, "the hover shift must be one pixel");
+        assertEquals(3, faceX, "the face must sit in the frame's opening, inset 3 from the left");
+        assertEquals(3, faceY, "the face must sit in the frame's opening, inset 3 from the top");
+        assertEquals(2 * (glyphX - faceX) + glyphW, idleFace.width(),
+                "the icon must be centred across the face");
+        assertEquals(2 * (glyphY - faceY) + glyphH, idleFace.height(),
+                "the icon must be centred down the face");
+        BufferedImage sheet = readClasspath(SHIPPED_CHIP);
+        BufferedImage states = ImageIO.read(STATES.toFile());
+        BufferedImage view = new BufferedImage(frame.width() * 2, frame.height(), BufferedImage.TYPE_INT_ARGB);
+        for (int side = 0; side < 2; side++) {
+            var face = side == 0 ? idleFace : hoverFace;
+            int dx = side * frame.width();
+            copy(sheet, frame, dx, 0, view);
+            copy(sheet, face, dx + faceX, faceY, view);
+            for (int y = 0; y < glyphH; y++) {
+                for (int x = 0; x < glyphW; x++) {
+                    int argb = states.getRGB(glyphU + x, glyphV + y);
+                    if ((argb >>> 24) != 0) {
+                        view.setRGB(dx + glyphX + x, glyphY + (side == 0 ? 0 : shift) + y, argb);
+                    }
+                }
+            }
+        }
+        return view;
+    }
+
+    /** filled() disables hit testing; any element that owns a RowTooltip must opt back in or the tip never shows. */
+    @Test
+    void tooltipOwnersTakeHits() throws Exception {
+        String source = Files.readString(UI);
+        for (String method : new String[]{"levelDisplay", "drainBar", "shareBar"}) {
+            String[] parts = group(source, "private UIElement " + method + "\\(\\) \\{(.*?)\\n        \\}");
+            assertTrue(parts[0].contains("new RowTooltip("), method + " must carry a tooltip");
+            assertTrue(parts[0].contains("setAllowHitTest(true)"),
+                    method + "'s tooltip is dead: filled() turns hit testing off");
+        }
+    }
+
+    private static int number(String source, String name) {
+        return Integer.parseInt(group(source, name + "\\s*=\\s*(-?\\d+)")[0]);
     }
 
     private static int idleFrameColour(BufferedImage sheet, int width, int x, int y) {
@@ -429,6 +621,15 @@ class WirelessModuleGuideChipTest {
             assertNotNull(in, path + " is not on the test classpath, so the mod that ships it is not a "
                     + "dependency any more");
             return ImageIO.read(in);
+        }
+    }
+
+    private static void copy(BufferedImage sheet, cn.dancingsnow.neoecoprototype.api.WidgetAtlas cell,
+            int dx, int dy, BufferedImage deck) {
+        for (int y = 0; y < cell.height(); y++) {
+            for (int x = 0; x < cell.width(); x++) {
+                deck.setRGB(dx + x, dy + y, sheet.getRGB(cell.u() + x, cell.v() + y));
+            }
         }
     }
 }

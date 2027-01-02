@@ -3,12 +3,12 @@
 	"credit": "Made with Blockbench",
 	"parent": "block/block",
 	"textures": {
-		"0": "neoecoprototype:block/crafting_recolor/casing",
-		"1": "neoecoprototype:block/crafting_recolor/casing_back",
-		"2": "neoecoprototype:block/crafting_recolor/casing_side",
-		"3": "neoecoprototype:block/crafting_recolor/vent_north",
-		"4": "neoecoprototype:block/crafting_recolor/casing_bottom",
-		"particle": "neoecoprototype:block/crafting_recolor/casing"
+		"0": "neoecoprototype:block/crafting/eco/casing",
+		"1": "neoecoprototype:block/crafting/eco/casing_back",
+		"2": "neoecoprototype:block/crafting/eco/casing_side",
+		"3": "neoecoprototype:block/crafting/eco/vent_north",
+		"4": "neoecoprototype:block/crafting/eco/casing_bottom",
+		"particle": "neoecoprototype:block/crafting/eco/casing"
 	},
 	"elements": [
 		{

@@ -1,6 +1,6 @@
 {
     "parent": "neoecoprototype:block/crafting_core/parallel_core_formed_base",
     "textures": {
-        "light": "neoecoprototype:block/crafting_recolor/core/parallel_core_light_a_on"
+        "light": "neoecoprototype:block/crafting/eco/core/parallel_core_light_a_on"
     }
 }

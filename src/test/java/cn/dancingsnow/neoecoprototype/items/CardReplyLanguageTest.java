@@ -215,6 +215,7 @@ final class CardReplyLanguageTest {
         while (matcher.find()) {
             keys.add(matcher.group(1));
         }
+        // The guide chip's two-line tooltip borrows AE2's OpenGuide keys instead of a module label.
         assertEquals(25, keys.size(), "wireless module panel labels found: " + keys);
 
         var en = language("en_us");

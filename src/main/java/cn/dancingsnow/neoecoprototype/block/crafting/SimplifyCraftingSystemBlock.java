@@ -2,6 +2,7 @@ package cn.dancingsnow.neoecoprototype.block.crafting;
 
 import cn.dancingsnow.neoecoae.api.IHostPanelTextureProvider;
 import cn.dancingsnow.neoecoae.blocks.crafting.ECOCraftingSystem;
+import cn.dancingsnow.neoecoprototype.api.PanelSpriteAtlas;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -55,16 +56,10 @@ public class SimplifyCraftingSystemBlock extends ECOCraftingSystem
     }
 
     /** The L1 badge, cut by eco at 13x18, and the host bracket, read as two 13x8 halves. */
-    private static final ResourceLocation PANEL_TIER = panel("crafting_tier.png");
-    private static final ResourceLocation PANEL_MARKER = panel("crafting_marker.png");
-    private static final ResourceLocation MODE_ON = panel("crafting_mode_button_on.png");
-    private static final ResourceLocation MODE_ON_HOVER = panel("crafting_mode_button_on_hover.png");
-
-    @Nullable
-    private static ResourceLocation panel(String file) {
-        return ResourceLocation.fromNamespaceAndPath(
-                cn.dancingsnow.neoecoprototype.NeoECOPrototype.MOD_ID, "textures/gui/panel/" + file);
-    }
+    private static final ResourceLocation PANEL_TIER = PanelSpriteAtlas.CRAFTING_TIER.alias();
+    private static final ResourceLocation PANEL_MARKER = PanelSpriteAtlas.CRAFTING_MARKER.alias();
+    private static final ResourceLocation MODE_ON = PanelSpriteAtlas.CRAFTING_MODE_BUTTON_ON.alias();
+    private static final ResourceLocation MODE_ON_HOVER = PanelSpriteAtlas.CRAFTING_MODE_BUTTON_ON_HOVER.alias();
 
     @Override
     @Nullable

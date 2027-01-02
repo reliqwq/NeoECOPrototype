@@ -4,15 +4,15 @@
 	"parent": "block/block",
 	"render_type": "cutout",
 	"textures": {
-		"2": "neoecoprototype:block/energized_me_chest/front_eco_drive_on",
-		"3": "neoecoprototype:block/storage_recolor/drive/drive_inside_top_bottom",
-		"4": "neoecoprototype:block/storage_recolor/drive/drive_inside",
-		"top": "neoecoprototype:block/energized_me_chest/top",
-		"bottom": "neoecoprototype:block/energized_me_chest/bottom",
-		"side": "neoecoprototype:block/energized_me_chest/side",
-		"back": "neoecoprototype:block/energized_me_chest/back",
-		"details": "neoecoprototype:block/energized_me_chest/details",
-		"particle": "neoecoprototype:block/energized_me_chest/side"
+		"2": "neoecoprototype:block/machines/me_chest/energized/front_eco_drive_on",
+		"3": "neoecoprototype:block/storage/drive/drive_inside_top_bottom",
+		"4": "neoecoprototype:block/storage/drive/drive_inside",
+		"top": "neoecoprototype:block/machines/me_chest/energized/top",
+		"bottom": "neoecoprototype:block/machines/me_chest/energized/bottom",
+		"side": "neoecoprototype:block/machines/me_chest/energized/side",
+		"back": "neoecoprototype:block/machines/me_chest/energized/back",
+		"details": "neoecoprototype:block/machines/me_chest/energized/details",
+		"particle": "neoecoprototype:block/machines/me_chest/energized/side"
 	},
 	"elements": [
 		{

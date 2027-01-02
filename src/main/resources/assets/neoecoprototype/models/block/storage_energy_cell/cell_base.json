@@ -4,9 +4,9 @@
 	"parent": "block/block",
 	"render_type": "cutout",
 	"textures": {
-		"particle": "neoecoprototype:block/storage_recolor/casing_back",
-		"south": "neoecoprototype:block/storage_recolor/casing_back",
-		"side": "neoecoprototype:block/storage_recolor/casing_side"
+		"particle": "neoecoprototype:block/storage/casing_back",
+		"south": "neoecoprototype:block/storage/casing_back",
+		"side": "neoecoprototype:block/storage/casing_side"
 	},
 	"elements": [
 		{

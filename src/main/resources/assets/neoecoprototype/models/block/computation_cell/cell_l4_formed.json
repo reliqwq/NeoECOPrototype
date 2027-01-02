@@ -3,8 +3,8 @@
 	"credit": "Made with Blockbench, made by TedXenon",
 	"parent": "block/block",
 	"textures": {
-		"base": "neoecoprototype:block/computation_recolor/drive/cell_north_a",
-		"particle": "neoecoprototype:block/computation_recolor/casing_side"
+		"base": "neoecoprototype:block/compute/drive/cell_north_a",
+		"particle": "neoecoprototype:block/compute/casing_side"
 	},
 	"elements": [
 		{

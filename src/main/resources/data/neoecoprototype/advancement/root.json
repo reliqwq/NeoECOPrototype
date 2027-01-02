@@ -13,7 +13,7 @@
     "show_toast": false,
     "announce_to_chat": false,
     "hidden": false,
-    "background": "neoecoprototype:textures/block/computation_recolor/casing.png"
+    "background": "neoecoprototype:textures/block/compute/casing.png"
   },
   "criteria": {
     "obtained": {

@@ -3,9 +3,9 @@
 	"credit": "Based on Neo ECO AE Extension storage cell model; pigcat type light",
 	"render_type": "cutout",
 	"textures": {
-		"level": "neoecoprototype:block/storage_recolor/drive/cell_level_pig",
-		"particle": "neoecoprototype:block/storage_recolor/drive/pigmee_cell_housing",
-		"base": "neoecoprototype:block/storage_recolor/drive/pigmee_cell_housing"
+		"level": "neoecoprototype:block/storage/drive/cell_level_pig",
+		"particle": "neoecoprototype:block/storage/drive/pigmee_cell_housing",
+		"base": "neoecoprototype:block/storage/drive/pigmee_cell_housing"
 	},
 	"elements": [
 		{

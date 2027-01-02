@@ -45,12 +45,12 @@ class EnergizedEnergyCellChargeFacesTest {
                 assertTrue(Files.isRegularFile(model), model + " is missing");
                 var modelJson = readJson(model).getAsJsonObject("textures");
                 String textureId = modelJson.get("all").getAsString();
-                assertEquals("neoecoprototype:block/energized_energy_cell/" + tier + "_face_" + level, textureId,
+                assertEquals("neoecoprototype:block/energy_cell/energized/" + tier + "_face_" + level, textureId,
                         "cell_" + tier + "_" + level + " does not show rung " + level);
                 assertTrue(modelJson.get("particle").getAsString().equals(textureId),
                         "cell_" + tier + "_" + level + " breaks its own face on the particle");
 
-                Path texture = ASSETS.resolve("textures/block/energized_energy_cell/" + tier + "_face_"
+                Path texture = ASSETS.resolve("textures/block/energy_cell/energized/" + tier + "_face_"
                         + level + ".png");
                 assertTrue(Files.isRegularFile(texture), texture + " is missing");
                 BufferedImage image = ImageIO.read(texture.toFile());
@@ -103,7 +103,7 @@ class EnergizedEnergyCellChargeFacesTest {
         for (String tier : new String[]{"16g", "512g"}) {
             assertTrue(!Files.exists(ASSETS.resolve("models/block/energized_energy_cell/cell_" + tier + ".json")),
                     "cell_" + tier + ".json is unreferenced now and must not ship");
-            assertTrue(!Files.exists(ASSETS.resolve("textures/block/energized_energy_cell/face_" + tier + ".png")),
+            assertTrue(!Files.exists(ASSETS.resolve("textures/block/energy_cell/energized/face_" + tier + ".png")),
                     "face_" + tier + ".png is unreferenced now and must not ship");
         }
     }

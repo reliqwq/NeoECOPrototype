@@ -11,19 +11,24 @@
     "CraftingUnit4MInstallMixin",
     "ExtendedAEPatternUpgradeMixin",
     "EnergyServiceRequesterReAddMixin",
+    "EcoCellConfigPagingMixin",
+    "EcoUniversalCellConfigPagingMixin",
     "LightningPatternProviderUpgradeMixin",
+    "CreativeCellConfigPagingMixin",
     "PigmeeDisassemblySoundMixin",
     "PigmeePortableCellEcoInterfaceMixin",
     "PigmeeStorageCellEcoBridgeMixin",
     "TianshuPatternUploadRoutingMixin",
     "WorkbenchPagedTailGuardMixin",
+    "WorkstationEnhancedCardAliasMixin",
     "InterfaceLogicAccess"
   ],
   "client": [
     "ECOComputationCellFlipMixin",
     "FixedBlockEntityRenderersMixin",
     "RenderChunkRegionAccess",
-    "SlotYAccessor"
+    "SlotYAccessor",
+    "SpriteTexturePanelAtlasMixin"
   ],
   "injectors": {
     "defaultRequire": 1

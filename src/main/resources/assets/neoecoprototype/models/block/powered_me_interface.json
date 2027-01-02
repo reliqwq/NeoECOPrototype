@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "neoecoprototype:block/powered_me_interface"
+    "all": "neoecoprototype:block/machines/interface/powered_me_interface"
   }
 }

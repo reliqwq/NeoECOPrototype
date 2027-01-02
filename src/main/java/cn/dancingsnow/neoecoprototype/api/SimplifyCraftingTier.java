@@ -128,8 +128,7 @@ public enum SimplifyCraftingTier implements IECOTier {
     /** Same brackets as {@link SimplifyTier#getHostMarkerTexture()}; eco asks each tier separately. */
     @Override
     public net.minecraft.resources.ResourceLocation getHostMarkerTexture() {
-        return ResourceLocation.fromNamespaceAndPath("neoecoprototype",
-                "textures/gui/panel/host_marker.png");
+        return PanelSpriteAtlas.HOST_MARKER.alias();
     }
 
     /**
@@ -142,8 +141,9 @@ public enum SimplifyCraftingTier implements IECOTier {
      */
     @Override
     public cn.dancingsnow.neoecoae.api.ECOCpuTierGlyph getCraftConfirmCpuTierGlyph() {
-        return new cn.dancingsnow.neoecoae.api.ECOCpuTierGlyph(ResourceLocation.fromNamespaceAndPath(
-                "neoecoprototype", "textures/gui/panel/crafting_tier.png"));
+        var cell = PanelSpriteAtlas.CRAFTING_TIER;
+        return new cn.dancingsnow.neoecoae.api.ECOCpuTierGlyph(WidgetAtlas.TEXTURE,
+                cell.u(), cell.v(), WidgetAtlas.SIZE, WidgetAtlas.SIZE);
     }
 
     @Override

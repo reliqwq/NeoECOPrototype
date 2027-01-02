@@ -35,7 +35,7 @@ PROVENANCE_ECO = {
     "item/storage_recolor/eco_cell_status_light.png",
     "item/eco_cells/cryotheum_infinite_cell.png",
     "item/eco_cells/cell_status_light.png",
-    "block/storage_recolor/drive/cryotheum_infinite_cell_housing.png",
+    "block/storage/drive/cryotheum_infinite_cell_housing.png",
 }
 PROVENANCE_AE2 = {
     "item/grette_crystal_dust.png",
@@ -47,8 +47,8 @@ PROVENANCE_AE2 = {
     "block/grette_chiseled_crystal_block_side.png",
     "block/grette_chiseled_crystal_block_side_pulse.png",
 } | {
-    f"block/{chest}/lights_on_{layer}.png"
-    for chest in ("ec1_me_chest", "energized_me_chest")
+    f"block/machines/me_chest/{chest}/lights_on_{layer}.png"
+    for chest in ("ec1", "energized")
     for layer in ("bright", "medium", "dark")
 }
 SOURCES = {

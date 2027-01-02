@@ -4,9 +4,9 @@
   "parent": "block/block",
   "render_type": "cutout",
   "textures": {
-    "particle": "neoecoprototype:block/storage_recolor/me_bus_network",
-    "block": "neoecoprototype:block/storage_recolor/me_bus_network",
-    "lights": "neoecoprototype:block/storage_recolor/me_bus_network_light"
+    "particle": "neoecoprototype:block/storage/me_bus_network",
+    "block": "neoecoprototype:block/storage/me_bus_network",
+    "lights": "neoecoprototype:block/storage/me_bus_network_light"
   },
   "elements": [
     {

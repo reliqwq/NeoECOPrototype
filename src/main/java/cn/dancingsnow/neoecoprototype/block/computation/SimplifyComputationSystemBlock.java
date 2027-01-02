@@ -3,6 +3,7 @@ package cn.dancingsnow.neoecoprototype.block.computation;
 import cn.dancingsnow.neoecoae.api.IHostPanelTextureProvider;
 import cn.dancingsnow.neoecoae.blocks.NEBlock;
 import cn.dancingsnow.neoecoae.blocks.computation.ECOComputationSystem;
+import cn.dancingsnow.neoecoprototype.api.PanelSpriteAtlas;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -135,17 +136,11 @@ public class SimplifyComputationSystemBlock extends ECOComputationSystem
     }
 
     /** The L1 badge, cut by eco at 13x18, and the host bracket, read as two 13x8 halves. */
-    private static final ResourceLocation PANEL_TIER = panel("computation_tier.png");
-    private static final ResourceLocation PANEL_MARKER = panel("computation_marker.png");
-    private static final ResourceLocation SWITCH_ON = panel("computation_switch_on.png");
-    private static final ResourceLocation SWITCH_ON_HOVER = panel("computation_switch_on_hover.png");
-    private static final ResourceLocation STATUS_0_ENERGIZED = panel("computation_status_0_energized.png");
-
-    @Nullable
-    private static ResourceLocation panel(String file) {
-        return ResourceLocation.fromNamespaceAndPath(
-                cn.dancingsnow.neoecoprototype.NeoECOPrototype.MOD_ID, "textures/gui/panel/" + file);
-    }
+    private static final ResourceLocation PANEL_TIER = PanelSpriteAtlas.COMPUTATION_TIER.alias();
+    private static final ResourceLocation PANEL_MARKER = PanelSpriteAtlas.COMPUTATION_MARKER.alias();
+    private static final ResourceLocation SWITCH_ON = PanelSpriteAtlas.COMPUTATION_SWITCH_ON.alias();
+    private static final ResourceLocation SWITCH_ON_HOVER = PanelSpriteAtlas.COMPUTATION_SWITCH_ON_HOVER.alias();
+    private static final ResourceLocation STATUS_0_ENERGIZED = PanelSpriteAtlas.COMPUTATION_STATUS_0_ENERGIZED.alias();
 
     @Override
     @Nullable

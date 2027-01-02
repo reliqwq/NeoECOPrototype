@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "neoecoprototype:block/subsystem_channel_module/side",
-    "north": "neoecoprototype:block/subsystem_channel_module/front",
-    "south": "neoecoprototype:block/subsystem_channel_module/back",
-    "east": "neoecoprototype:block/subsystem_channel_module/side",
-    "west": "neoecoprototype:block/subsystem_channel_module/side",
-    "up": "neoecoprototype:block/subsystem_channel_module/top",
+    "particle": "neoecoprototype:block/machines/communication/subsystem_channel_module/side",
+    "north": "neoecoprototype:block/machines/communication/subsystem_channel_module/front",
+    "south": "neoecoprototype:block/machines/communication/subsystem_channel_module/back",
+    "east": "neoecoprototype:block/machines/communication/subsystem_channel_module/side",
+    "west": "neoecoprototype:block/machines/communication/subsystem_channel_module/side",
+    "up": "neoecoprototype:block/machines/communication/subsystem_channel_module/top",
     "down": "ae2:block/generics/bottom"
   },
   "elements": [

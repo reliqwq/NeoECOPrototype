@@ -12,9 +12,11 @@ import appeng.client.gui.style.Text;
 import appeng.client.gui.style.TextAlignment;
 import appeng.client.gui.style.Position;
 import appeng.client.gui.widgets.IconButton;
+import appeng.core.localization.ButtonToolTips;
 import appeng.menu.SlotSemantics;
 import cn.dancingsnow.neoecoae.grid.storage.cell.ECOStorageCellSettings;
 import cn.dancingsnow.neoecoprototype.NeoECOPrototype;
+import cn.dancingsnow.neoecoprototype.api.WidgetAtlas;
 import cn.dancingsnow.neoecoprototype.menu.EnergizedMEChestMenu;
 import guideme.GuidesCommon;
 import guideme.PageAnchor;
@@ -25,14 +27,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
+import java.util.List;
+
 public class EnergizedMEChestScreen extends AEBaseScreen<EnergizedMEChestMenu> {
     private static final ScreenStyle STYLE = loadStyle();
     private static final ResourceLocation GUIDE_ID = ResourceLocation.fromNamespaceAndPath("ae2", "guide");
     private static final ResourceLocation GUIDE_PAGE =
             NeoECOPrototype.id("neoecoprototype_intro/storage_system.md");
-    private static final ResourceLocation GUI_TEXTURE =
-            NeoECOPrototype.id("textures/gui/energized_me_chest.png");
-
     private final Slot cellSlot;
     private final ToolbarButton guideButton;
     private final ToolbarButton cellWorkbenchButton;
@@ -41,12 +42,14 @@ public class EnergizedMEChestScreen extends AEBaseScreen<EnergizedMEChestMenu> {
         super(menu, playerInventory, title, STYLE);
         widgets.addOpenPriorityButton();
         cellSlot = menu.getSlots(SlotSemantics.STORAGE_CELL).get(0);
-        guideButton = new ToolbarButton(Icon.HELP, 0, 25, 0, 4, 18,
+        guideButton = new ToolbarButton(Icon.HELP, WidgetAtlas.BUTTON_FRAME_FIRST, 3,
+                WidgetAtlas.CHEST_HELP_NORMAL, WidgetAtlas.CHEST_HELP_HOVER,
                 pressed -> GuidesCommon.openGuide(getPlayer(), GUIDE_ID, PageAnchor.page(GUIDE_PAGE)),
-                Component.translatable("gui.neoecoprototype.energized_me_chest.guide"));
-        cellWorkbenchButton = new ToolbarButton(Icon.COG, 25, 27, 32, 1, 22,
+                List.of(ButtonToolTips.OpenGuide.text(), ButtonToolTips.OpenGuideDetail.text()));
+        cellWorkbenchButton = new ToolbarButton(Icon.COG, WidgetAtlas.BUTTON_FRAME_LAST, 1,
+                WidgetAtlas.CHEST_GEAR_NORMAL, WidgetAtlas.CHEST_GEAR_HOVER,
                 pressed -> menu.sendCellWorkbenchRequest(),
-                Component.translatable("gui.neoecoprototype.energized_me_chest.configure"));
+                List.of(Component.translatable("gui.neoecoprototype.energized_me_chest.configure")));
     }
 
     @Override
@@ -57,8 +60,11 @@ public class EnergizedMEChestScreen extends AEBaseScreen<EnergizedMEChestMenu> {
     @Override
     protected void init() {
         super.init();
+        // Frame coordinates: the 18x20 button cell sits at x+3, y+3 in FIRST and x+3, y+1 in LAST,
+        // so the two frames share their 1px divider row. The frames align with the panel's top edge
+        // and right up to its left border; button art lands at leftPos-16, topPos+3 / topPos+24.
         guideButton.setPosition(leftPos - 19, topPos);
-        cellWorkbenchButton.setPosition(leftPos - 19, topPos + 25);
+        cellWorkbenchButton.setPosition(leftPos - 19, topPos + 23);
         addRenderableWidget(guideButton);
         addRenderableWidget(cellWorkbenchButton);
     }
@@ -108,29 +114,27 @@ public class EnergizedMEChestScreen extends AEBaseScreen<EnergizedMEChestMenu> {
     }
 
     private final class ToolbarButton extends IconButton {
-        private static final int WIDTH = 22;
-        private static final int TEXTURE_WIDTH = 25;
-        private static final int ICON_HEIGHT = 20;
+        private static final int BUTTON_INSET_X = 3;
 
         private final Icon icon;
-        private final int slotY;
-        private final int slotHeight;
-        private final int hoverY;
-        private final int hoverOffsetY;
-        private final int hoverWidth;
+        private final WidgetAtlas frame;
+        private final int buttonInsetY;
+        private final WidgetAtlas normal;
+        private final WidgetAtlas hover;
+        private final List<Component> tooltipLines;
 
-        private ToolbarButton(Icon icon, int slotY, int slotHeight, int hoverY, int hoverOffsetY, int hoverWidth,
-                Button.OnPress onPress, Component message) {
+        private ToolbarButton(Icon icon, WidgetAtlas frame, int buttonInsetY,
+                WidgetAtlas normal, WidgetAtlas hover, Button.OnPress onPress,
+                List<Component> tooltipLines) {
             super(onPress);
             this.icon = icon;
-            this.slotY = slotY;
-            this.slotHeight = slotHeight;
-            this.hoverY = hoverY;
-            this.hoverOffsetY = hoverOffsetY;
-            this.hoverWidth = hoverWidth;
-            setWidth(WIDTH);
-            setHeight(slotHeight);
-            setMessage(message);
+            this.frame = frame;
+            this.buttonInsetY = buttonInsetY;
+            this.normal = normal;
+            this.hover = hover;
+            this.tooltipLines = tooltipLines;
+            setWidth(frame.width());
+            setHeight(frame.height());
         }
 
         @Override
@@ -138,16 +142,24 @@ public class EnergizedMEChestScreen extends AEBaseScreen<EnergizedMEChestMenu> {
             return icon;
         }
 
+        /** AE2's ITooltip route: header line white, detail lines gray, same as OpenGuideButton. */
+        @Override
+        public List<Component> getTooltipMessage() {
+            return tooltipLines;
+        }
+
         @Override
         public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
             if (!visible) {
                 return;
             }
-            graphics.blit(GUI_TEXTURE, getX(), getY(), 0, slotY, TEXTURE_WIDTH, slotHeight, 256, 256);
-            if (isHovered()) {
-                graphics.blit(GUI_TEXTURE, getX() + 3, getY() + hoverOffsetY, 208, hoverY,
-                        hoverWidth, ICON_HEIGHT, 256, 256);
-            }
+            graphics.blit(WidgetAtlas.TEXTURE, getX(), getY(),
+                    frame.u(), frame.v(), frame.width(), frame.height(),
+                    WidgetAtlas.SIZE, WidgetAtlas.SIZE);
+            WidgetAtlas cell = isHovered() ? hover : normal;
+            graphics.blit(WidgetAtlas.TEXTURE, getX() + BUTTON_INSET_X, getY() + buttonInsetY,
+                    cell.u(), cell.v(), cell.width(), cell.height(),
+                    WidgetAtlas.SIZE, WidgetAtlas.SIZE);
         }
     }
 }
