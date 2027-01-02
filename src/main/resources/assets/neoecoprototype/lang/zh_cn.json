@@ -888,8 +888,6 @@
 
   "gui.neoecoprototype.wireless_module.tip_bar_ports": "节点占比 %1$s",
 
-  "gui.neoecoprototype.wireless_module.bar_channels": "%1$s",
-
   "gui.neoecoprototype.wireless_module.bar_ports": "%1$s",
 
   "gui.neoecoprototype.wireless_module.node_name": "节点 %1$s",

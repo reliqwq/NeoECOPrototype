@@ -85,7 +85,8 @@ import javax.annotation.Nullable;
  *   scrollbar thumb.</li>
  *   <li>The middle band: three switches that read the module's health (controller, free channels, devices all
  *   online), and two recessed bars that meter the whole module - total channel drain on the top one, each
- *   node's share underneath. Each bar carries a label and value in the gap above it, like the storage host.</li>
+ *   node's share underneath. Only the lower one carries a percentage in the gap above it; the drain bar's
+ *   raw channel counts stay in its tooltip.</li>
  * </ul>
  *
  * <p>Nothing here is a GameTest surface - LDLib2 screens never run headless - so the layout claims are intent
@@ -155,7 +156,8 @@ public final class WirelessChannelModuleUI {
      * white lines at 161 and 167. The moving thumb is the artist's separate 5x15 framed cell at
      * 无线通讯.png (192,128) - navy border, light-blue inner border, slate centre, dark-blue foot -
      * vendored into widgets.png as {@link WidgetAtlas#SCROLL_THUMB}. Drawing only the slate body over the
-     * track would make the thumb invisible against its own background, so the framed cell is what travels.
+     * track would make the thumb invisible against its own background, so the framed cell is what travels,
+     * and the track behind it is the plate's cap row stretched dark (see {@code TRACK_BODY_TEXTURE}).
      */
     private static final int THUMB_U = WidgetAtlas.SCROLL_THUMB.u();
     private static final int THUMB_V = WidgetAtlas.SCROLL_THUMB.v();
@@ -300,6 +302,12 @@ public final class WirelessChannelModuleUI {
     private static final int SCROLL_THUMB_X = 162;
     private static final int SCROLL_Y = 39;
     private static final int SCROLL_TRACK_HEIGHT = 82;
+    /**
+     * The thumb never grows past half the track. A tree that fits would otherwise stretch it over the whole
+     * column, and since the framed thumb's slate centre is the plate's own track colour, a full-height thumb
+     * reads as baked art rather than as something to grab.
+     */
+    private static final int THUMB_MAX_H = SCROLL_TRACK_HEIGHT / 2;
 
     // ==================== the middle band ====================
 
@@ -310,9 +318,8 @@ public final class WirelessChannelModuleUI {
     /** Two 91x10 recessed bars: actual channel occupancy on top, busy-node share underneath. */
     private static final int BAR_X = 77;
     private static final int BAR_WIDTH = 91;
-    /** The readings sit in the gaps above each recess, like the host's energy and byte labels. */
-    private static final int BAR1_READING_Y = 122;
-    private static final int BAR2_READING_Y = 142;
+    /** The reading sits in the gap above the lower recess; the upper bar reads only through its tooltip. */
+    private static final int BAR_READING_Y = 142;
     private static final int BAR_READING_HEIGHT = 6;
     private static final int BAR1_Y = 132;
     private static final int BAR2_Y = 149;
@@ -459,9 +466,9 @@ public final class WirelessChannelModuleUI {
                 .style(style -> style.overflowVisible(true).backgroundTexture(
                         SpriteTexture.of(TEXTURE).setSprite(0, 0, WIDTH, HEIGHT)));
 
-        // Header: title on the plate's empty top band, the search slot and network status below it.
+        // Header: title flush left on the plate's empty top band, the search slot and network status below it.
         root.addChild(label(Component.translatable("gui.neoecoprototype.wireless_module.title"),
-                Horizontal.CENTER, TITLE_X, TITLE_Y, TITLE_WIDTH, TITLE_HEIGHT, COLOR, TITLE_FONT));
+                Horizontal.LEFT, TITLE_X, TITLE_Y, TITLE_WIDTH, TITLE_HEIGHT, COLOR, TITLE_FONT));
         root.addChild(panel.searchField());
         root.addChild(panel.levelDisplay());
 
@@ -489,11 +496,9 @@ public final class WirelessChannelModuleUI {
         root.addChild(panel.healthSwitch(0, "gui.neoecoprototype.wireless_module.tip_switch_controller"));
         root.addChild(panel.healthSwitch(1, "gui.neoecoprototype.wireless_module.tip_switch_free"));
         root.addChild(panel.healthSwitch(2, "gui.neoecoprototype.wireless_module.tip_switch_fault"));
-        root.addChild(bound(() -> panel.barReadings[0], Horizontal.RIGHT,
-                BAR_X, BAR1_READING_Y, BAR_WIDTH, BAR_READING_HEIGHT, COLOR, 7, TextWrap.NONE));
         root.addChild(panel.drainBar());
-        root.addChild(bound(() -> panel.barReadings[1], Horizontal.RIGHT,
-                BAR_X, BAR2_READING_Y, BAR_WIDTH, BAR_READING_HEIGHT, COLOR, 7, TextWrap.NONE));
+        root.addChild(bound(() -> panel.portReading, Horizontal.RIGHT,
+                BAR_X, BAR_READING_Y, BAR_WIDTH, BAR_READING_HEIGHT, COLOR, 7, TextWrap.NONE));
         root.addChild(panel.shareBar());
         root.addChild(bound(() -> panel.treePageText, Horizontal.CENTER,
                 PAGE_TEXT_X, PAGER_Y + 3, PAGE_TEXT_WIDTH, TITLE_HEIGHT, COLOR, 7, TextWrap.NONE));
@@ -1245,10 +1250,12 @@ public final class WirelessChannelModuleUI {
         }
     }
 
-    /** The plate's baked slate track body, used to flatten its resting cap before drawing the moving thumb. */
+    /**
+     * The plate's own two-pixel cap row, stretched over the whole column: the groove has to sit darker than
+     * the framed thumb's slate centre, or a capped thumb still blends into the track it travels on.
+     */
     private static final SpriteTexture TRACK_BODY_TEXTURE = SpriteTexture.of(TEXTURE)
-            .setSprite(SCROLL_THUMB_X, SCROLL_Y + THUMB_TOP_H,
-                    THUMB_W, SCROLL_TRACK_HEIGHT - THUMB_TOP_H);
+            .setSprite(SCROLL_THUMB_X, SCROLL_Y, THUMB_W, THUMB_TOP_H);
     /** The 5x15 framed thumb, split into three horizontal slices so stretching keeps its borders crisp. */
     private static final SpriteTexture THUMB_TOP_TEXTURE = SpriteTexture.of(WidgetAtlas.TEXTURE)
             .setSprite(THUMB_U, THUMB_V, THUMB_W, THUMB_TOP_H);
@@ -1289,7 +1296,8 @@ public final class WirelessChannelModuleUI {
     }
 
     /**
-     * A webpage-style scrollbar: the framed thumb's height follows the visible share of the tree, the wheel
+     * A webpage-style scrollbar: the framed thumb's height follows the visible share of the tree but stops at
+     * half the track, so a tree that fits still shows a grabbable block over a darker groove; the wheel
      * moves a row at a time, a groove click jumps there, and dragging tracks the pointer continuously. The
      * server owns the actual row offset, so every gesture sends a C2S request; a local preview keeps the
      * thumb moving smoothly until the reply lands.
@@ -1332,7 +1340,8 @@ public final class WirelessChannelModuleUI {
 
         private int thumbHeight() {
             int total = maxScroll + TREE_ROWS;
-            return Math.max(THUMB_H, SCROLL_TRACK_HEIGHT * TREE_ROWS / Math.max(TREE_ROWS, total));
+            int share = SCROLL_TRACK_HEIGHT * TREE_ROWS / Math.max(TREE_ROWS, total);
+            return Math.min(THUMB_MAX_H, Math.max(THUMB_H, share));
         }
 
         private int offsetFor(int row) {
@@ -1546,8 +1555,8 @@ public final class WirelessChannelModuleUI {
         private Tag drainBar = new IntArrayTag(new int[SHARE_CHIP_CELLS + 1]);
         private Tag sharePorts = new IntArrayTag(new int[SHARE_CHIP_CELLS + 1]);
         private final Component[] barTips = new Component[2];
-        /** The always-visible label and number above each bar, matching the host's meter read-outs. */
-        private final Component[] barReadings = new Component[2];
+        /** The always-visible percentage above the lower recess; the upper bar's numbers stay in its tooltip. */
+        private Component portReading = Component.empty();
 
         /** Every recorded link, bucketed under the port it hangs off; the spare group holds unbuilt edges. */
         @SuppressWarnings("unchecked")
@@ -1607,7 +1616,6 @@ public final class WirelessChannelModuleUI {
             }
             for (int index = 0; index < barTips.length; index++) {
                 barTips[index] = Component.empty();
-                barReadings[index] = Component.empty();
             }
         }
 
@@ -1722,14 +1730,11 @@ public final class WirelessChannelModuleUI {
                     busyPortsOrder());
             barTips[0] = Component.translatable("gui.neoecoprototype.wireless_module.tip_bar_channels",
                     displayNumber(used), displayNumber(total));
-            int channelPct = total <= 0 ? 0 : (int) Math.min(100, used * 100 / total);
             int nodePct = busy * 100 / WirelessChannelModuleBlockEntity.MAX_PORTS;
             barTips[1] = Component.translatable("gui.neoecoprototype.wireless_module.tip_bar_ports",
                     nodePct + "%");
-            // Both readings are percent-only like eco's meters; the raw channel counts live in the tooltip.
-            barReadings[0] = Component.translatable("gui.neoecoprototype.wireless_module.bar_channels",
-                    channelPct + "%");
-            barReadings[1] = Component.translatable("gui.neoecoprototype.wireless_module.bar_ports",
+            // The lower reading is percent-only like eco's meters; the raw channel counts stay in the tooltip.
+            portReading = Component.translatable("gui.neoecoprototype.wireless_module.bar_ports",
                     nodePct + "%");
         }
 

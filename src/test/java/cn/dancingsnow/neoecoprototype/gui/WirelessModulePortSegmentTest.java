@@ -14,6 +14,7 @@ import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -328,9 +329,38 @@ class WirelessModulePortSegmentTest {
     }
 
     /**
-     * The two meter readings sit in the plate's gaps above each recess, like the storage host's energy and
-     * byte labels: the first fits between the display box's bottom white line and the meter frame's top
-     * border, the second between the two recesses, and neither touches the action icons below it.
+     * The plate bakes its scrollbar column in the exact slate the framed thumb centres on, so a thumb drawn
+     * over its untouched track cannot be seen. The panel flattens the column with the plate's darker cap row
+     * and caps the thumb at half the track; both colours are read out of the shipped images.
+     */
+    @Test
+    void theThumbTravelsOnAGrooveDarkerThanItsOwnCentre() throws Exception {
+        BufferedImage plate = ImageIO.read(PLATE.toFile());
+        BufferedImage sheet = ImageIO.read(WIDGETS.toFile());
+        String[] cell = group(Files.readString(ATLAS),
+                "SCROLL_THUMB\\((\\d+),\\s*(\\d+),\\s*(\\d+),\\s*(\\d+)\\)");
+        int centre = sheet.getRGB(Integer.parseInt(cell[0]) + 2, Integer.parseInt(cell[1]) + 5) & 0xFFFFFF;
+        var bakedTrack = new java.util.HashSet<Integer>();
+        for (int y = 41; y < 121; y++) {
+            bakedTrack.add(plate.getRGB(164, y) & 0xFFFFFF);
+        }
+        var cap = new java.util.HashSet<Integer>();
+        for (int y = 39; y < 41; y++) {
+            cap.add(plate.getRGB(164, y) & 0xFFFFFF);
+        }
+        assertEquals(1, bakedTrack.size(), "the plate's baked track must be one flat colour");
+        assertEquals(1, cap.size(), "the cap row must be one flat colour, or stretching it bands the groove");
+        assertEquals(centre, bakedTrack.iterator().next().intValue(),
+                "the plate's baked track is the thumb's own centre colour, which is why it must be flattened");
+        assertEquals(0x696D88, cap.iterator().next().intValue(),
+                "the groove is stretched from the plate's dark cap row");
+        assertNotEquals(centre, 0x696D88, "the groove must not match the thumb it carries");
+    }
+
+    /**
+     * The one meter reading sits in the plate's gap above the lower recess, like the storage host's byte
+     * label; the upper bar keeps its numbers in the tooltip instead, so nothing is painted in the gap between
+     * the display box and the meter frame.
      */
     @Test
     void theMeterReadingsSitInTheGapsAboveEachRecess() throws Exception {
@@ -343,35 +373,31 @@ class WirelessModulePortSegmentTest {
         assertEquals(white, plate.getRGB(100, 149) & 0xFFFFFF, "the second recess's top white line");
 
         String source = Files.readString(UI);
-        int y1 = Integer.parseInt(group(source, "BAR1_READING_Y\\s*=\\s*(\\d+)")[0]);
-        int y2 = Integer.parseInt(group(source, "BAR2_READING_Y\\s*=\\s*(\\d+)")[0]);
+        int y = Integer.parseInt(group(source, "BAR_READING_Y\\s*=\\s*(\\d+)")[0]);
         int h = Integer.parseInt(group(source, "BAR_READING_HEIGHT\\s*=\\s*(\\d+)")[0]);
-        assertEquals(122, y1, "the first reading starts just below the display box's bottom white line");
-        assertTrue(y1 + h <= 128, "the first reading must stop above the meter frame's top border");
-        assertEquals(142, y2, "the second reading starts one pixel below the first recess");
-        assertTrue(y2 + h <= 149, "the second reading must stop above the second recess's white line");
-        assertTrue(source.contains("wireless_module.bar_channels"),
-                "the channels reading must come from a translation key");
+        assertEquals(142, y, "the reading starts one pixel below the first recess");
+        assertTrue(y + h <= 149, "the reading must stop above the second recess's white line");
+        assertFalse(source.contains("BAR1_READING_Y") || source.contains("barReadings"),
+                "the drain bar must not keep a second on-plate percentage");
         assertTrue(source.contains("wireless_module.bar_ports"),
                 "the ports reading must come from a translation key");
-        assertTrue(source.contains("channelPct + \"%\""),
-                "the channels reading must show its occupancy percentage");
-        assertTrue(source.contains("barReadings[0] = Component.translatable(\"gui.neoecoprototype.wireless_module.bar_channels\",\n"
-                        + "                    channelPct + \"%\")")
-                        && source.contains("barReadings[1] = Component.translatable(\"gui.neoecoprototype.wireless_module.bar_ports\",\n"
-                        + "                    nodePct + \"%\")"),
-                "both readings must be percent-only like eco's meters, with no channel count or n/6");
+        assertTrue(source.contains("portReading = Component.translatable("
+                        + "\"gui.neoecoprototype.wireless_module.bar_ports\",\n                    nodePct + \"%\")"),
+                "the reading must be percent-only like eco's meters, with no channel count or n/6");
         assertTrue(source.contains("barTips[0] = Component.translatable(\"gui.neoecoprototype.wireless_module.tip_bar_channels\",\n"
                         + "                    displayNumber(used), displayNumber(total));"),
                 "the raw channel count belongs in the tooltip");
-        assertEquals(2, source.split("bound\\(\\(\\) -> panel\\.barReadings\\[\\d\\], Horizontal\\.RIGHT,\\n"
-                        + "                BAR_X, BAR[12]_READING_Y, BAR_WIDTH, BAR_READING_HEIGHT", -1).length - 1,
-                "both bar percentages must be right-aligned to the bar's right edge");
+        assertEquals(1, source.split("bound\\(\\(\\) -> panel\\.portReading, Horizontal\\.RIGHT,\\n"
+                        + "                BAR_X, BAR_READING_Y, BAR_WIDTH, BAR_READING_HEIGHT", -1).length - 1,
+                "the single bar percentage must be right-aligned to the bar's right edge");
         var zh = JsonParser.parseString(Files.readString(
                 Path.of("src/main/resources/assets/neoecoprototype/lang/zh_cn.json"))).getAsJsonObject();
         var en = JsonParser.parseString(Files.readString(
                 Path.of("src/main/resources/assets/neoecoprototype/lang/en_us.json"))).getAsJsonObject();
-        assertEquals("%1$s", zh.get("gui.neoecoprototype.wireless_module.bar_channels").getAsString());
+        assertFalse(zh.has("gui.neoecoprototype.wireless_module.bar_channels"),
+                "the removed drain percentage must not linger in the Chinese file");
+        assertFalse(en.has("gui.neoecoprototype.wireless_module.bar_channels"),
+                "the removed drain percentage must not linger in the English file");
         assertEquals("%1$s", en.get("gui.neoecoprototype.wireless_module.bar_ports").getAsString());
     }
 

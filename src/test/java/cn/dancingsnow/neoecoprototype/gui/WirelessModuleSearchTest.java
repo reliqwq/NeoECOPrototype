@@ -104,8 +104,8 @@ class WirelessModuleSearchTest {
                 "the top band gives the title room for one line");
         assertEquals(7, Integer.parseInt(group(source, "TITLE_FONT\\s*=\\s*(\\d+)")),
                 "the title must stay inside the band on one line");
-        assertTrue(source.contains("Horizontal.CENTER, TITLE_X, TITLE_Y, TITLE_WIDTH, TITLE_HEIGHT"),
-                "the title must be centred on the top band");
+        assertTrue(source.contains("Horizontal.LEFT, TITLE_X, TITLE_Y, TITLE_WIDTH, TITLE_HEIGHT"),
+                "the title must be left-aligned on the top band, like the other machine screens");
     }
 
     @Test

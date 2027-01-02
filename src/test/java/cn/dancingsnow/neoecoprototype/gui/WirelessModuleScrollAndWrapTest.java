@@ -36,8 +36,12 @@ class WirelessModuleScrollAndWrapTest {
                 "dragging must keep tracking after the pointer leaves the narrow groove");
         assertTrue(source.contains("root.addEventListener(UIEvents.MOUSE_UP, scrollBar::onMouseUp)"),
                 "releasing the pointer must end the drag");
-        assertTrue(source.contains("Math.max(THUMB_H, SCROLL_TRACK_HEIGHT * TREE_ROWS"),
-                "the thumb's height must follow the visible area of the tree");
+        assertTrue(source.contains("Math.min(THUMB_MAX_H, Math.max(THUMB_H, share))"),
+                "the thumb must follow the tree's visible share but stop at half the track");
+        assertTrue(source.contains("THUMB_MAX_H = SCROLL_TRACK_HEIGHT / 2"),
+                "the thumb caps at half the track, so a tree that fits still leaves a groove to see");
+        assertTrue(source.contains(".setSprite(SCROLL_THUMB_X, SCROLL_Y, THUMB_W, THUMB_TOP_H)"),
+                "the groove must be stretched from the plate's cap row, not its own track colour");
         assertTrue(source.contains("context.drawTexture(TRACK_BODY_TEXTURE,")
                         && source.contains("context.drawTexture(THUMB_TOP_TEXTURE,")
                         && source.contains("context.drawTexture(THUMB_MIDDLE_TEXTURE,")
