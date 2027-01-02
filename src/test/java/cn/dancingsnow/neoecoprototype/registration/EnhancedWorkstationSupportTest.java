@@ -4,6 +4,7 @@ import com.google.gson.JsonParser;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -68,6 +69,49 @@ final class EnhancedWorkstationSupportTest {
                 .contains("neoecoprototype:processor_assembly_workstation_card"));
         assertTrue(json.getAsJsonArray("inputItems").toString().contains("extendedae:circuit_cutter"));
         assertTrue(json.getAsJsonArray("inputItems").toString().contains("extendedae:crystal_fixer"));
+        assertTrue(json.getAsJsonArray("inputItems").toString().contains("extendedae:ex_charger"),
+                "the card eats one of every ExtendedAE machine it stands for, charger included");
+    }
+
+    /**
+     * The extended-AE module card gets a circuit-cutter route that costs our enhanced card. It is an extra
+     * recipe, not a replacement: eco's own {@code neoecoae:large_integrated_working_station} file still
+     * ships, so the original 16-processor ladder keeps working.
+     */
+    @Test
+    void extendedAeModuleCardAlsoComesFromOurCardInACutter() throws Exception {
+        Path recipe = RESOURCES.resolve("data/neoecoprototype/recipe/circuit_cutter/"
+                + "integrated_working_station_module_extendedae.json");
+        var json = JsonParser.parseString(Files.readString(recipe, StandardCharsets.UTF_8)).getAsJsonObject();
+        assertEquals("extendedae:circuit_cutter", json.get("type").getAsString());
+        assertEquals("extendedae", json.getAsJsonArray("neoforge:conditions").get(0)
+                .getAsJsonObject().get("modid").getAsString());
+        var input = json.getAsJsonObject("input");
+        assertEquals("neoecoprototype:enhanced_workstation_card",
+                input.getAsJsonObject("ingredient").get("item").getAsString());
+        assertFalse(input.has("amount"), "one enhanced card is the whole price");
+        var output = json.getAsJsonObject("output");
+        assertEquals("neoecoae:integrated_working_station_module_extendedae", output.get("id").getAsString());
+        assertEquals(1, output.get("count").getAsInt());
+
+        // Nothing of ours may shadow eco's own recipe for the same item, or the ladder disappears.
+        try (var files = Files.walk(RESOURCES.resolve("data/neoecoprototype/recipe"))) {
+            List<Path> shadowing = files.filter(path -> path.toString().endsWith(".json"))
+                    .filter(path -> path.toString().contains("large_integrated_working_station"))
+                    .filter(path -> {
+                        try {
+                            var other = JsonParser.parseString(
+                                    Files.readString(path, StandardCharsets.UTF_8)).getAsJsonObject();
+                            return other.has("itemOutput") && other.getAsJsonObject("itemOutput").has("id")
+                                    && "neoecoae:integrated_working_station_module_extendedae"
+                                            .equals(other.getAsJsonObject("itemOutput").get("id").getAsString());
+                        } catch (Exception failure) {
+                            throw new AssertionError("unreadable recipe " + path, failure);
+                        }
+                    }).toList();
+            assertTrue(shadowing.isEmpty(),
+                    "our data must not re-declare eco's workstation recipe for the module card: " + shadowing);
+        }
     }
 
     @Test
@@ -109,6 +153,12 @@ final class EnhancedWorkstationSupportTest {
         assertNotNull(animation, "the strip needs an animation section to split into frames");
         assertEquals(5, animation.get("frametime").getAsInt(),
                 "four frames at 5 ticks make a 1s loop, matching the other animated card");
+        // Pinned to the artist's file as shipped 2027-01-03: five green trace pixels per frame were added
+        // over the previous strip, and a build copy or a hand edit that loses them is otherwise invisible.
+        var digest = java.security.MessageDigest.getInstance("SHA-256");
+        assertEquals("4dbe2689b7299bcece765e2bb5d7918f6e72c19b9d3dd44ecfbc7a2a9febdc15",
+                java.util.HexFormat.of().formatHex(digest.digest(png)),
+                "the enhanced card strip is no longer the artist's 2027-01-03 file");
     }
 
     @Test

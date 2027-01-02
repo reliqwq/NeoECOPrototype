@@ -1,0 +1,18 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "extendedae"
+    }
+  ],
+  "type": "extendedae:circuit_cutter",
+  "input": {
+    "ingredient": {
+      "item": "neoecoprototype:enhanced_workstation_card"
+    }
+  },
+  "output": {
+    "count": 1,
+    "id": "neoecoae:integrated_working_station_module_extendedae"
+  }
+}
