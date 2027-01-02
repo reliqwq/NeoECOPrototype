@@ -1,6 +1,7 @@
 package cn.dancingsnow.neoecoprototype.gui;
 
 import cn.dancingsnow.neoecoprototype.api.WidgetAtlas;
+import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
@@ -12,6 +13,7 @@ import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -55,8 +57,8 @@ class WirelessModuleBoosterDeckTest {
         assertEquals(120, number("TREE_WIDTH"));
         assertEquals(20, number("TREE_ROW_HEIGHT"));
         assertEquals(4, number("TREE_ROWS"));
-        assertEquals(157, number("SCROLL_THUMB_X"));
-        assertEquals(80, number("SCROLL_TRACK_HEIGHT"));
+        assertEquals(162, number("SCROLL_THUMB_X"));
+        assertEquals(82, number("SCROLL_TRACK_HEIGHT"));
         assertEquals(192, number("SIDE_GLYPH_U"));
         assertEquals(16, number("SIDE_GLYPH_W"));
         assertEquals(14, number("SIDE_GLYPH_H"));
@@ -489,6 +491,41 @@ class WirelessModuleBoosterDeckTest {
             frames[i] = WidgetAtlas.valueOf(names[i].trim().replace("WidgetAtlas.", ""));
         }
         return frames;
+    }
+
+    @Test
+    void theBoosterWindowKeepsItsSlateBackingWhenACardIsPlaced() throws Exception {
+        String source = Files.readString(UI);
+        assertTrue(source.contains("filled(new ColorRectTexture(0xFF_ADB0_C4),\n"
+                        + "                BOOSTER_X + BOOSTER_ICON_INSET_X, cellTop, 16, 16)"),
+                "the 16x16 booster window needs a slate backing behind the item slot, since the mirrored"
+                        + " frame's window is transparent and outside the plate");
+        BufferedImage plate = ImageIO.read(PLATE.toFile());
+        assertEquals(0xADB0C4, rgb(plate, 10, 170),
+                "the backing must match the plate's own inventory slot interior");
+    }
+
+    @Test
+    void theChannelCoreMinesLikeObsidian() throws Exception {
+        String registration = Files.readString(Path.of(
+                "src/main/java/cn/dancingsnow/neoecoprototype/registration/ModRegistration.java"));
+        assertTrue(registration.contains("strength(50.0F, 1200.0F)"),
+                "the channel core must carry obsidian's hardness and blast resistance");
+        assertTrue(registration.contains(
+                "new WirelessChannelModuleBlock(OBSIDIAN_MACHINE_PROPS)"),
+                "the channel core must be the block that uses obsidian strength");
+        String diamond = Files.readString(Path.of(
+                "src/main/resources/data/minecraft/tags/block/needs_diamond_tool.json"));
+        String stone = Files.readString(Path.of(
+                "src/main/resources/data/minecraft/tags/block/needs_stone_tool.json"));
+        assertTrue(JsonParser.parseString(diamond).getAsJsonObject()
+                        .getAsJsonArray("values").toString()
+                        .contains("neoecoprototype:subsystem_channel_module"),
+                "the channel core must require a diamond-tier pickaxe like obsidian");
+        assertFalse(JsonParser.parseString(stone).getAsJsonObject()
+                        .getAsJsonArray("values").toString()
+                        .contains("neoecoprototype:subsystem_channel_module"),
+                "the channel core must no longer sit in the stone-tier tool tag");
     }
 
     /** Last non-transparent row of a frame inside its 32-pixel source cell on the shared sheet. */

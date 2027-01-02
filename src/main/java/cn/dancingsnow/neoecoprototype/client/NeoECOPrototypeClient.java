@@ -110,8 +110,7 @@ public final class NeoECOPrototypeClient {
             cn.dancingsnow.neoecoprototype.network.HighlightBlockPayload payload,
             net.neoforged.neoforge.network.handling.IPayloadContext context) {
         context.enqueueWork(() -> cn.dancingsnow.neoecoprototype.client.render.LinkOutline.highlight(
-                payload.dimension(), payload.position(),
-                cn.dancingsnow.neoecoprototype.client.render.LinkOutline.DEFAULT_TICKS));
+                payload.dimension(), payload.position(), payload.ticks()));
     }
 
     /**

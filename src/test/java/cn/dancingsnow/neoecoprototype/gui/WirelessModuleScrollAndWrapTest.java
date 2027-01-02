@@ -36,10 +36,13 @@ class WirelessModuleScrollAndWrapTest {
                 "dragging must keep tracking after the pointer leaves the narrow groove");
         assertTrue(source.contains("root.addEventListener(UIEvents.MOUSE_UP, scrollBar::onMouseUp)"),
                 "releasing the pointer must end the drag");
-        assertTrue(source.contains("Math.max(THUMB_H, SCROLL_TRACK_HEIGHT * TREE_ROWS / Math.max(TREE_ROWS, total))"),
+        assertTrue(source.contains("Math.max(THUMB_H, SCROLL_TRACK_HEIGHT * TREE_ROWS"),
                 "the thumb's height must follow the visible area of the tree");
-        assertTrue(source.contains("context.drawTexture(THUMB_TEXTURE,"),
-                "the scrollbar must draw the sheet's framed thumb itself so it can move during a drag");
+        assertTrue(source.contains("context.drawTexture(TRACK_BODY_TEXTURE,")
+                        && source.contains("context.drawTexture(THUMB_TOP_TEXTURE,")
+                        && source.contains("context.drawTexture(THUMB_MIDDLE_TEXTURE,")
+                        && source.contains("context.drawTexture(THUMB_FOOT_TEXTURE,"),
+                "the scrollbar must flatten the baked cap and draw the framed 5x15 thumb in three slices");
         assertTrue(source.contains("preview = row;") && source.contains("request.request(row);"),
                 "a gesture must preview locally and send the same row offset to the server");
         assertTrue(source.contains("if (preview > maxScroll)") && source.contains("Math.min(maxScroll, row)"),

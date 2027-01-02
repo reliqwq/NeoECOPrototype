@@ -3,8 +3,12 @@
   "energy": 66600,
   "inputItems": [
     {
-      "count": 1,
+      "count": 2,
       "item": "neoecoae:computation_system_l4"
+    },
+    {
+      "count": 4,
+      "item": "neoecoprototype:simplify_computation_parallel_core"
     },
     {
       "count": 1,

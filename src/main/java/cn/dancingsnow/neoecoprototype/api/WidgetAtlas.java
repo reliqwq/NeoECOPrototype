@@ -42,7 +42,8 @@ public enum WidgetAtlas {
     BUTTON_FRAME_MIRROR_FIRST(96, 32, 24, 32),
     BUTTON_FRAME_MIRROR_MIDDLE(96, 64, 24, 32),
     BUTTON_FRAME_MIRROR_LAST(96, 96, 24, 32),
-    // The two upgrade-card patterns from 通用.png (128,0,16,32): accel card on top, wireless booster below.
+    // Empty-slot card placeholders from 通用.png (128,0,16,32): accel card on top, wireless booster below.
+    // BOOSTER_CARD_ICON is a verbatim copy of GRAY_CAP_BOTTOM; the real card item is 无线升级卡.png.
     GRAY_CAP_TOP(128, 0, 16, 16),
     GRAY_CAP_BOTTOM(128, 16, 16, 16),
     GRAY_SWATCHES(0, 224, 48, 16),
@@ -70,7 +71,9 @@ public enum WidgetAtlas {
     MUSIC_PLATES(208, 0, 48, 16),
     MUSIC_GLYPHS(208, 16, 48, 16),
     JEI_STAR(208, 32, 16, 16),
-    BOOSTER_CARD_ICON(128, 104, 16, 16);
+    BOOSTER_CARD_ICON(128, 104, 16, 16),
+    /** The 5x15 framed scrollbar thumb from 无线通讯.png (192,128), verbatim. */
+    SCROLL_THUMB(148, 104, 5, 15);
 
     public static final int SIZE = 256;
     public static final ResourceLocation TEXTURE =

@@ -558,6 +558,21 @@ class WirelessModuleGuideChipTest {
         return view;
     }
 
+    /** eco's AE2IconButton has a third focus face; our framed buttons must answer focus the same way. */
+    @Test
+    void theFocusFaceFollowsEcosThirdToolbarCell() throws Exception {
+        String source = Files.readString(UI);
+        assertTrue(source.contains("ECO_FOCUS_U = 212") && source.contains("ECO_FOCUS_V = 128"),
+                "the third eco toolbar face at (212,128,18,20) must be the focus face");
+        assertTrue(source.contains("state == State.DEFAULT && isFocused()"),
+                "only the resting, focused button may take eco's focus face");
+        assertTrue(source.contains("if (getState() != paintedState || isFocused() != paintedFocus)"),
+                "focus changes do not trigger setButtonState, so the face must re-check on the draw pass");
+        assertTrue(source.contains("getState() != paintedState || isFocused() != paintedFocus")
+                        && source.contains("HOVER_ICON_SHIFT"),
+                "hovered and pressed states still shift the glyph down one pixel");
+    }
+
     /** filled() disables hit testing; any element that owns a RowTooltip must opt back in or the tip never shows. */
     @Test
     void tooltipOwnersTakeHits() throws Exception {

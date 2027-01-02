@@ -92,4 +92,111 @@ class WirelessModuleDeviceSummaryTest {
         assertEquals("节点", zh.get(keys[2]).getAsString());
         assertEquals("Node", en.get(keys[2]).getAsString());
     }
+
+    @Test
+    void theHighlightButtonLocatesAndOpensTheSelectedDevice() throws Exception {
+        String source = Files.readString(UI);
+        assertTrue(source.contains("sideButton(3, \"gui.neoecoprototype.wireless_module.tip_highlight\",\n"
+                        + "                panel::highlightSelected)"),
+                "the left-hand highlight button must own the locate + open action");
+        assertFalse(source.contains("openDeviceMenu(slot);"),
+                "clicking a device row must only select it, not open its GUI");
+        assertTrue(source.contains("private void openDeviceMenu(GlobalPos at)"),
+                "the panel must have a dedicated far-GUI opener");
+        assertTrue(source.contains("state.useItemOn(ItemStack.EMPTY, acting, server,"),
+                "the opener must reuse the block's own right-click behaviour instead of hand-coding menu types");
+        assertTrue(source.contains("at.dimension().equals(acting.dimension())")
+                        && source.contains("getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null"),
+                "cross-dimension and unloaded targets must be rejected before sending a menu packet");
+        assertTrue(source.contains("server.containerMenu == before"),
+                "a target with no menu must report that instead of silently doing nothing");
+        assertTrue(source.contains("sendHighlight(server, pinned);")
+                        && source.contains("sendHighlight(server, link.far());")
+                        && source.contains("announceCoords(pinned);")
+                        && source.contains("announceCoords(link.far());")
+                        && source.contains("openDeviceMenu(at);"),
+                "the highlight button must outline both ends, print both coordinates and open the selected device's GUI");
+        assertTrue(source.contains("new HighlightBlockPayload(at.dimension(), at.pos(),"
+                        + " HighlightBlockPayload.OPEN_MENU_TICKS)"),
+                "the highlight packet must carry the ten-second duration");
+        assertTrue(source.contains("ClickEvent.Action.COPY_TO_CLIPBOARD")
+                        && source.contains("HoverEvent.Action.SHOW_TEXT")
+                        && source.contains("message.neoecoprototype.wireless_module.copy_coords")
+                        && source.contains("message.neoecoprototype.wireless_module.location_message"),
+                "the chat coordinate line must copy dimension and position on click like Lightning Tech");
+        String[] keys = {
+                "message.neoecoprototype.wireless_module.open_cross_dimension",
+                "message.neoecoprototype.wireless_module.open_unloaded",
+                "message.neoecoprototype.wireless_module.open_no_menu",
+                "message.neoecoprototype.wireless_module.copy_coords",
+                "message.neoecoprototype.wireless_module.location_message",
+                "gui.neoecoprototype.wireless_module.tip_highlight"
+        };
+        var zh = JsonParser.parseString(Files.readString(
+                Path.of("src/main/resources/assets/neoecoprototype/lang/zh_cn.json"))).getAsJsonObject();
+        var en = JsonParser.parseString(Files.readString(
+                Path.of("src/main/resources/assets/neoecoprototype/lang/en_us.json"))).getAsJsonObject();
+        for (String key : keys) {
+            assertTrue(zh.has(key) && en.has(key), "both languages need " + key);
+        }
+    }
+
+    @Test
+    void theGroupFoldArrowsAndPortTooltipUseTheArtwork() throws Exception {
+        String source = Files.readString(UI);
+        assertTrue(Files.exists(Path.of(
+                        "src/main/resources/assets/neoecoprototype/textures/gui/widget/tree_toggle.png")),
+                "the fold chevrons must ship as their own sheet");
+        assertTrue(source.contains("treeMarks[slot] = expanded ? 2 : 1")
+                        && source.contains("TOGGLE_COLLAPSED_U = 3")
+                        && source.contains("TOGGLE_EXPANDED_U = 19"),
+                "fold arrows must come from 加号与减号.png instead of text plus and minus");
+        assertFalse(source.contains("Component.literal(expanded ? \"\\u2212\" : \"+\")"),
+                "the old text plus and minus are gone");
+        assertTrue(source.contains("class PortTooltipOverlay")
+                        && source.contains("left(PORT_X + PORT_WIDTH + 1)")
+                        && source.contains("index * PORT_PITCH")
+                        && source.contains("panel.updatePortTooltip(event.x, event.y)"),
+                "the port reading must sit beside its own card instead of following the pointer onto the tree");
+        assertTrue(source.contains("value -> clientPortTips[index] = value"),
+                "the fixed overlay needs a client-side sink for the port tooltip text");
+    }
+
+    @Test
+    void deviceTooltipsShowIdentityAndStateWhileCoordsGoToChat() throws Exception {
+        String source = Files.readString(UI);
+        assertFalse(source.contains("WirelessLinks.nameAndCoordinates"),
+                "the device tooltip must not carry an @x,y,z coordinate any more");
+        assertTrue(source.contains("treeTips[slot] = deviceTip(row);"),
+                "the device tooltip must come from the Lightning Tech style helper");
+        assertTrue(source.contains("BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString()"),
+                "the tooltip must show the block's registry id like Lightning Tech's network management");
+        assertTrue(source.contains("gui.neoecoprototype.wireless_module.tip_working"),
+                "the tooltip must show the working state");
+        assertTrue(source.contains("gui.neoecoprototype.wireless_module.tip_highlight"),
+                "the button's tooltip must state that it highlights and opens the device's GUI");
+        assertTrue(source.contains("announceCoords(pinned);")
+                        && source.contains("announceCoords(link.far());"),
+                "pressing the highlight button must print both ends in chat for copying");
+
+        String payload = Files.readString(Path.of(
+                "src/main/java/cn/dancingsnow/neoecoprototype/network/HighlightBlockPayload.java"));
+        assertTrue(payload.contains("OPEN_MENU_TICKS = 200"),
+                "ten seconds at 20 ticks per second must be the open-menu highlight duration");
+        assertTrue(payload.contains("ByteBufCodecs.VAR_INT, HighlightBlockPayload::ticks"),
+                "the highlight duration must survive the wire");
+        String client = Files.readString(Path.of(
+                "src/main/java/cn/dancingsnow/neoecoprototype/client/NeoECOPrototypeClient.java"));
+        assertTrue(client.contains("payload.position(), payload.ticks()"),
+                "the client must honour the duration the packet carries");
+
+        var zh = JsonParser.parseString(Files.readString(
+                Path.of("src/main/resources/assets/neoecoprototype/lang/zh_cn.json"))).getAsJsonObject();
+        var en = JsonParser.parseString(Files.readString(
+                Path.of("src/main/resources/assets/neoecoprototype/lang/en_us.json"))).getAsJsonObject();
+        String key = "gui.neoecoprototype.wireless_module.tip_working";
+        assertTrue(zh.has(key) && en.has(key), "both languages need " + key);
+        assertEquals("工作中", zh.get(key).getAsString());
+        assertEquals("Working", en.get(key).getAsString());
+    }
 }

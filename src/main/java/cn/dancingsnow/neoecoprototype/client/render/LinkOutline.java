@@ -42,8 +42,9 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  */
 public final class LinkOutline {
 
-    /** Six seconds at the normal 20 ticks per second. */
-    public static final int DEFAULT_TICKS = 120;
+    /** Six seconds at the normal 20 ticks per second; the packet owns the same default. */
+    public static final int DEFAULT_TICKS =
+            cn.dancingsnow.neoecoprototype.network.HighlightBlockPayload.DEFAULT_TICKS;
 
     private static final int DRIVE_SCAN_RADIUS = 16;
     private static final long DRIVE_SCAN_INTERVAL = 5;

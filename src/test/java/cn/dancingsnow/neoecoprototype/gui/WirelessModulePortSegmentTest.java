@@ -2,6 +2,7 @@ package cn.dancingsnow.neoecoprototype.gui;
 
 import org.junit.jupiter.api.Test;
 
+import com.google.gson.JsonParser;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
@@ -29,6 +30,10 @@ class WirelessModulePortSegmentTest {
             "src/main/java/cn/dancingsnow/neoecoprototype/items/WirelessChannelModuleUI.java");
     private static final Path PLATE = Path.of(
             "src/main/resources/assets/neoecoprototype/textures/guis/wireless_channel_module.png");
+    private static final Path WIDGETS = Path.of(
+            "src/main/resources/assets/neoecoprototype/textures/gui/widget/widgets.png");
+    private static final Path ATLAS = Path.of(
+            "src/main/java/cn/dancingsnow/neoecoprototype/api/WidgetAtlas.java");
 
     @Test
     void theNodeCardsWearHollowRingsCutFromTheirOwnPortCards() throws Exception {
@@ -227,6 +232,8 @@ class WirelessModulePortSegmentTest {
         int size = Integer.parseInt(group(source, "FRAME_SIZE\\s*=\\s*(\\d+)")[0]);
         int okU = Integer.parseInt(group(source, "FRAME_OK_U\\s*=\\s*(\\d+)")[0]);
         int okV = Integer.parseInt(group(source, "FRAME_OK_V\\s*=\\s*(\\d+)")[0]);
+        int expandedU = Integer.parseInt(group(source, "FRAME_EXPANDED_U\\s*=\\s*(\\d+)")[0]);
+        int unlimitedU = Integer.parseInt(group(source, "FRAME_UNLIMITED_U\\s*=\\s*(\\d+)")[0]);
         int faultU = Integer.parseInt(group(source, "FRAME_FAULT_U\\s*=\\s*(\\d+)")[0]);
         int faultV = Integer.parseInt(group(source, "FRAME_FAULT_V\\s*=\\s*(\\d+)")[0]);
 
@@ -244,20 +251,30 @@ class WirelessModulePortSegmentTest {
         assertTrue(source.contains("STATUS_FACE = SpriteTexture.of(TEXTURE)")
                         && source.contains(".setSprite(STATUS_X, STATUS_Y, STATUS_WIDTH, STATUS_HEIGHT)"),
                 "the status face must keep the chip's outer ring from the plate instead of painting it flat");
-        assertTrue(source.contains("statusTexture(fault == 1)"),
-                "the red frame must be bound to the fault flag, not the booster ladder");
-        assertTrue(source.contains("networkFault = switchStates[0] == 0 || switchStates[2] == 0 ? 1 : 0;"),
+        assertTrue(source.contains("statusTexture(status)"),
+                "the frame must follow the packed status code");
+        assertTrue(source.contains("networkStatus = switchStates[0] == 0 || switchStates[2] == 0 ? 3 : rangeLevel;"),
                 "only a lost controller or an offline device counts as an extra fault");
-        assertEquals(192, okU, "the healthy ring comes off the working sheet");
-        assertEquals(0, okV, "the healthy ring is the first icon in its strip");
+        assertTrue(source.contains("rangeLevel = range == 0 ? 2 : boosters == 0 ? 0 : 1;"),
+                "base is green, expanded range is blue, unlimited distance is orange");
+        assertEquals(192, okU, "the base ring comes off the working sheet");
+        assertEquals(0, okV, "the base ring is the first icon in its strip");
+        assertEquals(200, expandedU, "the expanded-range ring is the blue second icon");
+        assertEquals(208, unlimitedU, "the unlimited-distance ring is the orange third icon");
         assertEquals(192, faultU, "the fault ring comes off the working sheet");
         assertEquals(8, faultV, "the fault ring is the second row's first icon");
         var healthy = palette(plate, okU, okV, size);
+        var expanded = palette(plate, expandedU, okV, size);
+        var unlimited = palette(plate, unlimitedU, okV, size);
         var fault = palette(plate, faultU, faultV, size);
         assertTrue(healthy.containsAll(List.of(0xCBCCD4, 0x61D389, 0xACF26F)),
-                "the healthy status icon must carry the grey frame and both green ring tones");
+                "the base status icon must carry the grey frame and both green ring tones");
+        assertTrue(expanded.containsAll(List.of(0x80AEFF, 0x80E1FF)),
+                "the expanded-range status icon must carry both blue ring tones");
+        assertTrue(unlimited.containsAll(List.of(0xF2A73D, 0xD95B25)),
+                "the unlimited-distance status icon must carry both orange ring tones");
         assertTrue(!healthy.contains(0x812B37) && !healthy.contains(0xC1424B),
-                "the healthy status icon must not carry the fault red");
+                "the base status icon must not carry the fault red");
         assertTrue(fault.containsAll(List.of(0x812B37, 0xC1424B)),
                 "the fault status ring must carry the red tones and its shadow");
     }
@@ -280,27 +297,34 @@ class WirelessModulePortSegmentTest {
         int rowH = Integer.parseInt(group(source, "TREE_ROW_HEIGHT\\s*=\\s*(\\d+)")[0]);
         int rows = Integer.parseInt(group(source, "TREE_ROWS\\s*=\\s*(\\d+)")[0]);
         int thumbX = Integer.parseInt(group(source, "SCROLL_THUMB_X\\s*=\\s*(\\d+)")[0]);
-        int thumbW = Integer.parseInt(group(source, "THUMB_W\\s*=\\s*(\\d+)")[0]);
         assertEquals(37, treeX, "the rows start one pixel inside the left white line");
         assertEquals(39, treeY, "the rows start one pixel inside the top white line");
         assertEquals(120, treeW, "the rows end one pixel before the right white line");
         assertTrue(treeY + rows * rowH <= 120, "the four rows must stop above the bottom white line");
-        int thumbH = Integer.parseInt(group(source, "THUMB_H\\s*=\\s*(\\d+)")[0]);
-        int thumbU = Integer.parseInt(group(source, "THUMB_U\\s*=\\s*(\\d+)")[0]);
-        int thumbV = Integer.parseInt(group(source, "THUMB_V\\s*=\\s*(\\d+)")[0]);
-        assertEquals(157, thumbX, "the framed thumb's navy borders sit on the two white lines at 157 and 161");
-        assertEquals(5, thumbW, "the thumb's three middle pixels fill the three-pixel groove");
-        assertEquals(15, thumbH, "the thumb uses its native 5x15 sheet cell");
-        assertEquals(192, thumbU, "the thumb comes off the working sheet");
-        assertEquals(128, thumbV, "the thumb comes off the working sheet");
-        assertEquals(0x413F54, plate.getRGB(thumbU, thumbV) & 0xFFFFFF,
+        String atlas = Files.readString(ATLAS);
+        String[] cell = group(atlas, "SCROLL_THUMB\\((\\d+),\\s*(\\d+),\\s*(\\d+),\\s*(\\d+)\\)");
+        int thumbU = Integer.parseInt(cell[0]);
+        int thumbV = Integer.parseInt(cell[1]);
+        int thumbW = Integer.parseInt(cell[2]);
+        assertEquals(162, thumbX, "the thumb rides on the plate's baked 5-pixel scrollbar column");
+        assertEquals(5, thumbW, "the thumb's five pixels match the baked bar between the white lines");
+        assertEquals(148, thumbU, "the framed thumb sits in its own free cell on the shared widget sheet");
+        assertEquals(104, thumbV, "the framed thumb sits in its own free cell on the shared widget sheet");
+        assertEquals(5, Integer.parseInt(cell[2]), "the thumb is five pixels wide");
+        assertEquals(15, Integer.parseInt(cell[3]), "the thumb uses its native 5x15 cell");
+        BufferedImage sheet = ImageIO.read(WIDGETS.toFile());
+        assertEquals(0x413F54, sheet.getRGB(thumbU, thumbV) & 0xFFFFFF,
                 "the thumb must carry AE2's navy frame");
-        assertEquals(0xADB0C4, plate.getRGB(thumbU + 1, thumbV + 5) & 0xFFFFFF,
+        assertEquals(0xADB0C4, sheet.getRGB(thumbU + 1, thumbV + 5) & 0xFFFFFF,
                 "the thumb must carry its light-blue inner border");
-        assertEquals(0x9A9FB4, plate.getRGB(thumbU + 2, thumbV + 5) & 0xFFFFFF,
-                "the thumb must carry its light-blue centre");
-        assertEquals(0x696D88, plate.getRGB(thumbU + 2, thumbV + 13) & 0xFFFFFF,
-                "the thumb must carry its dark-blue bottom band");
+        assertEquals(0x9A9FB4, sheet.getRGB(thumbU + 2, thumbV + 5) & 0xFFFFFF,
+                "the thumb must carry its slate centre");
+        assertEquals(0x696D88, sheet.getRGB(thumbU + 2, thumbV + 13) & 0xFFFFFF,
+                "the thumb must carry its dark-blue foot");
+        assertEquals(white, plate.getRGB(161, 44) & 0xFFFFFF,
+                "the scrollbar's left white border stays visible");
+        assertEquals(white, plate.getRGB(167, 44) & 0xFFFFFF,
+                "the scrollbar's right white border stays visible");
     }
 
     /**
@@ -332,6 +356,23 @@ class WirelessModulePortSegmentTest {
                 "the ports reading must come from a translation key");
         assertTrue(source.contains("channelPct + \"%\""),
                 "the channels reading must show its occupancy percentage");
+        assertTrue(source.contains("barReadings[0] = Component.translatable(\"gui.neoecoprototype.wireless_module.bar_channels\",\n"
+                        + "                    channelPct + \"%\")")
+                        && source.contains("barReadings[1] = Component.translatable(\"gui.neoecoprototype.wireless_module.bar_ports\",\n"
+                        + "                    nodePct + \"%\")"),
+                "both readings must be percent-only like eco's meters, with no channel count or n/6");
+        assertTrue(source.contains("barTips[0] = Component.translatable(\"gui.neoecoprototype.wireless_module.tip_bar_channels\",\n"
+                        + "                    displayNumber(used), displayNumber(total));"),
+                "the raw channel count belongs in the tooltip");
+        assertEquals(2, source.split("bound\\(\\(\\) -> panel\\.barReadings\\[\\d\\], Horizontal\\.RIGHT,\\n"
+                        + "                BAR_X, BAR[12]_READING_Y, BAR_WIDTH, BAR_READING_HEIGHT", -1).length - 1,
+                "both bar percentages must be right-aligned to the bar's right edge");
+        var zh = JsonParser.parseString(Files.readString(
+                Path.of("src/main/resources/assets/neoecoprototype/lang/zh_cn.json"))).getAsJsonObject();
+        var en = JsonParser.parseString(Files.readString(
+                Path.of("src/main/resources/assets/neoecoprototype/lang/en_us.json"))).getAsJsonObject();
+        assertEquals("%1$s", zh.get("gui.neoecoprototype.wireless_module.bar_channels").getAsString());
+        assertEquals("%1$s", en.get("gui.neoecoprototype.wireless_module.bar_ports").getAsString());
     }
 
     /** The eighteen port bases out of the UI source, in card order. */

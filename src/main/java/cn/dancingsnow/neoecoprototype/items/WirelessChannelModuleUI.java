@@ -8,6 +8,7 @@ import cn.dancingsnow.neoecoprototype.api.WidgetAtlas;
 import cn.dancingsnow.neoecoprototype.blockentity.wireless.WirelessChannelModuleBlockEntity;
 import cn.dancingsnow.neoecoprototype.config.NeoECOPrototypeServerConfig;
 import cn.dancingsnow.neoecoprototype.event.WirelessLinks;
+import cn.dancingsnow.neoecoprototype.network.HighlightBlockPayload;
 import cn.dancingsnow.neoecoprototype.registration.ModRegistration;
 import com.lowdragmc.lowdraglib2.gui.sync.bindings.IBindable;
 import com.lowdragmc.lowdraglib2.gui.sync.bindings.IDataSource;
@@ -34,7 +35,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.Style;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
@@ -110,15 +114,22 @@ public final class WirelessChannelModuleUI {
     // ==================== the working sheet's component column ====================
 
     /**
-     * The network-state icons: the sheet's green ring at (192, 0) for a healthy link and its red ring at
-     * (192, 8) for an extra fault. Only faults are red; the blue, orange and purple rings alongside them
-     * stay in the sheet as art and are not painted over this button.
+     * The network-state icons: the sheet's green ring at (192,0) for base range, blue at (200,0) once the
+     * range is expanded, orange at (208,0) for unlimited distance, and red at (192,8) for an extra fault.
+     * The purple ring at (216,0) stays unused for now - cross-dimension status is not painted on this chip.
      */
     private static final int FRAME_SIZE = 8;
     private static final int FRAME_OK_U = 192;
     private static final int FRAME_OK_V = 0;
+    private static final int FRAME_EXPANDED_U = 200;
+    private static final int FRAME_UNLIMITED_U = 208;
     private static final int FRAME_FAULT_U = 192;
     private static final int FRAME_FAULT_V = 8;
+    /** Status codes: 0 base, 1 expanded, 2 unlimited, 3 fault - fault wins over the range colour. */
+    private static final int[] STATUS_U = {
+            FRAME_OK_U, FRAME_EXPANDED_U, FRAME_UNLIMITED_U, FRAME_FAULT_U};
+    private static final int[] STATUS_V = {
+            FRAME_OK_V, FRAME_OK_V, FRAME_OK_V, FRAME_FAULT_V};
 
     /** One 120x19 grey strip per tree row, and its ice-blue twin for the selected row. */
     private static final int ROW_WIDTH = 120;
@@ -140,14 +151,18 @@ public final class WirelessChannelModuleUI {
     private static final int FILL_H = 3;
 
     /**
-     * The framed 5x15 scrollbar thumb from the working sheet, the same navy-bordered bar AE2 uses. It
-     * starts on the groove's left white line at x=157, so both navy borders sit on the white lines 157
-     * and 161 while its three light-blue centre pixels ride the recess 158..160.
+     * The plate bakes the 5x82 scrollbar track at (162,39) with a two-pixel navy cap on top, framed by
+     * white lines at 161 and 167. The moving thumb is the artist's separate 5x15 framed cell at
+     * 无线通讯.png (192,128) - navy border, light-blue inner border, slate centre, dark-blue foot -
+     * vendored into widgets.png as {@link WidgetAtlas#SCROLL_THUMB}. Drawing only the slate body over the
+     * track would make the thumb invisible against its own background, so the framed cell is what travels.
      */
-    private static final int THUMB_U = 192;
-    private static final int THUMB_V = 128;
-    private static final int THUMB_W = 5;
-    private static final int THUMB_H = 15;
+    private static final int THUMB_U = WidgetAtlas.SCROLL_THUMB.u();
+    private static final int THUMB_V = WidgetAtlas.SCROLL_THUMB.v();
+    private static final int THUMB_W = WidgetAtlas.SCROLL_THUMB.width();
+    private static final int THUMB_H = WidgetAtlas.SCROLL_THUMB.height();
+    private static final int THUMB_TOP_H = 2;
+    private static final int THUMB_FOOT_H = 3;
 
     /** Two 15x23 switch faces: the first pair's green indicator is up, the second pair's is down. */
     private static final int SWITCH_W = 15;
@@ -278,13 +293,13 @@ public final class WirelessChannelModuleUI {
     private static final float TREE_FONT = 7;
 
     /**
-     * The scrollbar: the plate's 3-pixel groove at x 158..160, between its white lines at 157 and 161.
-     * The framed 5-pixel thumb starts at 157 so its navy borders sit exactly on those white lines and its
-     * three centre pixels ride the groove itself; the whole 5x80 column is the wheel, click and drag target.
+     * The scrollbar: the plate's baked 5-pixel column at x 162..166, y 39..120, framed by white lines at
+     * 161 and 167. The moving thumb rides on that exact column - not on the 3-pixel groove to its left -
+     * and the whole 5x82 column is the wheel, click and drag target.
      */
-    private static final int SCROLL_THUMB_X = 157;
+    private static final int SCROLL_THUMB_X = 162;
     private static final int SCROLL_Y = 39;
-    private static final int SCROLL_TRACK_HEIGHT = 80;
+    private static final int SCROLL_TRACK_HEIGHT = 82;
 
     // ==================== the middle band ====================
 
@@ -368,7 +383,7 @@ public final class WirelessChannelModuleUI {
     private static final ColorRectTexture SELECTED_TINT = new ColorRectTexture(0x55_FF_FF_FF);
     private static final ColorRectTexture HOVER_TINT = new ColorRectTexture(0x66_9C_D3_FF);
     private static final ColorRectTexture PRESSED_TINT = new ColorRectTexture(0x66_9C_D3_FF);
-    /** The booster card's grey placeholder, shown only while the slot is empty, as in eco's upgrade slots. */
+    /** The grey booster placeholder from 通用.png (128,16,16,16), shown only while the slot is empty. */
     private static final SpriteTexture BOOSTER_CARD_TEXTURE = SpriteTexture.of(WidgetAtlas.TEXTURE)
             .setSprite(WidgetAtlas.BOOSTER_CARD_ICON.u(), WidgetAtlas.BOOSTER_CARD_ICON.v(),
                     WidgetAtlas.BOOSTER_CARD_ICON.width(), WidgetAtlas.BOOSTER_CARD_ICON.height());
@@ -415,6 +430,9 @@ public final class WirelessChannelModuleUI {
     private static final int GUIDE_GLYPH_V = 0;
     private static final int GUIDE_GLYPH_W = 16;
     private static final int GUIDE_GLYPH_H = 16;
+    /** eco's third toolbar-button face, ECOIcon.TOOLBAR_BUTTON_BACKGROUND_FOCUS at (212,128,18,20). */
+    private static final int ECO_FOCUS_U = 212;
+    private static final int ECO_FOCUS_V = 128;
     /** The icon sits centred on the 18x20 face: one pixel either side, two above and two below. */
     private static final int GUIDE_GLYPH_X = 4;
     private static final int GUIDE_GLYPH_Y = 5;
@@ -471,10 +489,10 @@ public final class WirelessChannelModuleUI {
         root.addChild(panel.healthSwitch(0, "gui.neoecoprototype.wireless_module.tip_switch_controller"));
         root.addChild(panel.healthSwitch(1, "gui.neoecoprototype.wireless_module.tip_switch_free"));
         root.addChild(panel.healthSwitch(2, "gui.neoecoprototype.wireless_module.tip_switch_fault"));
-        root.addChild(bound(() -> panel.barReadings[0], Horizontal.LEFT,
+        root.addChild(bound(() -> panel.barReadings[0], Horizontal.RIGHT,
                 BAR_X, BAR1_READING_Y, BAR_WIDTH, BAR_READING_HEIGHT, COLOR, 7, TextWrap.NONE));
         root.addChild(panel.drainBar());
-        root.addChild(bound(() -> panel.barReadings[1], Horizontal.LEFT,
+        root.addChild(bound(() -> panel.barReadings[1], Horizontal.RIGHT,
                 BAR_X, BAR2_READING_Y, BAR_WIDTH, BAR_READING_HEIGHT, COLOR, 7, TextWrap.NONE));
         root.addChild(panel.shareBar());
         root.addChild(bound(() -> panel.treePageText, Horizontal.CENTER,
@@ -511,10 +529,6 @@ public final class WirelessChannelModuleUI {
             root.addChild(inventorySlot(inventory, column,
                     INVENTORY_X + column * INVENTORY_PITCH, INVENTORY_Y + 3 * INVENTORY_PITCH));
         }
-
-        // The highlight rides this widget: an integer that moves when the button is pressed, and the two ends
-        // it refers to. Nothing is drawn here - the client's render pass reads it and draws the boxes.
-        root.addChild(panel.outlinePulse());
 
         panel.refresh();
         return ECOModularUI.create(root, player);
@@ -588,15 +602,19 @@ public final class WirelessChannelModuleUI {
     }
 
     /**
-     * A framed button: the frame stays put as the button's own texture, and the pointer state is spent on
-     * the face cell sitting in the opening (resting slate to lit blue) and on the icon, which shifts down
-     * one pixel under the pointer - the same translation eco's AE2IconButton.drawContents applies.
+     * A framed button: the frame stays put as the button's own texture, and the state is spent on the face
+     * cell sitting in the opening and on the icon, which shifts down one pixel under the pointer - the same
+     * translation eco's AE2IconButton.drawContents applies. The three face cells follow eco's
+     * drawBackgroundAdditional: resting slate (DEFAULT), eco's focus face (DEFAULT && isFocused), and the
+     * lit blue face (HOVERED / PRESSED).
      */
     private static final class FramedButton extends Button {
         private final WidgetAtlas idleFace;
         private final WidgetAtlas litFace;
         private UIElement face;
         private UIElement glyph;
+        private State paintedState;
+        private boolean paintedFocus;
 
         private FramedButton(WidgetAtlas frame, WidgetAtlas idleFace, WidgetAtlas litFace) {
             super();
@@ -624,12 +642,31 @@ public final class WirelessChannelModuleUI {
             paintFace(state);
         }
 
+        /** Focus changes do not go through setButtonState, so the face is re-checked on the draw pass. */
+        @Override
+        public void drawBackgroundAdditional(GUIContext context) {
+            super.drawBackgroundAdditional(context);
+            if (getState() != paintedState || isFocused() != paintedFocus) {
+                paintFace(getState());
+            }
+        }
+
         private void paintFace(State state) {
+            paintedState = state;
+            paintedFocus = isFocused();
             if (face == null) {
                 return;
             }
-            WidgetAtlas cell = state == State.DEFAULT ? idleFace : litFace;
-            face.style(style -> style.backgroundTexture(widgetFace(cell)));
+            IGuiTexture faceTexture;
+            if (state == State.DEFAULT && isFocused()) {
+                faceTexture = SpriteTexture.of(GUIDE_GLYPH_SHEET)
+                        .setSprite(ECO_FOCUS_U, ECO_FOCUS_V,
+                                WidgetAtlas.BUTTON_BASE_NORMAL.width(),
+                                WidgetAtlas.BUTTON_BASE_NORMAL.height());
+            } else {
+                faceTexture = widgetFace(state == State.DEFAULT ? idleFace : litFace);
+            }
+            face.style(style -> style.backgroundTexture(faceTexture));
             if (glyph != null) {
                 glyph.transform(transform -> transform.translate(
                         0, state == State.DEFAULT ? 0 : HOVER_ICON_SHIFT));
@@ -746,6 +783,12 @@ public final class WirelessChannelModuleUI {
      */
     private static void addBoosterCell(UIElement root, WirelessChannelModuleBlockEntity module, int index) {
         int cellTop = BOOSTER_Y + BOOSTER_ICON_TOP[index];
+        // The mirrored frame's window is transparent and sits outside the plate's 176px body, so an empty
+        // slot relied on its grey card overlay to cover the world behind it. Once a card is placed that
+        // overlay disappears and the dark world shows through; give the 16x16 window the plate's own slot
+        // interior so the card always sits on the same slate backing.
+        root.addChild(filled(new ColorRectTexture(0xFF_ADB0_C4),
+                BOOSTER_X + BOOSTER_ICON_INSET_X, cellTop, 16, 16));
         ItemSlot widget = new ItemSlot(module.boosterSlot(index));
         widget.style(style -> style.backgroundTexture(IGuiTexture.EMPTY));
         widget.slotStyle(style -> style.slotOverlay(BOOSTER_CARD_TEXTURE).showSlotOverlayOnlyEmpty(true));
@@ -827,12 +870,11 @@ public final class WirelessChannelModuleUI {
     }
 
 
-    /** The network-state frame: green normally, red only when the module has an extra fault. */
-    private static IGuiTexture statusTexture(boolean fault) {
+    /** The network-state frame: green base, blue expanded, orange unlimited, red only on a fault. */
+    private static IGuiTexture statusTexture(int status) {
+        int index = Math.max(0, Math.min(STATUS_U.length - 1, status));
         return SpriteTexture.of(TEXTURE).setSprite(
-                fault ? FRAME_FAULT_U : FRAME_OK_U,
-                fault ? FRAME_FAULT_V : FRAME_OK_V,
-                FRAME_SIZE, FRAME_SIZE);
+                STATUS_U[index], STATUS_V[index], FRAME_SIZE, FRAME_SIZE);
     }
 
     /**
@@ -840,7 +882,7 @@ public final class WirelessChannelModuleUI {
      * the icon because one element binds one value.
      */
     private static final class NetworkStatusFace extends UIElement implements IBindable<Integer> {
-        private int fault = -1;
+        private int status = -1;
 
         private NetworkStatusFace() {
             setAllowHitTest(false);
@@ -851,22 +893,22 @@ public final class WirelessChannelModuleUI {
 
         @Override
         public Integer getValue() {
-            return fault;
+            return status;
         }
 
         @Override
         public IDataSource<Integer> setValue(@Nullable Integer value) {
             int next = value == null ? 0 : value;
-            if (next == fault) {
+            if (next == status) {
                 return this;
             }
-            fault = next;
+            status = next;
             paint();
             return this;
         }
 
         private void paint() {
-            style(style -> style.backgroundTexture(statusTexture(fault == 1)));
+            style(style -> style.backgroundTexture(statusTexture(status)));
         }
     }
 
@@ -1203,9 +1245,18 @@ public final class WirelessChannelModuleUI {
         }
     }
 
-    /** The sheet's navy-framed scrollbar thumb, cut at its native 5x15 cell. */
-    private static final SpriteTexture THUMB_TEXTURE = SpriteTexture.of(TEXTURE)
-            .setSprite(THUMB_U, THUMB_V, THUMB_W, THUMB_H);
+    /** The plate's baked slate track body, used to flatten its resting cap before drawing the moving thumb. */
+    private static final SpriteTexture TRACK_BODY_TEXTURE = SpriteTexture.of(TEXTURE)
+            .setSprite(SCROLL_THUMB_X, SCROLL_Y + THUMB_TOP_H,
+                    THUMB_W, SCROLL_TRACK_HEIGHT - THUMB_TOP_H);
+    /** The 5x15 framed thumb, split into three horizontal slices so stretching keeps its borders crisp. */
+    private static final SpriteTexture THUMB_TOP_TEXTURE = SpriteTexture.of(WidgetAtlas.TEXTURE)
+            .setSprite(THUMB_U, THUMB_V, THUMB_W, THUMB_TOP_H);
+    private static final SpriteTexture THUMB_MIDDLE_TEXTURE = SpriteTexture.of(WidgetAtlas.TEXTURE)
+            .setSprite(THUMB_U, THUMB_V + THUMB_TOP_H, THUMB_W,
+                    THUMB_H - THUMB_TOP_H - THUMB_FOOT_H);
+    private static final SpriteTexture THUMB_FOOT_TEXTURE = SpriteTexture.of(WidgetAtlas.TEXTURE)
+            .setSprite(THUMB_U, THUMB_V + THUMB_H - THUMB_FOOT_H, THUMB_W, THUMB_FOOT_H);
 
     /**
      * The client's scroll request: an int bound C2S to the server panel's row offset. Wheel, groove clicks
@@ -1299,9 +1350,19 @@ public final class WirelessChannelModuleUI {
 
         @Override
         public void drawBackgroundAdditional(GUIContext context) {
-            context.drawTexture(THUMB_TEXTURE,
-                    getPositionX(), getPositionY() + offsetFor(visibleRow()),
-                    THUMB_W, thumbHeight());
+            // Flatten the plate's baked resting cap so it does not linger once the thumb scrolls away.
+            context.drawTexture(TRACK_BODY_TEXTURE,
+                    getPositionX(), getPositionY(), THUMB_W, SCROLL_TRACK_HEIGHT);
+            int top = offsetFor(visibleRow());
+            int height = thumbHeight();
+            context.drawTexture(THUMB_TOP_TEXTURE,
+                    getPositionX(), getPositionY() + top, THUMB_W, THUMB_TOP_H);
+            context.drawTexture(THUMB_MIDDLE_TEXTURE,
+                    getPositionX(), getPositionY() + top + THUMB_TOP_H,
+                    THUMB_W, height - THUMB_TOP_H - THUMB_FOOT_H);
+            context.drawTexture(THUMB_FOOT_TEXTURE,
+                    getPositionX(), getPositionY() + top + height - THUMB_FOOT_H,
+                    THUMB_W, THUMB_FOOT_H);
         }
 
         private void wheel(double deltaY) {
@@ -1446,8 +1507,9 @@ public final class WirelessChannelModuleUI {
         @Nullable
         private GlobalPos pinned;
 
-        // header: the chip's green/red frame, and the words that explain the booster ladder on hover
-        private int networkFault;
+        // header: the chip's green/blue/orange/red frame, and the words that explain the booster ladder on hover
+        private int rangeLevel;
+        private int networkStatus;
         private Component levelTip = Component.empty();
 
         // the six node cards
@@ -1522,12 +1584,6 @@ public final class WirelessChannelModuleUI {
         @Nullable
         private ScrollBar scrollBar;
 
-        /**
-         * The highlight, as one string the client parses: a counter, then the two ends. The counter is what
-         * makes a second press on the same link move the value at all.
-         */
-        private String highlightPulse = "";
-        private int highlightTick;
         /** The guide chip's own counter: one press, one new string, one client that opens the page. */
         private String guidePulse = "";
         private int guideSeq;
@@ -1595,6 +1651,7 @@ public final class WirelessChannelModuleUI {
             long range = module == null
                     ? WirelessChannelModuleBlockEntity.rangeWithBoosters(configured, boosters)
                     : module.rangeBlocks(configured);
+            rangeLevel = range == 0 ? 2 : boosters == 0 ? 0 : 1;
             if (range == 0) {
                 levelTip = Component.translatable("gui.neoecoprototype.wireless_module.level_tip_unlimited");
             } else if (boosters == 0) {
@@ -1657,7 +1714,7 @@ public final class WirelessChannelModuleUI {
             }
             switchStates[2] = allLive ? 1 : 0;
             // Only an extra fault turns the chip's frame red: a lost controller or a device off the network.
-            networkFault = switchStates[0] == 0 || switchStates[2] == 0 ? 1 : 0;
+            networkStatus = switchStates[0] == 0 || switchStates[2] == 0 ? 3 : rangeLevel;
             int busy = module == null ? 0 : module.busyPorts();
             // The top bar meters actual channel occupancy; the bottom bar meters the busy-node ratio.
             drainBar = shareChipTag(sharePermille(used, total), channelSharePorts());
@@ -1665,12 +1722,15 @@ public final class WirelessChannelModuleUI {
                     busyPortsOrder());
             barTips[0] = Component.translatable("gui.neoecoprototype.wireless_module.tip_bar_channels",
                     displayNumber(used), displayNumber(total));
-            barTips[1] = Component.translatable("gui.neoecoprototype.wireless_module.tip_bar_ports", busy);
             int channelPct = total <= 0 ? 0 : (int) Math.min(100, used * 100 / total);
+            int nodePct = busy * 100 / WirelessChannelModuleBlockEntity.MAX_PORTS;
+            barTips[1] = Component.translatable("gui.neoecoprototype.wireless_module.tip_bar_ports",
+                    nodePct + "%");
+            // Both readings are percent-only like eco's meters; the raw channel counts live in the tooltip.
             barReadings[0] = Component.translatable("gui.neoecoprototype.wireless_module.bar_channels",
-                    coloured(displayNumber(used), TEXT_USED), channelPct + "%");
+                    channelPct + "%");
             barReadings[1] = Component.translatable("gui.neoecoprototype.wireless_module.bar_ports",
-                    busy, busy * 100 / WirelessChannelModuleBlockEntity.MAX_PORTS + "%");
+                    nodePct + "%");
         }
 
         /** Packs a bar's fill share in permille ahead of its eleven port-coloured chip indices. */
@@ -1906,13 +1966,7 @@ public final class WirelessChannelModuleUI {
                     treeChans[slot] = row.max() <= 0
                             ? Component.literal("--")
                             : reading(row.used(), row.max());
-                    Component tip = WirelessLinks.nameAndCoordinates(acting, row.pos());
-                    if (row.node()) {
-                        tip = tip.copy().append("\n").append(Component.translatable(
-                                "gui.neoecoprototype.wireless_module.tip_link_node"));
-                    }
-                    treeTips[slot] = row.live() ? tip : tip.copy().append("\n").append(Component.translatable(
-                            "gui.neoecoprototype.wireless_module.device_offline").withStyle(ChatFormatting.RED));
+                    treeTips[slot] = deviceTip(row);
                     // The row's own words are the fault: a device that has dropped off the network reads in
                     // red, the panel's extra-fault colour, instead of pretending nothing happened.
                     if (!row.live()) {
@@ -1945,7 +1999,7 @@ public final class WirelessChannelModuleUI {
             // filled() turns hit testing off for pure decoration; this chip owns a tooltip, so it must take hits.
             face.setAllowHitTest(true);
             NetworkStatusFace icon = new NetworkStatusFace();
-            icon.bind(DataBindingBuilder.intValS2C(() -> networkFault).build());
+            icon.bind(DataBindingBuilder.intValS2C(() -> networkStatus).build());
             face.addChild(icon);
             RowTooltip tip = new RowTooltip(face, levelTip);
             tip.bind(DataBindingBuilder.componentS2C(() -> levelTip).build());
@@ -2171,9 +2225,9 @@ public final class WirelessChannelModuleUI {
         // ==================== interactions ====================
 
         /**
-         * A row click: type groups fold and unfold; a device row selects the link for highlight and unlink
-         * and opens the far device's own GUI through its normal right-click behaviour, the way AE2's network
-         * tool opens a pattern provider or drive.
+         * A row click: type groups fold and unfold, and a device row just selects the target. Highlighting,
+         * coordinate printing and remotely opening its GUI belong to the left-hand highlight button, the way
+         * Lightning Tech's network management separates selecting a row from its locate action.
          */
         private void treeRowClick(int slot) {
             int index = treeScroll + slot;
@@ -2191,29 +2245,17 @@ public final class WirelessChannelModuleUI {
                 selectedDevice = entry.deviceIndex();
             }
             refresh();
-            if (!entry.groupRow()) {
-                openDeviceMenu(slot);
-            }
         }
 
         /**
-         * Opens the device at a tree row. Menu hosts only resolve a {@link BlockPos} in the player's own
-         * dimension, so a cross-dimension or unloaded link gets a message instead of a broken menu packet.
+         * Opens the selected device's own GUI through its normal right-click behaviour. Menu hosts only
+         * resolve a {@link BlockPos} in the player's own dimension, so a cross-dimension or unloaded link gets
+         * a message instead of a broken menu packet.
          */
-        private void openDeviceMenu(int slot) {
+        private void openDeviceMenu(GlobalPos at) {
             if (acting == null || !(player instanceof ServerPlayer server)) {
                 return;
             }
-            int index = treeScroll + slot;
-            if (index >= tree.size()) {
-                return;
-            }
-            TreeEntry entry = tree.get(index);
-            if (entry.groupRow()) {
-                return;
-            }
-            DeviceRow row = typeGroups.get(entry.group()).devices().get(entry.deviceIndex());
-            GlobalPos at = row.pos();
             if (!at.dimension().equals(acting.dimension())) {
                 server.displayClientMessage(Component.translatable(
                         "message.neoecoprototype.wireless_module.open_cross_dimension"), true);
@@ -2238,7 +2280,58 @@ public final class WirelessChannelModuleUI {
             if (!result.consumesAction() || server.containerMenu == before) {
                 server.displayClientMessage(Component.translatable(
                         "message.neoecoprototype.wireless_module.open_no_menu"), true);
+                return;
             }
+        }
+
+        /**
+         * Lightning Tech's chat grammar: a plain selectable {@code dimension x y z} line plus a coloured
+         * location line whose dimension and coordinates copy to the clipboard on click and explain that
+         * on hover.
+         */
+        private void announceCoords(GlobalPos at) {
+            if (!(player instanceof ServerPlayer server)) {
+                return;
+            }
+            String address = at.dimension().location() + " " + at.pos().getX() + " "
+                    + at.pos().getY() + " " + at.pos().getZ();
+            Component hover = Component.translatable("message.neoecoprototype.wireless_module.copy_coords")
+                    .append("\n").append(address);
+            Style copy = Style.EMPTY
+                    .withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, address))
+                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hover));
+            Component coords = Component.literal("[" + at.pos().toShortString() + "]").withStyle(copy);
+            Component dimension = Component.literal(at.dimension().location().toString()).withStyle(copy);
+            server.displayClientMessage(Component.literal(address), false);
+            server.displayClientMessage(Component.translatable(
+                    "message.neoecoprototype.wireless_module.location_message", coords, dimension), false);
+        }
+
+        /**
+         * A device row's tooltip in Lightning Tech's network-management grammar: display name, registry id
+         * and working state, with no coordinate - the coordinate goes to chat on highlight instead.
+         */
+        private Component deviceTip(DeviceRow row) {
+            ServerLevel owner = levelOf(row.pos().dimension());
+            BlockState state = owner == null || !owner.isLoaded(row.pos().pos())
+                    ? null : owner.getBlockState(row.pos().pos());
+            if (state == null || state.isAir()) {
+                return Component.translatable("gui.neoecoprototype.wireless_module.device_offline")
+                        .withStyle(ChatFormatting.RED);
+            }
+            Component tip = state.getBlock().getName().copy()
+                    .append("\n")
+                    .append(Component.literal(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString()));
+            if (row.node()) {
+                tip = tip.copy().append("\n").append(Component.translatable(
+                        "gui.neoecoprototype.wireless_module.tip_link_node"));
+            }
+            return row.live()
+                    ? tip.copy().append("\n").append(Component.translatable(
+                            "gui.neoecoprototype.wireless_module.tip_working"))
+                    : tip.copy().append("\n").append(Component.translatable(
+                            "gui.neoecoprototype.wireless_module.device_offline")
+                            .withStyle(ChatFormatting.RED));
         }
 
         /** A card click opens the type group carrying that port's link, so the tree answers the card. */
@@ -2296,29 +2389,40 @@ public final class WirelessChannelModuleUI {
         }
 
         /**
-         * Puts a box around both ends of the selected link, for the player who pressed the button.
-         *
-         * <p>Not a world effect: the outline is drawn by the client off a counter this panel ships, so the box
-         * appears only on the screen that asked for it. Particles were the first version and the client's
-         * verdict was that a burst of end rods is not a highlight - it does not stay on the square, and it
-         * cannot be read as "this is the thing you selected".
+         * The left-hand highlight button: locate both ends of the selected link for ten seconds, print their
+         * coordinates in chat, and remotely open the selected device's own GUI. The outline goes over a packet
+         * instead of a UI binding because opening the menu switches {@code server.containerMenu} on this very
+         * tick, so the panel's sync pass would never reach the client.
          */
         private void highlightSelected() {
-            if (acting == null) {
+            if (acting == null || !(player instanceof ServerPlayer server)) {
                 return;
             }
+            if (selectedGroup < 0 || selectedGroup >= typeGroups.size()) {
+                return;
+            }
+            List<DeviceRow> devices = typeGroups.get(selectedGroup).devices();
+            if (selectedDevice < 0 || selectedDevice >= devices.size()) {
+                return;
+            }
+            GlobalPos at = devices.get(selectedDevice).pos();
             WirelessLinks.ModuleLink link = selectedLink();
-            if (link == null) {
-                return;
+            if (link != null) {
+                sendHighlight(server, pinned);
+                sendHighlight(server, link.far());
+                announceCoords(pinned);
+                announceCoords(link.far());
+            } else {
+                sendHighlight(server, at);
+                announceCoords(at);
             }
-            highlightPulse = (highlightTick++) + "|" + pulse(pinned) + "|" + pulse(link.far());
-            NeoECOPrototype.LOGGER.info("highlight asked: pulse={}", highlightPulse);
+            openDeviceMenu(at);
         }
 
-        /** One end of the pulse: the dimension, the position, and nothing the client has to look up. */
-        private static String pulse(GlobalPos at) {
-            return at.dimension().location() + ":" + at.pos().getX() + "," + at.pos().getY() + ","
-                    + at.pos().getZ();
+        /** One ten-second world outline, delivered to the player who pressed the button. */
+        private static void sendHighlight(ServerPlayer server, GlobalPos at) {
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(server,
+                    new HighlightBlockPayload(at.dimension(), at.pos(), HighlightBlockPayload.OPEN_MENU_TICKS));
         }
 
         private void unlinkSelected() {
@@ -2339,20 +2443,6 @@ public final class WirelessChannelModuleUI {
         /** The chip's press: no world effect, no reply, just a number for the client that asked. */
         private void openGuidePage() {
             guidePulse = Integer.toString(++guideSeq);
-        }
-
-        /**
-         * The widget that turns the highlight counter into an outline on this client.
-         *
-         * <p>It draws nothing: it binds the counter and the two ends, and each time the counter moves it asks
-         * {@link cn.dancingsnow.neoecoprototype.client.render.LinkOutline} to put a box around both squares for
-         * a few seconds. Reusing a data binding instead of adding a packet keeps the feature inside machinery
-         * this panel already relies on for its selection wash.
-         */
-        private UIElement outlinePulse() {
-            OutlinePulse pulse = new OutlinePulse();
-            pulse.bind(DataBindingBuilder.stringS2C(() -> highlightPulse).build());
-            return pulse;
         }
 
         /**
@@ -2379,42 +2469,8 @@ public final class WirelessChannelModuleUI {
     }
 
     /**
-     * The highlight, as one string: the counter, then the two ends.
-     *
-     * <p>The counter is in the string because a repeat press on the same link leaves the ends unchanged and the
-     * binding would not fire; and it is one binding rather than two because an element binds one type.
-     */
-    private static final class OutlinePulse extends UIElement implements IBindable<String> {
-        private String last = "";
-
-        private OutlinePulse() {
-            setAllowHitTest(false);
-            layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
-                    .left(0).top(0).width(1).height(1));
-        }
-
-        @Override
-        public String getValue() {
-            return last;
-        }
-
-        @Override
-        public IDataSource<String> setValue(@Nullable String value) {
-            if (value == null || value.isEmpty() || value.equals(last)) {
-                return this;
-            }
-            last = value;
-            int bar = value.indexOf('|');
-            if (bar > 0) {
-                cn.dancingsnow.neoecoprototype.client.render.LinkOutline.highlight(value.substring(bar + 1));
-            }
-            return this;
-        }
-    }
-
-    /**
      * The guide chip's client half: when the counter moves, this client opens our module page in AE2's
-     * guidebook. Same shape as {@link OutlinePulse} - opening a page is a client action while every panel
+     * guidebook. Same shape as the old highlight pulse - opening a page is a client action while every panel
      * click arrives on the server, and the counter is the value so a second press still fires.
      *
      * <p>The actual {@code Minecraft.getInstance().player} and {@code GuidesCommon.openGuide} calls live in

@@ -362,6 +362,10 @@ public class ModRegistration {
                     .requiresCorrectToolForDrops();
      private static final BlockBehaviour.Properties AE2_MACHINE_PROPS = BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0F).noOcclusion()
             .requiresCorrectToolForDrops();
+    /** The wireless channel core mines like obsidian: 50 hardness, 1200 blast resistance, diamond pickaxe. */
+    private static final BlockBehaviour.Properties OBSIDIAN_MACHINE_PROPS =
+            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(50.0F, 1200.0F)
+                    .noOcclusion().requiresCorrectToolForDrops();
 
     // ============================ Blocks ============================
 
@@ -1106,7 +1110,7 @@ public class ModRegistration {
 
     /** Fixed local endpoint for a wireless edge; it is intentionally not a pool of controller-face channels. */
     public static final Supplier<WirelessChannelModuleBlock> SUBSYSTEM_CHANNEL_MODULE_BLOCK =
-            BLOCKS.register("subsystem_channel_module", () -> new WirelessChannelModuleBlock(AE2_MACHINE_PROPS));
+            BLOCKS.register("subsystem_channel_module", () -> new WirelessChannelModuleBlock(OBSIDIAN_MACHINE_PROPS));
 
     /** The wireless family's mid-game hub: the base is the controller, the sections carry the relay. */
     public static final Supplier<CommunicationBaseBlock> COMMUNICATION_BASE_BLOCK =

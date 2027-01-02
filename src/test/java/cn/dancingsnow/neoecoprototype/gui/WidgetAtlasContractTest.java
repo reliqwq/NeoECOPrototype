@@ -29,7 +29,7 @@ class WidgetAtlasContractTest {
     private static final Path ASSETS = Path.of("src/main/resources/assets/neoecoprototype");
     private static final Path SHEET = ASSETS.resolve("textures/gui/widget/widgets.png");
     private static final String EXPECTED_SHA256 =
-            "78f23d89a346cf4e03ab3da4dcfd486f1b2ba1772f65db29b86b9129bead460a";
+            "dc4097d4b1406a3b1d1a91cd62b9fd39545f296ba6e10ab1387f7f3e0c169302";
 
     @Test
     void theSheetIsOnePowerOfTwoImageWithInkedNonOverlappingCells() throws Exception {
@@ -387,18 +387,17 @@ class WidgetAtlasContractTest {
             }
         }
 
-        BufferedImage item = ImageIO.read(ASSETS.resolve("textures/item/l1_signal_booster_card.png").toFile());
+        BufferedImage universal = ImageIO.read(Path.of("贴图工作区/最新内容/通用.png").toFile());
         WidgetAtlas icon = WidgetAtlas.BOOSTER_CARD_ICON;
-        assertEquals(item.getWidth(), icon.width(), "the booster icon drifted from the card item width");
-        assertEquals(item.getHeight(), icon.height(), "the booster icon drifted from the card item height");
+        assertEquals(16, icon.width(), "the booster placeholder drifted from the card item width");
+        assertEquals(16, icon.height(), "the booster placeholder drifted from the card item height");
         for (int y = 0; y < icon.height(); y++) {
             for (int x = 0; x < icon.width(); x++) {
-                assertEquals(item.getRGB(x, y), sheet.getRGB(icon.u() + x, icon.v() + y),
-                        "the booster card icon no longer matches the L1 card item at (" + x + "," + y + ")");
+                assertEquals(universal.getRGB(128 + x, 16 + y), sheet.getRGB(icon.u() + x, icon.v() + y),
+                        "the empty-slot placeholder no longer matches 通用.png (128,16) at (" + x + "," + y + ")");
             }
         }
 
-        BufferedImage universal = ImageIO.read(Path.of("贴图工作区/最新内容/通用.png").toFile());
         var single = WidgetAtlas.BUTTON_FRAME_MIRROR_SINGLE;
         var first = WidgetAtlas.BUTTON_FRAME_MIRROR_FIRST;
         var middle = WidgetAtlas.BUTTON_FRAME_MIRROR_MIDDLE;
@@ -427,9 +426,10 @@ class WidgetAtlasContractTest {
     }
 
     /**
-     * 通用.png (128,0,16,32) demonstrates the two placeholder card patterns on the shared sheet, which stay
-     * verbatim. The actual L1 signal booster card art comes from 贴图工作区/最新内容/无线升级卡.png: both the
-     * item texture and the sheet's BOOSTER_CARD_ICON cell must be byte-identical copies of that file.
+     * 通用.png (128,0,16,32) shows both empty-slot placeholder forms: the accel card on top and the
+     * wireless booster below. The wireless module's empty slots use the latter placeholder at
+     * BOOSTER_CARD_ICON, while the real card item comes verbatim from 贴图工作区/最新内容/无线升级卡.png -
+     * an empty slot must never look like a filled one.
      */
     @Test
     void theTwoUpgradeCardFormsComeVerbatimFromTheComponentSheet() throws Exception {
@@ -439,13 +439,17 @@ class WidgetAtlasContractTest {
         assertArrayEquals(universal.getRGB(128, 0, 16, 32, null, 0, 16),
                 sheet.getRGB(128, 0, 16, 32, null, 0, 16),
                 "the two placeholder card forms on the shared sheet must match 通用.png (128,0,16,32) verbatim");
-        assertArrayEquals(card.getRGB(0, 0, 16, 16, null, 0, 16),
+        assertArrayEquals(universal.getRGB(128, 16, 16, 16, null, 0, 16),
                 sheet.getRGB(WidgetAtlas.BOOSTER_CARD_ICON.u(), WidgetAtlas.BOOSTER_CARD_ICON.v(), 16, 16, null, 0, 16),
-                "the wireless module's booster icon must be the artist's 无线升级卡.png verbatim");
+                "the wireless module's empty-slot placeholder must be 通用.png's lower grey booster form");
         BufferedImage item = ImageIO.read(ASSETS.resolve("textures/item/l1_signal_booster_card.png").toFile());
         assertArrayEquals(card.getRGB(0, 0, 16, 16, null, 0, 16),
                 item.getRGB(0, 0, 16, 16, null, 0, 16),
                 "the L1 signal booster card item must be 无线升级卡.png verbatim");
+        assertFalse(java.util.Arrays.equals(
+                universal.getRGB(128, 16, 16, 16, null, 0, 16),
+                item.getRGB(0, 0, 16, 16, null, 0, 16)),
+                "the empty-slot placeholder must stay visually distinct from the real card item");
         assertFalse(java.util.Arrays.equals(
                 universal.getRGB(128, 0, 16, 16, null, 0, 16),
                 universal.getRGB(128, 16, 16, 16, null, 0, 16)),

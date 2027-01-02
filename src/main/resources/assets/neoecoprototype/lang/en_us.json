@@ -863,7 +863,11 @@
 
   "message.neoecoprototype.wireless_module.open_no_menu": "That device has no menu to open",
 
-  "gui.neoecoprototype.wireless_module.tip_highlight": "Highlight both ends of the selected link",
+  "message.neoecoprototype.wireless_module.copy_coords": "Click to copy dimension and coordinates",
+
+  "message.neoecoprototype.wireless_module.location_message": "Position: %1$s, dimension: %2$s",
+
+  "gui.neoecoprototype.wireless_module.tip_highlight": "Highlight both ends of the selected link and open its GUI",
 
   "gui.neoecoprototype.wireless_module.tip_refresh": "Re-read outlets and links",
 
@@ -882,11 +886,11 @@
 
   "gui.neoecoprototype.wireless_module.tip_bar_channels": "Channels %1$s/%2$s",
 
-  "gui.neoecoprototype.wireless_module.tip_bar_ports": "Ports %1$s/6",
+  "gui.neoecoprototype.wireless_module.tip_bar_ports": "Node share %1$s",
 
-  "gui.neoecoprototype.wireless_module.bar_channels": "Total drain %1$s ch %2$s",
+  "gui.neoecoprototype.wireless_module.bar_channels": "%1$s",
 
-  "gui.neoecoprototype.wireless_module.bar_ports": "Node share %1$s/6 %2$s",
+  "gui.neoecoprototype.wireless_module.bar_ports": "%1$s",
 
   "gui.neoecoprototype.wireless_module.node_name": "Node %1$s",
 
@@ -905,6 +909,7 @@
   "gui.neoecoprototype.wireless_module.tip_link_node": "Online device linked by a link card",
 
   "gui.neoecoprototype.wireless_module.device_offline": "Device offline",
+  "gui.neoecoprototype.wireless_module.tip_working": "Working",
 
   "gui.neoecoprototype.wireless_module.port_card_tip": "Node %1$s: %2$s/%3$s channels",
 

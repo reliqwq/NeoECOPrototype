@@ -35,9 +35,9 @@
 
 ## 陨石核心的硬度与工具等级
 
-陨石核心现在需要钻石镐才会掉落：`data/minecraft/tags/block/needs_diamond_tool.json` 里只加这一条，从 `needs_stone_tool.json` 移出，`mineable/pickaxe.json` 保留。原版黑曜石也只在钻石档那一个标签里，两处都列会让「只有钻石档」在标签上失真。标签文件按同路径合并且不写 `replace`，原版成员照旧。
+陨石核心现在需要钻石镐才会掉落：从 `needs_stone_tool.json` 移出、加进 `data/minecraft/tags/block/needs_diamond_tool.json`，`mineable/pickaxe.json` 保留。原版黑曜石也只在钻石档那一个标签里，两处都列会让「只有钻石档」在标签上失真。标签文件按同路径合并且不写 `replace`，原版成员照旧。后来无线通讯核心（`subsystem_channel_module`）按黑曜石同款挖掘参数也进了同一份钻石档标签，见 [wireless-module-ui.md](wireless-module-ui.md)。
 
-`ModRegistration.METEORITE_CORE` 的 `strength` 从 4.0 / 12.0 改到 200.0 / 2400.0：200.0 是黑曜石 50.0 的四倍，用同一把镐挖就是四倍时间；2400.0 是黑曜石 1200.0 的两倍，所以陨石核心既挖得慢也炸不掉（原先 12.0 连石头都不如，末地水晶或凋灵一炸就没，配方唯一输入会被顺手清掉）。`everyPlacedBlockIsStonePickaxeGated` 原先断言「本模组没有任何方块高于石镐」，现在加了 `DIAMOND_GATED_BLOCKS` 例外并把断言收紧成：钻石档恰好只有陨石核心，运行时 `BlockTags.NEEDS_DIAMOND_TOOL` 与 `requiresCorrectToolForDrops()` 都为真，`getDestroySpeed` 对黑曜石之比是 4.0、`getExplosionResistance` 是 2.0。
+`ModRegistration.METEORITE_CORE` 的 `strength` 从 4.0 / 12.0 改到 200.0 / 2400.0：200.0 是黑曜石 50.0 的四倍，用同一把镐挖就是四倍时间；2400.0 是黑曜石 1200.0 的两倍，所以陨石核心既挖得慢也炸不掉（原先 12.0 连石头都不如，末地水晶或凋灵一炸就没，配方唯一输入会被顺手清掉）。`everyPlacedBlockIsStonePickaxeGated` 原先断言「本模组没有任何方块高于石镐」，现在加了 `DIAMOND_GATED_BLOCKS` 例外并把断言收紧成：钻石档恰好是 `DIAMOND_GATED_BLOCKS` 列出的集合，成员运行时 `BlockTags.NEEDS_DIAMOND_TOOL` 与 `requiresCorrectToolForDrops()` 都为真；陨石核心的 `getDestroySpeed` 对黑曜石之比是 4.0、`getExplosionResistance` 是 2.0，无线通讯核心两项都与黑曜石相等。
 
 核心默认发光 6（`lightLevel(state -> 6)`），让它在末地空腔里能直接被看见。这个数刻意压在下面两条方块光判据之下：原版结冰要方块光 `< 10`，普通冰 `randomTick` 化水要方块光 `> 11 - lightBlock`（冰的 lightBlock 为 1，即 `> 10`），所以核心自身和紧邻的 5 格光都不会把极寒场的冰化掉。`meteoriteCoreLandsAtTheCometCentre` 里钉住 `getLightEmission() == 6`。
 

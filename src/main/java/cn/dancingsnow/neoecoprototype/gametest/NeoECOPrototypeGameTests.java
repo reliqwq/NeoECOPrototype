@@ -1815,8 +1815,9 @@ public final class NeoECOPrototypeGameTests {
     /**
      * Two changes shipped together on 2026-12-03: the energized core now costs one C4 host plus one
      * superconductive interface instead of three hosts, and the parallel member gives 512 rather than
-     * 1024. The charged lattice's charger recipe is also new - pin its presence so a typo in the recipe id
-     * cannot leave the item unobtainable while every other test stays green.
+     * 1024. On 2027-01-03 the core recipe went up to two C4 hosts plus four CT1 parallel cores; the
+     * charged lattice's charger recipe is also new - pin its presence so a typo in the recipe id cannot
+     * leave the item unobtainable while every other test stays green.
      */
     @GameTest(template = "empty", batch = "computation_core_recipe", timeoutTicks = 100)
     public static void energizedCoreRecipeAndChargedLatticeAreRegistered(GameTestHelper helper) {
@@ -1832,15 +1833,22 @@ public final class NeoECOPrototypeGameTests {
             helper.fail("the core recipe is not an integrated working station recipe: " + core.get().id());
             return;
         }
-        var ids = new java.util.HashSet<ResourceLocation>();
+        var counts = new java.util.TreeMap<ResourceLocation, Integer>();
         for (var sized : station.inputItems()) {
             for (var stack : sized.ingredient().getItems()) {
-                ids.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()));
+                counts.merge(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()),
+                        sized.count(), Integer::sum);
             }
         }
-        if (!ids.contains(ResourceLocation.fromNamespaceAndPath("neoecoae", "computation_system_l4"))
-                || !ids.contains(NeoECOPrototype.id("superconductive_interface"))) {
-            helper.fail("the core recipe lost one of its two hosts: " + ids);
+        var expectedCosts = java.util.Map.of(
+                ResourceLocation.fromNamespaceAndPath("neoecoae", "computation_system_l4"), 2,
+                NeoECOPrototype.id("simplify_computation_parallel_core"), 4,
+                NeoECOPrototype.id("superconductive_interface"), 1,
+                NeoECOPrototype.id("simplify_green_crystal_matrix"), 8,
+                ResourceLocation.parse("ae2:not_so_mysterious_cube"), 4);
+        if (!counts.equals(expectedCosts)) {
+            helper.fail("the energized core recipe cost changed to " + counts
+                    + " instead of " + expectedCosts);
             return;
         }
         if (SimplifyTier.L1_PARALLEL_SWITCH.getCPUAccelerators() != 512) {
@@ -16642,13 +16650,17 @@ public final class NeoECOPrototypeGameTests {
             "neoecoprototype:simplify_pattern_provider", "neoecoprototype:simplify_powered_me_interface",
             "neoecoprototype:superconductive_interface");
 
-    /** The comet heart is the one block of ours gated above stone, at four times obsidian's mining time. */
+    /**
+     * Our two diamond-rung blocks: the comet heart at four times obsidian's mining time, and the
+     * wireless channel core at obsidian's own hardness, blast resistance and pickaxe tier.
+     */
     private static final java.util.Set<String> DIAMOND_GATED_BLOCKS = java.util.Set.of(
-            "neoecoprototype:meteorite_core");
+            "neoecoprototype:meteorite_core", "neoecoprototype:subsystem_channel_module");
 
     /**
      * Every block a player can place from us needs a stone pickaxe, and nothing of ours needs iron;
-     * the meteorite core alone sits at the diamond rung at four times obsidian's destroy time. eco
+     * the meteorite core sits at the diamond rung at four times obsidian's destroy time, and the
+     * wireless channel core sits there too at obsidian's own hardness and blast resistance. eco
      * tables its own members at that rung; until 2026-11-15 ours were spread over three rungs - four sat
      * above it (the three cryotheum ores and the aluminium casing asked for iron), six sat below it (the
      * three grette buds, the cluster, the meteorite core) and three of the newest
@@ -16774,6 +16786,18 @@ public final class NeoECOPrototypeGameTests {
         if (Math.abs(coreResistance - obsidianResistance * 2.0F) > 0.001F) {
             aboveStone.add("meteorite_core blast resistance " + coreResistance
                     + " is not 2x obsidian " + obsidianResistance);
+        }
+        var channelState = net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                .get(net.minecraft.resources.ResourceLocation.parse(
+                        NeoECOPrototype.MOD_ID + ":subsystem_channel_module"))
+                .defaultBlockState();
+        float channelTime = channelState.getDestroySpeed(helper.getLevel(), net.minecraft.core.BlockPos.ZERO);
+        @SuppressWarnings("deprecation")
+        float channelResistance = channelState.getBlock().getExplosionResistance();
+        if (Math.abs(channelTime - obsidianTime) > 0.001F
+                || Math.abs(channelResistance - obsidianResistance) > 0.001F) {
+            aboveStone.add("subsystem_channel_module destroy time " + channelTime + " / blast resistance "
+                    + channelResistance + " do not match obsidian " + obsidianTime + " / " + obsidianResistance);
         }
         for (var id : AE2_OWNED_PROPS_BLOCKS) {
             var state = net.minecraft.core.registries.BuiltInRegistries.BLOCK
@@ -32912,14 +32936,17 @@ public final class NeoECOPrototypeGameTests {
     @GameTest(template = "empty", templateNamespace = NeoECOPrototype.MOD_ID)
     public static void blockedSquareHintSurvivesTheWire(GameTestHelper helper) {
         var sent = new cn.dancingsnow.neoecoprototype.network.HighlightBlockPayload(
-                helper.getLevel().dimension(), new BlockPos(13, -7, 29));
+                helper.getLevel().dimension(), new BlockPos(13, -7, 29),
+                cn.dancingsnow.neoecoprototype.network.HighlightBlockPayload.OPEN_MENU_TICKS);
         var buffer = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         try {
             cn.dancingsnow.neoecoprototype.network.HighlightBlockPayload.STREAM_CODEC.encode(buffer, sent);
             var received = cn.dancingsnow.neoecoprototype.network.HighlightBlockPayload.STREAM_CODEC
                     .decode(buffer);
-            helper.assertTrue(received.equals(sent), "the hint lost its dimension or position: "
+            helper.assertTrue(received.equals(sent), "the hint lost its dimension, position or duration: "
                     + received + " instead of " + sent);
+            helper.assertTrue(received.ticks() == 200,
+                    "an opened device's outline must last ten seconds, not the six-second default");
             helper.assertTrue(received.type() == cn.dancingsnow.neoecoprototype.network
                     .HighlightBlockPayload.TYPE, "the hint came back under the wrong packet type");
         } finally {

@@ -1,5 +1,6 @@
 {
   "values": [
-    "neoecoprototype:meteorite_core"
+    "neoecoprototype:meteorite_core",
+    "neoecoprototype:subsystem_channel_module"
   ]
 }
